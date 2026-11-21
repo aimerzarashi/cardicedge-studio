@@ -3,9 +3,10 @@ import type { Position } from "./board-layout.ts";
 // 格子の表示の計算（大きさ・収め方・拡大縮小）。部品（board-grid.tsx）から React を抜いた純粋な関数で、game#9 にも写す。
 // 部品の中に置かないのは、JSX を含む .tsx は node --test で読めず、単体テストにできないため
 
-// マスの一辺とつながりの幅（px）。回す前の grid の大きさの計算にも使う
+// マスの一辺とつながりの幅（px。デザインのトークンの tile-size・tile-gap と同じ値）。回す前の grid の大きさの計算にも使う。
+// マスの間は 20 では詰まって見えたので広げた（2026-11-21 オーナー。game#125 で game を変え、studio#105 でそろえた）
 export const TILE = 48;
-export const LINK = 20;
+export const LINK = 28;
 
 // 拡大の上限・下限は表示の都合の値で、core の決まりではない（ボードの大きさの範囲は core の studioRules.board）
 export const MIN_SCALE = 0.05;
