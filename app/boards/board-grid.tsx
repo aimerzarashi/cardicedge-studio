@@ -1,6 +1,14 @@
 "use client";
 
-import { type PointerEvent, useEffect, useRef, useState } from "react";
+import { Button } from "@mantine/core";
+import {
+  type CSSProperties,
+  type PointerEvent,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import styles from "./board.module.css";
 import {
   type Connection,
   connectionBetween,
@@ -17,7 +25,6 @@ import {
   tileLabel,
 } from "./board-layout";
 import {
-  BOARD_BACKGROUND,
   CONNECTED,
   DISCONNECTED,
   LEGEND,
@@ -26,6 +33,8 @@ import {
   markStyle,
   paint,
   tileName,
+  tileSide,
+  tileSymbol,
   tileText,
 } from "./board-paint";
 import {
@@ -40,17 +49,20 @@ import {
   ZOOM_STEP,
   zoomAt,
 } from "./board-view";
+import { TileSample, TileSymbolMark } from "./tile-sample";
 
-// ボードを斜め見下ろしで見せる格子。studio（表示・編集）と game#9 で共通の土台で、game#9 にそのまま写す。
+// ボードを斜め見下ろしで見せる格子。studio（表示・編集）と game で共通の土台で、game の app/boards/board-grid.tsx に写す（片方を変えたらもう片方もそろえる）。
+// 見た目（トークンの色・線画の記号・紙の粒・厚み・木の卓の枠）は game#116 と同じ。game だけの駒・領地・押せるマスの光・動きは持たず、
+// studio だけの、つながりの印・マスの無い所の破線・相手待ち・検査の印（marks・focus）を持つ（studio#102）。
 //
 // 並べ方: 幅 W・高さ H のボードを (2W−1) 列 × (2H−1) 行の CSS grid にし、偶数の位置をマス、奇数の位置を隣どうしの間の印
 // （つながり）にする（奇数 × 奇数は空き）。この grid 全体を `scaleY(0.5) rotate(45deg)` で回してつぶし、マスを ◇ に見せる。
-//   マス: 名前「(x, y) のマス」＋置いてあれば種類（土地は属性つき。例: 「(2, 0) のマス 拠点」「(1, 0) のマス 火属性の土地」）。種類・属性は色で見せる。
-//     マスの中に文字を書くのは特殊なマスだけ（転送円・橋は対の番号「1-1」「1-2」、相手のいないものは「?」。施設は 1 文字）。名前にも番号が付く（「転送円 1-1」「橋 相手なし」）
+//   マス: 名前「(x, y) のマス」＋置いてあれば種類（土地は属性つき。例: 「(2, 0) のマス 拠点」「(1, 0) のマス 火属性の土地」）。種類・属性は色と線画の記号で見せる。
+//     マスの中に文字を書くのは転送円・橋だけ（対の番号「1-1」「1-2」、相手のいないものは「?」）。名前にも番号が付く（「転送円 1-1」「橋 相手なし」）
 //   横の間: 「(x, y) と (x+1, y) のつながり」、縦の間: 「(x, y) と (x, y+1) のつながり」（つながっているかは aria-pressed）
 // 見方: はみ出した分はスクロールバーではなく、枠の中で表示を動かして見る（ドラッグで動かす・ホイールとボタンで拡大縮小）。
 // 編集の操作はこの部品に持たせず、押されたときの処理（onTile・onConnection）だけを外から受ける。渡さなければ表示だけになる。
-// 対: pairs で転送円・橋の番号を決める（番号の振り方は board-layout.ts の pairLabel）。pending は編集で相手待ちのマス（白い点線の枠）。
+// 対: pairs で転送円・橋の番号を決める（番号の振り方は board-layout.ts の pairLabel）。pending は編集で相手待ちのマス（インクの点線の枠）。
 // 印: marks のマスに、種類ごとの枠（色と線の形）を付ける。マスの色（属性・拠点・チェックポイント）とぶつからないよう、枠で見せる。
 //   focus に渡した位置は枠を太くして光らせ、渡されるたびに先頭のマスが枠の中央に来るよう表示を動かす（倍率は変えない）。
 //   どの理由の印か・どのマスへ動くかは外が決める（この部品は理由を知らない）。game に写すときは marks・focus を渡さなければ何も変わらない
@@ -289,25 +301,28 @@ export function BoardGrid({
       aria-label="ボードの格子"
       style={{ border: "none", margin: 0, padding: 0, minInlineSize: 0 }}
     >
-      <div>
-        <button
-          type="button"
+      <div className={styles.controls}>
+        <Button
+          size="xs"
+          variant="default"
           title="キー: Z"
           aria-keyshortcuts="z"
           onClick={() => zoom(ZOOM_STEP)}
         >
           拡大
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          size="xs"
+          variant="default"
           title="キー: X"
           aria-keyshortcuts="x"
           onClick={() => zoom(1 / ZOOM_STEP)}
         >
           縮小
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          size="xs"
+          variant="default"
           title="キー: 0"
           aria-keyshortcuts="0"
           onClick={() => {
@@ -316,10 +331,11 @@ export function BoardGrid({
           }}
         >
           全体を表示
-        </button>
+        </Button>
       </div>
       <div
         ref={viewport}
+        className={styles.viewport}
         data-scale={shown ? shown.scale.toFixed(3) : undefined}
         onPointerDown={pointerDown}
         onPointerMove={pointerMove}
@@ -332,15 +348,6 @@ export function BoardGrid({
           }
         }}
         style={{
-          position: "relative",
-          height: "28rem",
-          // はみ出しはスクロールではなく隠す。clip は、フォーカスの移動でも勝手にスクロールされない
-          overflow: "clip",
-          touchAction: "none",
-          userSelect: "none",
-          border: "1px solid #999",
-          // 画面のモード（ダーク・通常）によらず暗い色に固定する。ボードはゲームの画面と同じ見え方にし、白いつながりの印を目立たせるため
-          background: BOARD_BACKGROUND,
           // 枠の大きさが分かるまでは、収め方が決まらないため出さない
           visibility: shown ? "visible" : "hidden",
         }}
@@ -368,59 +375,19 @@ export function BoardGrid({
           {cells}
         </div>
       </div>
-      <ul
-        aria-label="凡例"
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: "1rem",
-          listStyle: "none",
-          padding: 0,
-        }}
-      >
-        {LEGEND.map((sample) => (
-          <li key={tileLabel(sample)}>
-            <span
-              aria-hidden
-              style={{
-                ...paint(sample),
-                display: "inline-block",
-                boxSizing: "border-box",
-                width: "1em",
-                height: "1em",
-                marginRight: "0.25em",
-                verticalAlign: "middle",
-              }}
-            />
-            {tileLabel(sample)}
-          </li>
-        ))}
-      </ul>
+      <BoardLegend />
       {(marks.length > 0 || pending !== undefined) && (
-        <ul
-          aria-label="印"
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: "1rem",
-            listStyle: "none",
-            padding: 0,
-          }}
-        >
+        <ul aria-label="印" className={styles.legend}>
           {(Object.keys(MARK_STYLES) as MarkKind[])
             .filter((kind) => marks.some((mark) => mark.kind === kind))
             .map((kind) => (
               <li key={kind}>
                 <span
                   aria-hidden
+                  className={styles.legendSample}
                   style={{
                     ...markOutline(kind, false),
-                    display: "inline-block",
-                    boxSizing: "border-box",
-                    width: "1em",
-                    height: "1em",
-                    marginRight: "0.25em",
-                    verticalAlign: "middle",
+                    background: "var(--board-bg)",
                   }}
                 />
                 {MARK_STYLES[kind].legend}
@@ -430,16 +397,8 @@ export function BoardGrid({
             <li>
               <span
                 aria-hidden
-                style={{
-                  border: "3px dotted #ffffff",
-                  background: BOARD_BACKGROUND,
-                  display: "inline-block",
-                  boxSizing: "border-box",
-                  width: "1em",
-                  height: "1em",
-                  marginRight: "0.25em",
-                  verticalAlign: "middle",
-                }}
+                className={styles.legendSample}
+                style={{ ...PENDING_BORDER, background: "var(--board-bg)" }}
               />
               相手待ちの枠
             </li>
@@ -448,6 +407,42 @@ export function BoardGrid({
       )}
     </fieldset>
   );
+}
+
+// 相手待ちの枠。印（outline）とは置き場所で分け、重ねて出せるようにする
+const PENDING_BORDER: CSSProperties = { border: "3px dotted var(--ink)" };
+
+// マスの種類の凡例（道具と同じ並び）。見本にマスと同じ塗りと記号を載せる
+function BoardLegend() {
+  return (
+    <ul aria-label="凡例" className={styles.legend}>
+      {LEGEND.map((sample) => (
+        <li key={tileLabel(sample)}>
+          <TileSample tile={sample} />
+          {tileLabel(sample)}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// 置いたマスの厚みと印は、どちらも box-shadow を使うので 1 つにつなぐ（後から当てた方だけが残ると、印のマスの厚みが消えるため）
+function tileStyle(
+  tile: Tile | undefined,
+  waiting: boolean,
+  marks: Mark[],
+  focused: boolean,
+): CSSProperties {
+  const side = tile ? tileSide() : {};
+  const mark = markStyle(marks, focused);
+  const shadows = [mark.boxShadow, side.boxShadow].filter(Boolean).join(", ");
+  return {
+    ...paint(tile),
+    ...side,
+    ...(waiting && PENDING_BORDER),
+    ...mark,
+    boxShadow: shadows || undefined,
+  };
 }
 
 function TileButton({
@@ -469,47 +464,38 @@ function TileButton({
   focused: boolean;
   onTile?: (position: Position) => void;
 }) {
-  const text = tile && tileText(tile, pair);
+  const text = tileText(tile, pair);
+  const symbol = tile && tileSymbol(tile);
   return (
     <button
       type="button"
+      className={styles.tile}
       aria-label={tileName(position, tile, pair, waiting, marks)}
       data-mark={marks.map((mark) => mark.kind).join(" ") || undefined}
       data-focused={focused || undefined}
       data-waiting={waiting || undefined}
       disabled={onTile === undefined}
       onClick={() => onTile?.(position)}
-      style={{
-        ...paint(tile),
-        // 相手待ちは白い点線の枠。印は outline なので重ねて出せる
-        ...(waiting && { border: "3px dotted #ffffff" }),
-        ...markStyle(marks, focused),
-        padding: 0,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-      }}
+      style={tileStyle(tile, waiting, marks, focused)}
     >
       {text !== undefined && (
-        // 盤面の回転（scaleY(0.5) rotate(45deg)）を打ち消して、文字を正面に向ける
-        <span
-          aria-hidden
-          style={{
-            transform: "rotate(-45deg) scaleY(2)",
-            color: "#ffffff",
-            fontSize: 16,
-            fontWeight: "bold",
-            lineHeight: 1,
-            textShadow: "0 0 2px #000, 0 0 2px #000",
-            whiteSpace: "nowrap",
-          }}
-        >
+        <span aria-hidden className={`${styles.upright} ${styles.tileLabel}`}>
           {text}
+        </span>
+      )}
+      {symbol !== undefined && (
+        <span aria-hidden className={styles.upright}>
+          <TileSymbolMark symbol={symbol} />
         </span>
       )}
     </button>
   );
 }
+
+// つながりの線の太さ・マスの下へ差し込む長さ・厚みの真ん中へ下げる量（盤面の座標の px。厚みは board-paint.ts の tileSide の 6px）
+const LINE_WIDTH = 10;
+const LINE_TUCK = 10;
+const LINE_DROP = 3;
 
 function ConnectionButton({
   connection,
@@ -528,6 +514,7 @@ function ConnectionButton({
   return (
     <button
       type="button"
+      className={styles.connection}
       aria-label={`(${a.x}, ${a.y}) と (${b.x}, ${b.y}) のつながり`}
       aria-pressed={connected}
       // 両側にマスが無いと、つなぐことも切ることもできない
@@ -536,10 +523,16 @@ function ConnectionButton({
       style={{
         padding: 0,
         border: "none",
-        // 細い棒で、つながっているときは白で目立たせる（間のマスが無い印は薄くして押せないことを示す）
+        borderRadius: "var(--radius-pill)",
+        // 細い棒で、つながっているときはインクの色で目立たせる（間のマスが無い印は薄くして押せないことを示す）
         background: connected ? CONNECTED : DISCONNECTED,
         opacity: bothEnds ? 1 : 0.2,
-        margin: vertical ? `0 ${(TILE - 16) / 2}px` : `${(TILE - 16) / 2}px 0`,
+        // 線は両端を両側のマスの下へ差し込み、マスの厚みの真ん中の高さへ下げる（マスは position: relative で線より上に描かれる）。
+        // 上の面の高さのままだと、根元が手前のマスの側面に隠れて短い塊に見え、向きによってずれて見えたため（2026-11-21 オーナー）
+        margin: vertical
+          ? `${-LINE_TUCK}px ${(TILE - LINE_WIDTH) / 2}px`
+          : `${(TILE - LINE_WIDTH) / 2}px ${-LINE_TUCK}px`,
+        transform: `translate(${LINE_DROP}px, ${LINE_DROP}px)`,
       }}
     />
   );

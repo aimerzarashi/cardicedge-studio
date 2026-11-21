@@ -1,4 +1,13 @@
-import Link from "next/link";
+import {
+  Stack,
+  Table,
+  TableScrollContainer,
+  TableTbody,
+  TableTd,
+  TableTh,
+  TableTr,
+  Text,
+} from "@mantine/core";
 import { graphql } from "@/graphql";
 import { callCore } from "@/lib/core";
 import { dateTimeFormat } from "@/lib/format";
@@ -6,6 +15,7 @@ import { STATUS_LABELS } from "@/lib/status";
 import { DeleteDeck } from "../../delete-deck";
 import { RenameDeckForm } from "../../rename-deck-form";
 import { StatusButton } from "../../status-button";
+import { ErrorText, PageShell, SectionTitle, TextLink } from "../../ui";
 import {
   CRITERION_DESCRIPTIONS,
   CRITERION_LABELS,
@@ -51,13 +61,14 @@ const UUID_PATTERN =
 
 function NotFound() {
   return (
-    <main>
-      <h1>NPC の思考パターン</h1>
-      <p>
-        <Link href="/npc-mindsets">NPC の思考パターンの一覧へ</Link>
-      </p>
-      <p role="alert">この NPC の思考パターンは見つかりません</p>
-    </main>
+    <PageShell
+      title="NPC の思考パターン"
+      links={
+        <TextLink href="/npc-mindsets">NPC の思考パターンの一覧へ</TextLink>
+      }
+    >
+      <ErrorText>この NPC の思考パターンは見つかりません</ErrorText>
+    </PageShell>
   );
 }
 
@@ -72,23 +83,21 @@ export default async function NpcMindsetPage({
   const result = await callCore(npcMindsetQuery, { id });
   if (!result.ok) {
     return (
-      <main>
-        <h1>NPC の思考パターン</h1>
-        <p role="alert">
+      <PageShell title="NPC の思考パターン">
+        <ErrorText>
           core に接続できません。時間をおいて再読み込みしてください。{" "}
-          <Link href={`/npc-mindsets/${id}`}>再読み込み</Link>
-        </p>
-      </main>
+          <TextLink href={`/npc-mindsets/${id}`}>再読み込み</TextLink>
+        </ErrorText>
+      </PageShell>
     );
   }
   const mindset = result.data.npcMindset;
   switch (mindset.__typename) {
     case "ForbiddenError":
       return (
-        <main>
-          <h1>NPC の思考パターン</h1>
-          <p role="alert">この操作をする権限がありません</p>
-        </main>
+        <PageShell title="NPC の思考パターン">
+          <ErrorText>この操作をする権限がありません</ErrorText>
+        </PageShell>
       );
     case "NpcMindsetNotFoundError":
       return <NotFound />;
@@ -113,12 +122,13 @@ export default async function NpcMindsetPage({
   const isDraft = mindset.status === "DRAFT";
 
   return (
-    <main>
-      <h1>{mindset.name}</h1>
-      <p>
-        <Link href="/npc-mindsets">NPC の思考パターンの一覧へ</Link>
-      </p>
-      <dl>
+    <PageShell
+      title={mindset.name}
+      links={
+        <TextLink href="/npc-mindsets">NPC の思考パターンの一覧へ</TextLink>
+      }
+    >
+      <dl className="ds-dl">
         <dt>状態</dt>
         <dd>{STATUS_LABELS[mindset.status]}</dd>
         <dt>登録日時</dt>
@@ -127,12 +137,13 @@ export default async function NpcMindsetPage({
         <dd>{dateTimeFormat.format(new Date(mindset.updatedAt))}</dd>
       </dl>
 
-      <section aria-labelledby="status-heading">
-        <h2 id="status-heading">公開</h2>
+      <Stack component="section" gap="sm" aria-labelledby="status-heading">
+        <SectionTitle id="status-heading">公開</SectionTitle>
         {mindset.status === "PUBLISHED" ? (
           <StatusButton
             action={retireNpcMindset}
             label="使用不可にする"
+            tone="danger"
             id={mindset.id}
             revision={mindset.revision}
           />
@@ -144,23 +155,29 @@ export default async function NpcMindsetPage({
             revision={mindset.revision}
           />
         )}
-      </section>
+      </Stack>
 
       {isDraft && (
-        <section aria-labelledby="rename-heading">
-          <h2 id="rename-heading">名前の変更</h2>
+        <Stack component="section" gap="sm" aria-labelledby="rename-heading">
+          <SectionTitle id="rename-heading">名前の変更</SectionTitle>
           <RenameDeckForm
             action={renameNpcMindset}
             id={mindset.id}
             revision={mindset.revision}
             name={mindset.name}
           />
-        </section>
+        </Stack>
       )}
 
-      <section aria-labelledby="action-weights-heading">
-        <h2 id="action-weights-heading">行動の種類ごとの重み</h2>
-        <p>点を付けない段階（引く・捨てる・振る前）で使います。</p>
+      <Stack
+        component="section"
+        gap="sm"
+        aria-labelledby="action-weights-heading"
+      >
+        <SectionTitle id="action-weights-heading">
+          行動の種類ごとの重み
+        </SectionTitle>
+        <Text>点を付けない段階（引く・捨てる・振る前）で使います。</Text>
         {isDraft ? (
           <WeightsForm
             action={setNpcMindsetActionWeights}
@@ -173,10 +190,16 @@ export default async function NpcMindsetPage({
         ) : (
           <WeightTable rows={actionRows} />
         )}
-      </section>
+      </Stack>
 
-      <section aria-labelledby="criterion-weights-heading">
-        <h2 id="criterion-weights-heading">採点基準ごとの重み</h2>
+      <Stack
+        component="section"
+        gap="sm"
+        aria-labelledby="criterion-weights-heading"
+      >
+        <SectionTitle id="criterion-weights-heading">
+          採点基準ごとの重み
+        </SectionTitle>
         {isDraft ? (
           <WeightsForm
             action={setNpcMindsetCriterionWeights}
@@ -189,22 +212,22 @@ export default async function NpcMindsetPage({
         ) : (
           <WeightTable rows={criterionRows} />
         )}
-      </section>
+      </Stack>
 
       {isDraft ? (
-        <section aria-labelledby="delete-heading">
-          <h2 id="delete-heading">削除</h2>
+        <Stack component="section" gap="sm" aria-labelledby="delete-heading">
+          <SectionTitle id="delete-heading">削除</SectionTitle>
           <DeleteDeck
             action={deleteNpcMindset}
             id={mindset.id}
             revision={mindset.revision}
             name={mindset.name}
           />
-        </section>
+        </Stack>
       ) : (
-        <p>公開中・使用不可の NPC の思考パターンは変えられません</p>
+        <Text>公開中・使用不可の NPC の思考パターンは変えられません</Text>
       )}
-    </main>
+    </PageShell>
   );
 }
 
@@ -214,16 +237,18 @@ function WeightTable({
   rows: { key: string; label: string; description?: string; weight: number }[];
 }) {
   return (
-    <table>
-      <tbody>
-        {rows.map((row) => (
-          <tr key={row.key}>
-            <th scope="row">{row.label}</th>
-            <td>{row.weight}</td>
-            <td>{row.description}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <TableScrollContainer minWidth={640}>
+      <Table>
+        <TableTbody>
+          {rows.map((row) => (
+            <TableTr key={row.key}>
+              <TableTh scope="row">{row.label}</TableTh>
+              <TableTd>{row.weight}</TableTd>
+              <TableTd>{row.description}</TableTd>
+            </TableTr>
+          ))}
+        </TableTbody>
+      </Table>
+    </TableScrollContainer>
   );
 }

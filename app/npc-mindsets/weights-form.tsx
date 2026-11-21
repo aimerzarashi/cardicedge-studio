@@ -1,6 +1,18 @@
 "use client";
 
+import {
+  Button,
+  Stack,
+  Table,
+  TableScrollContainer,
+  TableTbody,
+  TableTd,
+  TableTh,
+  TableTr,
+  TextInput,
+} from "@mantine/core";
 import { useActionState } from "react";
+import { ErrorText, StatusText } from "../ui";
 import type { SetWeightsState } from "./weights-parse";
 
 const initialState: SetWeightsState = {};
@@ -36,64 +48,56 @@ export function WeightsForm({
   const kept = state.revision === revision ? state : {};
 
   return (
-    <>
-      {state.status && <p role="status">{state.status}</p>}
-      {state.error && <p role="alert">{state.error}</p>}
+    <Stack gap="sm">
+      {state.status && <StatusText>{state.status}</StatusText>}
+      {state.error && <ErrorText>{state.error}</ErrorText>}
       {/* 版が変わったら入力欄を作り直し、最新の重みを入れる（defaultValue は作った後に変えても入力欄に反映されない） */}
       <form key={revision} action={formAction}>
-        <input type="hidden" name="id" value={id} />
-        <input type="hidden" name="revision" value={revision} />
-        <table>
-          <tbody>
-            {rows.map((row) => {
-              const inputId = `${idPrefix}-${row.key}`;
-              const error = kept.rowErrors?.[row.key];
-              return (
-                <tr key={row.key}>
-                  <th scope="row">
-                    <label htmlFor={inputId}>{row.label}</label>
-                  </th>
-                  <td>
-                    <input
-                      id={inputId}
-                      name={`weight.${row.key}`}
-                      type="number"
-                      required
-                      defaultValue={kept.values?.[row.key] ?? row.weight}
-                      aria-invalid={error ? true : undefined}
-                      aria-describedby={
-                        [
-                          error ? `${inputId}-error` : undefined,
-                          row.description
-                            ? `${inputId}-description`
-                            : undefined,
-                        ]
-                          .filter(Boolean)
-                          .join(" ") || undefined
-                      }
-                    />
-                  </td>
-                  <td>
-                    {row.description && (
-                      <span id={`${inputId}-description`}>
-                        {row.description}
-                      </span>
-                    )}
-                    {error && (
-                      <p id={`${inputId}-error`} role="alert">
-                        {error}
-                      </p>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        <button type="submit" disabled={isPending}>
-          {submitLabel}
-        </button>
+        <Stack gap="sm" align="flex-start">
+          <input type="hidden" name="id" value={id} />
+          <input type="hidden" name="revision" value={revision} />
+          <TableScrollContainer minWidth={640} w="100%">
+            <Table>
+              <TableTbody>
+                {rows.map((row) => {
+                  const inputId = `${idPrefix}-${row.key}`;
+                  const error = kept.rowErrors?.[row.key];
+                  return (
+                    <TableTr key={row.key}>
+                      <TableTh scope="row">
+                        <label htmlFor={inputId}>{row.label}</label>
+                      </TableTh>
+                      <TableTd>
+                        <TextInput
+                          id={inputId}
+                          name={`weight.${row.key}`}
+                          type="number"
+                          required
+                          defaultValue={kept.values?.[row.key] ?? row.weight}
+                          // 説明と誤りは Mantine に渡して欄の下に出す。Mantine は渡した aria-invalid・aria-describedby を
+                          // 自分の値で上書きするため、別の列に出して id で結ぶ形にはできない
+                          description={row.description}
+                          descriptionProps={{ id: `${inputId}-description` }}
+                          error={error}
+                          errorProps={{ id: `${inputId}-error`, role: "alert" }}
+                        />
+                      </TableTd>
+                    </TableTr>
+                  );
+                })}
+              </TableTbody>
+            </Table>
+          </TableScrollContainer>
+          <Button
+            type="submit"
+            variant="filled"
+            loading={isPending}
+            disabled={isPending}
+          >
+            {submitLabel}
+          </Button>
+        </Stack>
       </form>
-    </>
+    </Stack>
   );
 }

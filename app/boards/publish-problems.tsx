@@ -1,3 +1,4 @@
+import { Button, List, ListItem, Text } from "@mantine/core";
 import { boardPublishProblemMessage } from "../messages";
 import type { Position } from "./board-layout";
 import { type PublishProblem, positionsOf } from "./publish-problem";
@@ -12,25 +13,30 @@ export function PublishProblemList({
   onSelect?: (positions: Position[]) => void;
 }) {
   if (problems.length === 0) {
-    return <p>公開できます</p>;
+    return <Text>公開できます</Text>;
   }
   return (
-    <ul aria-label="公開できない理由">
+    <List aria-label="公開できない理由" spacing="xs">
       {problems.map((problem) => {
         const positions = positionsOf(problem);
         const message = boardPublishProblemMessage(problem);
         return (
-          <li key={problem.__typename}>
+          <ListItem key={problem.__typename}>
             {onSelect && positions.length > 0 ? (
-              <button type="button" onClick={() => onSelect(positions)}>
+              <Button
+                type="button"
+                variant="subtle"
+                size="compact-sm"
+                onClick={() => onSelect(positions)}
+              >
                 {message}
-              </button>
+              </Button>
             ) : (
               message
             )}
-          </li>
+          </ListItem>
         );
       })}
-    </ul>
+    </List>
   );
 }

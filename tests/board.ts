@@ -109,7 +109,7 @@ export async function putTiles(
 
 export async function saveLayout(page: Page) {
   const editor = layout(page);
-  await editor.getByRole("button", { name: "レイアウトを保存" }).click();
+  await editor.getByRole("button", { name: "レイアウトを保存する" }).click();
   await expect(editor.getByText("レイアウトを保存しました")).toBeVisible();
 }
 

@@ -1,14 +1,13 @@
-import Link from "next/link";
+import { PageShell, TextLink } from "../../ui";
 import { RegisterSpellForm } from "./register-spell-form";
 
 export default function NewSpellPage() {
   return (
-    <main>
-      <h1>Spell を登録</h1>
-      <p>
-        <Link href="/cards">カードの一覧へ</Link>
-      </p>
+    <PageShell
+      title="Spell を登録"
+      links={<TextLink href="/cards">カードの一覧へ</TextLink>}
+    >
       <RegisterSpellForm />
-    </main>
+    </PageShell>
   );
 }

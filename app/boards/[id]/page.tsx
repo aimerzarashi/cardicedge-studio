@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Stack, Text } from "@mantine/core";
 import { Fragment } from "react";
 import { graphql } from "@/graphql";
 import { callCore } from "@/lib/core";
@@ -8,6 +8,7 @@ import { DeleteDeck } from "../../delete-deck";
 import { RULE_LABELS, type RuleField } from "../../messages";
 import { RenameDeckForm } from "../../rename-deck-form";
 import { StatusButton } from "../../status-button";
+import { ErrorText, PageShell, SectionTitle, TextLink } from "../../ui";
 import { BoardGrid } from "../board-grid";
 import {
   changeBoardDefaultRules,
@@ -111,15 +112,21 @@ const boardQuery = graphql(`
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const backLink = <TextLink href="/boards">ボードの一覧へ</TextLink>;
+
 function NotFound() {
   return (
-    <main>
-      <h1>ボード</h1>
-      <p>
-        <Link href="/boards">ボードの一覧へ</Link>
-      </p>
-      <p role="alert">このボードは見つかりません</p>
-    </main>
+    <PageShell title="ボード" links={backLink}>
+      <ErrorText>このボードは見つかりません</ErrorText>
+    </PageShell>
+  );
+}
+
+function Forbidden() {
+  return (
+    <PageShell title="ボード" links={backLink}>
+      <ErrorText>この操作をする権限がありません</ErrorText>
+    </PageShell>
   );
 }
 
@@ -132,46 +139,31 @@ export default async function BoardPage({ params }: PageProps<"/boards/[id]">) {
   const result = await callCore(boardQuery, { id });
   if (!result.ok) {
     return (
-      <main>
-        <h1>ボード</h1>
-        <p role="alert">
+      <PageShell title="ボード" links={backLink}>
+        <ErrorText>
           core に接続できません。時間をおいて再読み込みしてください。{" "}
-          <Link href={`/boards/${id}`}>再読み込み</Link>
-        </p>
-      </main>
+          <TextLink href={`/boards/${id}`}>再読み込み</TextLink>
+        </ErrorText>
+      </PageShell>
     );
   }
   const board = result.data.board;
   const rules = result.data.studioRules;
   switch (board.__typename) {
     case "ForbiddenError":
-      return (
-        <main>
-          <h1>ボード</h1>
-          <p role="alert">この操作をする権限がありません</p>
-        </main>
-      );
+      return <Forbidden />;
     case "BoardNotFoundError":
       return <NotFound />;
     case "Board":
       break;
   }
   if (rules.__typename === "ForbiddenError") {
-    return (
-      <main>
-        <h1>ボード</h1>
-        <p role="alert">この操作をする権限がありません</p>
-      </main>
-    );
+    return <Forbidden />;
   }
 
   return (
-    <main>
-      <h1>{board.name}</h1>
-      <p>
-        <Link href="/boards">ボードの一覧へ</Link>
-      </p>
-      <dl>
+    <PageShell title={board.name} links={backLink}>
+      <dl className="ds-dl">
         <dt>状態</dt>
         <dd>{STATUS_LABELS[board.status]}</dd>
         <dt>大きさ</dt>
@@ -188,12 +180,13 @@ export default async function BoardPage({ params }: PageProps<"/boards/[id]">) {
         <dd>{dateTimeFormat.format(new Date(board.updatedAt))}</dd>
       </dl>
 
-      <section aria-labelledby="status-heading">
-        <h2 id="status-heading">公開</h2>
+      <Stack component="section" gap="sm" aria-labelledby="status-heading">
+        <SectionTitle id="status-heading">公開</SectionTitle>
         {board.status === "PUBLISHED" ? (
           <StatusButton
             action={retireBoard}
             label="使用不可にする"
+            tone="danger"
             id={board.id}
             revision={board.revision}
           />
@@ -205,10 +198,10 @@ export default async function BoardPage({ params }: PageProps<"/boards/[id]">) {
             revision={board.revision}
           />
         )}
-      </section>
+      </Stack>
 
-      <section aria-labelledby="layout-heading">
-        <h2 id="layout-heading">レイアウト</h2>
+      <Stack component="section" gap="sm" aria-labelledby="layout-heading">
+        <SectionTitle id="layout-heading">レイアウト</SectionTitle>
         {board.status === "DRAFT" ? (
           <LayoutEditor
             action={changeBoardLayout}
@@ -234,11 +227,11 @@ export default async function BoardPage({ params }: PageProps<"/boards/[id]">) {
             pairs={board.pairs}
           />
         )}
-      </section>
+      </Stack>
 
-      <section aria-labelledby="rules-heading">
-        <h2 id="rules-heading">既定のルール</h2>
-        <p>対戦を始めるときに変えられる、既定の値です。</p>
+      <Stack component="section" gap="sm" aria-labelledby="rules-heading">
+        <SectionTitle id="rules-heading">既定のルール</SectionTitle>
+        <Text>対戦を始めるときに変えられる、既定の値です。</Text>
         {board.status === "DRAFT" ? (
           <RulesEditor
             action={changeBoardDefaultRules}
@@ -247,7 +240,7 @@ export default async function BoardPage({ params }: PageProps<"/boards/[id]">) {
             rules={board.defaultRules}
           />
         ) : (
-          <dl>
+          <dl className="ds-dl">
             {(Object.keys(RULE_LABELS) as RuleField[]).map((field) => (
               <Fragment key={field}>
                 <dt>{RULE_LABELS[field]}</dt>
@@ -256,31 +249,31 @@ export default async function BoardPage({ params }: PageProps<"/boards/[id]">) {
             ))}
           </dl>
         )}
-      </section>
+      </Stack>
 
       {board.status === "DRAFT" && (
         <>
-          <section aria-labelledby="rename-heading">
-            <h2 id="rename-heading">名前の変更</h2>
+          <Stack component="section" gap="sm" aria-labelledby="rename-heading">
+            <SectionTitle id="rename-heading">名前の変更</SectionTitle>
             <RenameDeckForm
               action={renameBoard}
               id={board.id}
               revision={board.revision}
               name={board.name}
             />
-          </section>
+          </Stack>
 
-          <section aria-labelledby="delete-heading">
-            <h2 id="delete-heading">削除</h2>
+          <Stack component="section" gap="sm" aria-labelledby="delete-heading">
+            <SectionTitle id="delete-heading">削除</SectionTitle>
             <DeleteDeck
               action={deleteBoard}
               id={board.id}
               revision={board.revision}
               name={board.name}
             />
-          </section>
+          </Stack>
         </>
       )}
-    </main>
+    </PageShell>
   );
 }

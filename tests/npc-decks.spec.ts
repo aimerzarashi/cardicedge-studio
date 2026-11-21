@@ -136,7 +136,7 @@ test("カードを探して枚数を保存すると入れたカードに出て�
   for (const card of cards) {
     await candidates.getByLabel(`${card}の枚数`).fill("4");
   }
-  await candidates.getByRole("button", { name: "枚数を保存" }).click();
+  await candidates.getByRole("button", { name: "枚数を保存する" }).click();
   await expect(candidates.getByText("枚数を保存しました")).toBeVisible();
   await page.goto(deckURL);
 
@@ -145,7 +145,7 @@ test("カードを探して枚数を保存すると入れたカードに出て�
   await expect(detail(page, "合計の枚数")).toHaveText("40");
 
   await deckCards.getByLabel(`${cards[0]}の枚数`).fill("0");
-  await deckCards.getByRole("button", { name: "枚数を保存" }).click();
+  await deckCards.getByRole("button", { name: "枚数を保存する" }).click();
 
   await expect(deckCards.getByText("枚数を保存しました")).toBeVisible();
   await expect(deckCards.getByLabel(`${cards[0]}の枚数`)).toHaveCount(0);

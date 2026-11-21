@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Stack } from "@mantine/core";
 import { graphql } from "@/graphql";
 import { CARD_TYPE_LABELS } from "@/lib/card-type";
 import { callCore } from "@/lib/core";
@@ -15,6 +15,7 @@ import {
 import { RARITY_LABELS } from "@/lib/rarity";
 import { STATUS_LABELS } from "@/lib/status";
 import { spellEffectLabel, spellEffectValue } from "../../messages";
+import { ErrorText, PageShell, SectionTitle, TextLink } from "../../ui";
 import { publishCard, retireCard } from "../actions";
 import { CardStatusButton } from "../card-status-button";
 import {
@@ -193,15 +194,13 @@ const cardQuery = graphql(`
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const BACK_LINK = <TextLink href="/cards">カードの一覧へ</TextLink>;
+
 function NotFound() {
   return (
-    <main>
-      <h1>カード</h1>
-      <p>
-        <Link href="/cards">カードの一覧へ</Link>
-      </p>
-      <p role="alert">このカードは見つかりません</p>
-    </main>
+    <PageShell title="カード" links={BACK_LINK}>
+      <ErrorText>このカードは見つかりません</ErrorText>
+    </PageShell>
   );
 }
 
@@ -214,40 +213,30 @@ export default async function CardPage({ params }: PageProps<"/cards/[id]">) {
   const result = await callCore(cardQuery, { id });
   if (!result.ok) {
     return (
-      <main>
-        <h1>カード</h1>
-        <p>
-          <Link href="/cards">カードの一覧へ</Link>
-        </p>
-        <p role="alert">
+      <PageShell title="カード" links={BACK_LINK}>
+        <ErrorText>
           core に接続できません。時間をおいて再読み込みしてください。{" "}
-          <Link href={`/cards/${id}`}>再読み込み</Link>
-        </p>
-      </main>
+          <TextLink href={`/cards/${id}`}>再読み込み</TextLink>
+        </ErrorText>
+      </PageShell>
     );
   }
   const card = result.data.card;
   switch (card.__typename) {
     case "ForbiddenError":
       return (
-        <main>
-          <h1>カード</h1>
-          <p role="alert">この操作をする権限がありません</p>
-        </main>
+        <PageShell title="カード">
+          <ErrorText>この操作をする権限がありません</ErrorText>
+        </PageShell>
       );
     case "CardNotFoundError":
       return <NotFound />;
   }
-
   // 性能を変えられるのは準備中だけ（公開中・使用不可は表示だけ）
   const editable = card.status === "DRAFT";
   return (
-    <main>
-      <h1>{card.name}</h1>
-      <p>
-        <Link href="/cards">カードの一覧へ</Link>
-      </p>
-      <dl>
+    <PageShell title={card.name} links={BACK_LINK}>
+      <dl className="ds-dl">
         <dt>種類</dt>
         <dd>{CARD_TYPE_LABELS[card.__typename]}</dd>
         <dt>状態</dt>
@@ -257,9 +246,8 @@ export default async function CardPage({ params }: PageProps<"/cards/[id]">) {
         <dt>更新日時</dt>
         <dd>{dateTimeFormat.format(new Date(card.updatedAt))}</dd>
       </dl>
-
-      <section aria-labelledby="status-heading">
-        <h2 id="status-heading">公開</h2>
+      <Stack component="section" gap="md" aria-labelledby="status-heading">
+        <SectionTitle id="status-heading">公開</SectionTitle>
         {card.status === "PUBLISHED" ? (
           <CardStatusButton
             action={retireCard}
@@ -267,6 +255,7 @@ export default async function CardPage({ params }: PageProps<"/cards/[id]">) {
             id={card.id}
             revision={card.revision}
             name={card.name}
+            tone="danger"
           />
         ) : (
           <CardStatusButton
@@ -277,10 +266,10 @@ export default async function CardPage({ params }: PageProps<"/cards/[id]">) {
             name={card.name}
           />
         )}
-      </section>
+      </Stack>
 
-      <section aria-labelledby="spec-heading">
-        <h2 id="spec-heading">性能</h2>
+      <Stack component="section" gap="md" aria-labelledby="spec-heading">
+        <SectionTitle id="spec-heading">性能</SectionTitle>
         {editable ? (
           <>
             <CostForm
@@ -358,7 +347,7 @@ export default async function CardPage({ params }: PageProps<"/cards/[id]">) {
             )}
           </>
         ) : (
-          <dl>
+          <dl className="ds-dl">
             <dt>コスト</dt>
             <dd>{card.cost}</dd>
             <dt>希少度</dt>
@@ -397,7 +386,7 @@ export default async function CardPage({ params }: PageProps<"/cards/[id]">) {
             )}
           </dl>
         )}
-      </section>
-    </main>
+      </Stack>
+    </PageShell>
   );
 }

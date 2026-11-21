@@ -1,8 +1,23 @@
+import { List, ListItem, Text } from "@mantine/core";
 import { headers } from "next/headers";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { LogoutButton } from "./logout-button";
+import { PageShell, TextLink } from "./ui";
+
+const LINKS = [
+  { href: "/cards", label: "カードの一覧" },
+  { href: "/creatures/new", label: "Creature を登録" },
+  { href: "/items/new", label: "Item を登録" },
+  { href: "/spells/new", label: "Spell を登録" },
+  { href: "/preset-decks", label: "プリセットデッキの一覧" },
+  { href: "/grant-decks", label: "配布デッキの一覧" },
+  { href: "/boards", label: "ボードの一覧" },
+  { href: "/npc-avatars", label: "NPC のアバターの一覧" },
+  { href: "/npc-decks", label: "NPC のデッキの一覧" },
+  { href: "/npc-mindsets", label: "NPC の思考パターンの一覧" },
+  { href: "/starter-sets", label: "スターターセットの一覧" },
+];
 
 export default async function Home() {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -11,48 +26,22 @@ export default async function Home() {
   }
 
   return (
-    <main>
-      <h1>studio</h1>
-      <p>
+    <PageShell title="studio">
+      <Text>
         ログイン中:{" "}
         <span data-testid="operator-email">{session.user.email}</span>
-      </p>
-      <ul>
-        <li>
-          <Link href="/cards">カードの一覧</Link>
-        </li>
-        <li>
-          <Link href="/creatures/new">Creature を登録</Link>
-        </li>
-        <li>
-          <Link href="/items/new">Item を登録</Link>
-        </li>
-        <li>
-          <Link href="/spells/new">Spell を登録</Link>
-        </li>
-        <li>
-          <Link href="/preset-decks">プリセットデッキの一覧</Link>
-        </li>
-        <li>
-          <Link href="/grant-decks">配布デッキの一覧</Link>
-        </li>
-        <li>
-          <Link href="/boards">ボードの一覧</Link>
-        </li>
-        <li>
-          <Link href="/npc-avatars">NPC のアバターの一覧</Link>
-        </li>
-        <li>
-          <Link href="/npc-decks">NPC のデッキの一覧</Link>
-        </li>
-        <li>
-          <Link href="/npc-mindsets">NPC の思考パターンの一覧</Link>
-        </li>
-        <li>
-          <Link href="/starter-sets">スターターセットの一覧</Link>
-        </li>
-      </ul>
-      <LogoutButton />
-    </main>
+      </Text>
+      <List listStyleType="none" spacing="xs">
+        {LINKS.map((link) => (
+          <ListItem key={link.href}>
+            <TextLink href={link.href}>{link.label}</TextLink>
+          </ListItem>
+        ))}
+      </List>
+      {/* PageShell の Stack は子を横いっぱいに伸ばすため、ボタンだけの幅にする */}
+      <div>
+        <LogoutButton />
+      </div>
+    </PageShell>
   );
 }

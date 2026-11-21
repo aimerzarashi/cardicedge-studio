@@ -1,5 +1,19 @@
+import {
+  Button,
+  Group,
+  Paper,
+  Stack,
+  Table,
+  TableScrollContainer,
+  TableTbody,
+  TableTd,
+  TableTh,
+  TableThead,
+  TableTr,
+  Text,
+  TextInput,
+} from "@mantine/core";
 import Form from "next/form";
-import Link from "next/link";
 import { graphql } from "@/graphql";
 import { callCore } from "@/lib/core";
 import { dateTimeFormat } from "@/lib/format";
@@ -8,6 +22,7 @@ import { STATUS_LABELS } from "@/lib/status";
 import { DeleteDeck } from "../../delete-deck";
 import { RenameDeckForm } from "../../rename-deck-form";
 import { StatusButton } from "../../status-button";
+import { ErrorText, PageShell, SectionTitle, TextLink } from "../../ui";
 import {
   deleteStarterSet,
   publishStarterSet,
@@ -150,13 +165,12 @@ const INVALID_CONDITION = "条件が正しくありません。";
 
 function NotFound() {
   return (
-    <main>
-      <h1>スターターセット</h1>
-      <p>
-        <Link href="/starter-sets">スターターセットの一覧へ</Link>
-      </p>
-      <p role="alert">このスターターセットは見つかりません</p>
-    </main>
+    <PageShell
+      title="スターターセット"
+      links={<TextLink href="/starter-sets">スターターセットの一覧へ</TextLink>}
+    >
+      <ErrorText>このスターターセットは見つかりません</ErrorText>
+    </PageShell>
   );
 }
 
@@ -204,22 +218,21 @@ export default async function StarterSetPage({
   ]);
   if (!result.ok) {
     return (
-      <main>
-        <h1>スターターセット</h1>
-        <p role="alert">
-          {CORE_UNREACHABLE} <Link href={pageURL(id, search)}>再読み込み</Link>
-        </p>
-      </main>
+      <PageShell title="スターターセット">
+        <ErrorText>
+          {CORE_UNREACHABLE}{" "}
+          <TextLink href={pageURL(id, search)}>再読み込み</TextLink>
+        </ErrorText>
+      </PageShell>
     );
   }
   const set = result.data.starterSet;
   switch (set.__typename) {
     case "ForbiddenError":
       return (
-        <main>
-          <h1>スターターセット</h1>
-          <p role="alert">{FORBIDDEN_MESSAGE}</p>
-        </main>
+        <PageShell title="スターターセット">
+          <ErrorText>{FORBIDDEN_MESSAGE}</ErrorText>
+        </PageShell>
       );
     case "StarterSetNotFoundError":
       return <NotFound />;
@@ -248,12 +261,11 @@ export default async function StarterSetPage({
   const base = { setId: set.id, revision: set.revision, draft, search };
 
   return (
-    <main>
-      <h1>{set.name}</h1>
-      <p>
-        <Link href="/starter-sets">スターターセットの一覧へ</Link>
-      </p>
-      <dl>
+    <PageShell
+      title={set.name}
+      links={<TextLink href="/starter-sets">スターターセットの一覧へ</TextLink>}
+    >
+      <dl className="ds-dl">
         <dt>状態</dt>
         <dd>{STATUS_LABELS[set.status]}</dd>
         <dt>登録日時</dt>
@@ -262,12 +274,13 @@ export default async function StarterSetPage({
         <dd>{dateTimeFormat.format(new Date(set.updatedAt))}</dd>
       </dl>
 
-      <section aria-labelledby="status-heading">
-        <h2 id="status-heading">公開</h2>
+      <Stack component="section" gap="sm" aria-labelledby="status-heading">
+        <SectionTitle id="status-heading">公開</SectionTitle>
         {set.status === "PUBLISHED" ? (
           <StatusButton
             action={retireStarterSet}
             label="使用不可にする"
+            tone="danger"
             id={set.id}
             revision={set.revision}
           />
@@ -279,9 +292,11 @@ export default async function StarterSetPage({
             revision={set.revision}
           />
         )}
-      </section>
+      </Stack>
 
-      {!draft && <p>公開中・使用不可のスターターセットは変えられません</p>}
+      {!draft && (
+        <Text>公開中・使用不可のスターターセットは変えられません</Text>
+      )}
 
       <ItemsSection
         {...base}
@@ -319,28 +334,28 @@ export default async function StarterSetPage({
 
       {draft && (
         <>
-          <section aria-labelledby="rename-heading">
-            <h2 id="rename-heading">名前の変更</h2>
+          <Stack component="section" gap="sm" aria-labelledby="rename-heading">
+            <SectionTitle id="rename-heading">名前の変更</SectionTitle>
             <RenameDeckForm
               action={renameStarterSet}
               id={set.id}
               revision={set.revision}
               name={set.name}
             />
-          </section>
+          </Stack>
 
-          <section aria-labelledby="delete-heading">
-            <h2 id="delete-heading">削除</h2>
+          <Stack component="section" gap="sm" aria-labelledby="delete-heading">
+            <SectionTitle id="delete-heading">削除</SectionTitle>
             <DeleteDeck
               action={deleteStarterSet}
               id={set.id}
               revision={set.revision}
               name={set.name}
             />
-          </section>
+          </Stack>
         </>
       )}
-    </main>
+    </PageShell>
   );
 }
 
@@ -407,126 +422,139 @@ function ItemsSection({
 
   return (
     <>
-      <section aria-labelledby={headingId}>
-        <h2 id={headingId}>{heading}</h2>
+      <Stack component="section" gap="sm" aria-labelledby={headingId}>
+        <SectionTitle id={headingId}>{heading}</SectionTitle>
         {assigned.length === 0 ? (
-          <p>{label}を割り当てていません</p>
+          <Text>{label}を割り当てていません</Text>
         ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>名前</th>
-                <th>状態</th>
-                {draft && <th>操作</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {assigned.map((item) => (
-                <tr key={item.id}>
-                  <td>
-                    <Link href={`${itemsBase}/${item.id}`}>{item.name}</Link>
-                  </td>
-                  <td>{STATUS_LABELS[item.status]}</td>
-                  {draft && (
-                    <td>
-                      <SetItemsButton
-                        action={action}
-                        field={field}
-                        id={setId}
-                        revision={revision}
-                        ids={assignedIds.filter((id) => id !== item.id)}
-                        kind="unassign"
-                        label="外す"
-                        accessibleName={`${item.name}を外す`}
-                      />
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <TableScrollContainer minWidth={640}>
+            <Table>
+              <TableThead>
+                <TableTr>
+                  <TableTh>名前</TableTh>
+                  <TableTh>状態</TableTh>
+                  {draft && <TableTh>操作</TableTh>}
+                </TableTr>
+              </TableThead>
+              <TableTbody>
+                {assigned.map((item) => (
+                  <TableTr key={item.id}>
+                    <TableTd>
+                      <TextLink href={`${itemsBase}/${item.id}`}>
+                        {item.name}
+                      </TextLink>
+                    </TableTd>
+                    <TableTd>{STATUS_LABELS[item.status]}</TableTd>
+                    {draft && (
+                      <TableTd>
+                        <SetItemsButton
+                          action={action}
+                          field={field}
+                          id={setId}
+                          revision={revision}
+                          ids={assignedIds.filter((id) => id !== item.id)}
+                          kind="unassign"
+                          label="外す"
+                          accessibleName={`${item.name}を外す`}
+                        />
+                      </TableTd>
+                    )}
+                  </TableTr>
+                ))}
+              </TableTbody>
+            </Table>
+          </TableScrollContainer>
         )}
-      </section>
+      </Stack>
 
       {draft && (
-        <section aria-labelledby={searchHeadingId}>
-          <h2 id={searchHeadingId}>{label}を探す</h2>
-          <Form action={`/starter-sets/${setId}`}>
-            {/* 探す欄は 3 つあるため、送る条件は欄ごとの名前にし、ほかの欄の条件は隠し項目で引き継ぐ */}
-            {(["deck", "board", "npc"] as const)
-              .filter((other) => other !== kind && search[other].name !== "")
-              .map((other) => (
-                <input
-                  key={other}
-                  type="hidden"
-                  name={`${other}Name`}
-                  value={search[other].name}
+        <Stack component="section" gap="sm" aria-labelledby={searchHeadingId}>
+          <SectionTitle id={searchHeadingId}>{label}を探す</SectionTitle>
+          <Paper p="md">
+            <Form action={`/starter-sets/${setId}`}>
+              {/* 探す欄は 3 つあるため、送る条件は欄ごとの名前にし、ほかの欄の条件は隠し項目で引き継ぐ */}
+              {(["deck", "board", "npc"] as const)
+                .filter((other) => other !== kind && search[other].name !== "")
+                .map((other) => (
+                  <input
+                    key={other}
+                    type="hidden"
+                    name={`${other}Name`}
+                    value={search[other].name}
+                  />
+                ))}
+              <Group align="flex-end">
+                <TextInput
+                  label="名前"
+                  name={nameParam}
+                  defaultValue={own.name}
                 />
-              ))}
-            <label>
-              名前
-              <input name={nameParam} defaultValue={own.name} />
-            </label>
-            <button type="submit">絞り込む</button>
-          </Form>
+                <Button type="submit" variant="default">
+                  絞り込む
+                </Button>
+              </Group>
+            </Form>
+          </Paper>
           {candidates.kind === "failed" ? (
-            <p role="alert">
+            <ErrorText>
               {candidates.message}{" "}
-              <Link href={`/starter-sets/${setId}`}>条件を外す</Link>
-            </p>
+              <TextLink href={`/starter-sets/${setId}`}>条件を外す</TextLink>
+            </ErrorText>
           ) : (
-            <>
+            <Stack gap="sm">
               {candidates.items.length === 0 ? (
-                <p>公開中の{label}がありません</p>
+                <Text>公開中の{label}がありません</Text>
               ) : (
-                <table>
-                  <thead>
-                    <tr>
-                      <th>名前</th>
-                      <th>操作</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {candidates.items.map((item) => (
-                      <tr key={item.id}>
-                        <td>
-                          <Link href={`${itemsBase}/${item.id}`}>
-                            {item.name}
-                          </Link>
-                        </td>
-                        <td>
-                          {assignedIds.includes(item.id) ? (
-                            "割り当て済み"
-                          ) : (
-                            <SetItemsButton
-                              action={action}
-                              field={field}
-                              id={setId}
-                              revision={revision}
-                              ids={[...assignedIds, item.id]}
-                              kind="assign"
-                              label="割り当てる"
-                              accessibleName={`${item.name}を割り当てる`}
-                            />
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <TableScrollContainer minWidth={640}>
+                  <Table>
+                    <TableThead>
+                      <TableTr>
+                        <TableTh>名前</TableTh>
+                        <TableTh>操作</TableTh>
+                      </TableTr>
+                    </TableThead>
+                    <TableTbody>
+                      {candidates.items.map((item) => (
+                        <TableTr key={item.id}>
+                          <TableTd>
+                            <TextLink href={`${itemsBase}/${item.id}`}>
+                              {item.name}
+                            </TextLink>
+                          </TableTd>
+                          <TableTd>
+                            {assignedIds.includes(item.id) ? (
+                              "割り当て済み"
+                            ) : (
+                              <SetItemsButton
+                                action={action}
+                                field={field}
+                                id={setId}
+                                revision={revision}
+                                ids={[...assignedIds, item.id]}
+                                kind="assign"
+                                label="割り当てる"
+                                accessibleName={`${item.name}を割り当てる`}
+                              />
+                            )}
+                          </TableTd>
+                        </TableTr>
+                      ))}
+                    </TableTbody>
+                  </Table>
+                </TableScrollContainer>
               )}
-              <p>
-                <Link href={here()}>最初のページへ</Link>
+              <Text>
+                <TextLink href={here()}>最初のページへ</TextLink>
                 {candidates.hasNextPage && candidates.endCursor && (
                   <>
                     {" "}
-                    <Link href={here(candidates.endCursor)}>次へ</Link>
+                    <TextLink href={here(candidates.endCursor)}>次へ</TextLink>
                   </>
                 )}
-              </p>
-            </>
+              </Text>
+            </Stack>
           )}
-        </section>
+        </Stack>
       )}
     </>
   );

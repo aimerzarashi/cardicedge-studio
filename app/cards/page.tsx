@@ -1,5 +1,21 @@
+import {
+  Button,
+  Checkbox,
+  Fieldset,
+  Group,
+  Paper,
+  Stack,
+  Table,
+  TableScrollContainer,
+  TableTbody,
+  TableTd,
+  TableTh,
+  TableThead,
+  TableTr,
+  Text,
+  TextInput,
+} from "@mantine/core";
 import Form from "next/form";
-import Link from "next/link";
 import { graphql } from "@/graphql";
 import type {
   CardStatus,
@@ -17,6 +33,7 @@ import { RARITY_LABELS } from "@/lib/rarity";
 import { all, first } from "@/lib/search-params";
 import { isStatus, STATUS_LABELS, STATUSES } from "@/lib/status";
 import { spellEffectLabel } from "../messages";
+import { ErrorText, PageShell, TextLink } from "../ui";
 import { publishCard, retireCard } from "./actions";
 import { CardStatusButton } from "./card-status-button";
 
@@ -220,62 +237,63 @@ export default async function CardsPage({ searchParams }: PageProps<"/cards">) {
   const result = await callCore(cardsQuery, variables);
 
   return (
-    <main>
-      <h1>カードの一覧</h1>
-      <p>
-        <Link href="/creatures/new">Creature を登録</Link>
-      </p>
-      <p>
-        <Link href="/items/new">Item を登録</Link>
-      </p>
-      <p>
-        <Link href="/spells/new">Spell を登録</Link>
-      </p>
-      <Form action="/cards">
-        <label>
-          名前
-          <input name="name" defaultValue={name} />
-        </label>
-        <fieldset>
-          <legend>種類</legend>
-          {CARD_TYPES.map((type) => (
-            <label key={type.value}>
-              <input
-                type="checkbox"
-                name="type"
-                value={type.value}
-                defaultChecked={types.includes(type.value)}
-              />
-              {type.label}
-            </label>
-          ))}
-        </fieldset>
-        <fieldset>
-          <legend>状態</legend>
-          {STATUSES.map((status) => (
-            <label key={status.value}>
-              <input
-                type="checkbox"
-                name="status"
-                value={status.value}
-                defaultChecked={statuses.includes(status.value)}
-              />
-              {status.label}
-            </label>
-          ))}
-        </fieldset>
-        <button type="submit">絞り込む</button>
-      </Form>
+    <PageShell
+      title="カードの一覧"
+      links={
+        <>
+          <TextLink href="/creatures/new">Creature を登録</TextLink>
+          <TextLink href="/items/new">Item を登録</TextLink>
+          <TextLink href="/spells/new">Spell を登録</TextLink>
+        </>
+      }
+    >
+      <Paper p="md">
+        <Form action="/cards">
+          <Stack gap="sm">
+            <TextInput label="名前" name="name" defaultValue={name} />
+            <Fieldset legend="種類">
+              <Group gap="md">
+                {CARD_TYPES.map((type) => (
+                  <Checkbox
+                    key={type.value}
+                    name="type"
+                    value={type.value}
+                    label={type.label}
+                    defaultChecked={types.includes(type.value)}
+                  />
+                ))}
+              </Group>
+            </Fieldset>
+            <Fieldset legend="状態">
+              <Group gap="md">
+                {STATUSES.map((status) => (
+                  <Checkbox
+                    key={status.value}
+                    name="status"
+                    value={status.value}
+                    label={status.label}
+                    defaultChecked={statuses.includes(status.value)}
+                  />
+                ))}
+              </Group>
+            </Fieldset>
+            <div>
+              <Button type="submit" variant="default">
+                絞り込む
+              </Button>
+            </div>
+          </Stack>
+        </Form>
+      </Paper>
       <CardsResult
         result={result}
         name={name}
         types={types}
         statuses={statuses}
       />
-    </main>
+    </PageShell>
   );
 }
-
 function CardsResult({
   result,
   name,
@@ -289,128 +307,130 @@ function CardsResult({
 }) {
   if (!result.ok) {
     return (
-      <p role="alert">
+      <ErrorText>
         core に接続できません。時間をおいて再読み込みしてください。{" "}
-        <Link href={pageURL(name, types, statuses)}>再読み込み</Link>
-      </p>
+        <TextLink href={pageURL(name, types, statuses)}>再読み込み</TextLink>
+      </ErrorText>
     );
   }
   const cards = result.data.cards;
   switch (cards.__typename) {
     case "ForbiddenError":
-      return <p role="alert">この操作をする権限がありません</p>;
+      return <ErrorText>この操作をする権限がありません</ErrorText>;
     case "ValidationErrors":
       return (
-        <p role="alert">
-          条件が正しくありません。 <Link href="/cards">最初のページへ</Link>
-        </p>
+        <ErrorText>
+          条件が正しくありません。{" "}
+          <TextLink href="/cards">最初のページへ</TextLink>
+        </ErrorText>
       );
     case "CardConnection":
       return (
         <>
           {cards.edges.length === 0 ? (
-            <p>カードがありません</p>
+            <Text>カードがありません</Text>
           ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th>カード名</th>
-                  <th>種類</th>
-                  <th>状態</th>
-                  <th>コスト</th>
-                  <th>希少度</th>
-                  <th>属性</th>
-                  <th>AT</th>
-                  <th>HP</th>
-                  <th>性能</th>
-                  <th>登録日時</th>
-                  <th>更新日時</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                {cards.edges.map(({ node }) => (
-                  <tr key={node.id}>
-                    <td>
-                      <Link href={`/cards/${node.id}`}>{node.name}</Link>
-                    </td>
-                    <td>{CARD_TYPE_LABELS[node.__typename]}</td>
-                    <td>{STATUS_LABELS[node.status]}</td>
-                    <td>{node.cost}</td>
-                    <td>{RARITY_LABELS[node.rarity]}</td>
-                    {node.__typename === "Creature" ? (
-                      <>
-                        <td>{elementsLabel(node.elements)}</td>
-                        <td>{node.attack}</td>
-                        <td>{node.hitPoints}</td>
-                        <td>
-                          {creatureSpecSummary({
-                            ...node,
-                            effects: node.effects.map(effectView),
-                          })}
-                        </td>
-                      </>
-                    ) : (
-                      <>
-                        <td>—</td>
-                        <td>—</td>
-                        <td>—</td>
-                        <td>
-                          {node.__typename === "Item"
-                            ? itemSpecSummary({
-                                ...node,
-                                effects: node.effects.map(effectView),
-                              })
-                            : spellEffectLabel(node.effect)}
-                        </td>
-                      </>
-                    )}
-                    <td>
-                      {dateTimeFormat.format(new Date(node.registeredAt))}
-                    </td>
-                    <td>{dateTimeFormat.format(new Date(node.updatedAt))}</td>
-                    <td>
-                      {node.status === "PUBLISHED" ? (
-                        <CardStatusButton
-                          action={retireCard}
-                          label="使用不可にする"
-                          id={node.id}
-                          revision={node.revision}
-                          name={node.name}
-                        />
+            <TableScrollContainer minWidth={640}>
+              <Table>
+                <TableThead>
+                  <TableTr>
+                    <TableTh>カード名</TableTh>
+                    <TableTh>種類</TableTh>
+                    <TableTh>状態</TableTh>
+                    <TableTh>コスト</TableTh>
+                    <TableTh>希少度</TableTh>
+                    <TableTh>属性</TableTh>
+                    <TableTh>AT</TableTh>
+                    <TableTh>HP</TableTh>
+                    <TableTh>性能</TableTh>
+                    <TableTh>登録日時</TableTh>
+                    <TableTh>更新日時</TableTh>
+                    <TableTh>操作</TableTh>
+                  </TableTr>
+                </TableThead>
+                <TableTbody>
+                  {cards.edges.map(({ node }) => (
+                    <TableTr key={node.id}>
+                      <TableTd>
+                        <TextLink href={`/cards/${node.id}`}>
+                          {node.name}
+                        </TextLink>
+                      </TableTd>
+                      <TableTd>{CARD_TYPE_LABELS[node.__typename]}</TableTd>
+                      <TableTd>{STATUS_LABELS[node.status]}</TableTd>
+                      <TableTd>{node.cost}</TableTd>
+                      <TableTd>{RARITY_LABELS[node.rarity]}</TableTd>
+                      {node.__typename === "Creature" ? (
+                        <>
+                          <TableTd>{elementsLabel(node.elements)}</TableTd>
+                          <TableTd>{node.attack}</TableTd>
+                          <TableTd>{node.hitPoints}</TableTd>
+                          <TableTd>
+                            {creatureSpecSummary({
+                              ...node,
+                              effects: node.effects.map(effectView),
+                            })}
+                          </TableTd>
+                        </>
                       ) : (
-                        <CardStatusButton
-                          action={publishCard}
-                          label="公開する"
-                          id={node.id}
-                          revision={node.revision}
-                          name={node.name}
-                        />
+                        <>
+                          <TableTd>—</TableTd>
+                          <TableTd>—</TableTd>
+                          <TableTd>—</TableTd>
+                          <TableTd>
+                            {node.__typename === "Item"
+                              ? itemSpecSummary({
+                                  ...node,
+                                  effects: node.effects.map(effectView),
+                                })
+                              : spellEffectLabel(node.effect)}
+                          </TableTd>
+                        </>
                       )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                      <TableTd>
+                        {dateTimeFormat.format(new Date(node.registeredAt))}
+                      </TableTd>
+                      <TableTd>
+                        {dateTimeFormat.format(new Date(node.updatedAt))}
+                      </TableTd>
+                      <TableTd>
+                        {node.status === "PUBLISHED" ? (
+                          <CardStatusButton
+                            action={retireCard}
+                            label="使用不可にする"
+                            id={node.id}
+                            revision={node.revision}
+                            name={node.name}
+                            tone="danger"
+                          />
+                        ) : (
+                          <CardStatusButton
+                            action={publishCard}
+                            label="公開する"
+                            id={node.id}
+                            revision={node.revision}
+                            name={node.name}
+                          />
+                        )}
+                      </TableTd>
+                    </TableTr>
+                  ))}
+                </TableTbody>
+              </Table>
+            </TableScrollContainer>
           )}
-          <p>
-            <Link href={pageURL(name, types, statuses)}>最初のページへ</Link>
+          <Group gap="md">
+            <TextLink href={pageURL(name, types, statuses)}>
+              最初のページへ
+            </TextLink>
             {cards.pageInfo.hasNextPage && cards.pageInfo.endCursor && (
-              <>
-                {" "}
-                <Link
-                  href={pageURL(
-                    name,
-                    types,
-                    statuses,
-                    cards.pageInfo.endCursor,
-                  )}
-                >
-                  次へ
-                </Link>
-              </>
+              <TextLink
+                href={pageURL(name, types, statuses, cards.pageInfo.endCursor)}
+              >
+                次へ
+              </TextLink>
             )}
-          </p>
+          </Group>
         </>
       );
   }

@@ -1,9 +1,18 @@
 "use client";
 
+import { Button, Group, Stack, Text } from "@mantine/core";
 import { useActionState, useState } from "react";
 import type { Notice } from "./deck-form";
+import { ErrorText } from "./ui";
 
 const initialState: Notice = {};
+
+// 削除は取り消せないため、danger の塗りにする
+const DANGER = {
+  variant: "filled",
+  color: "danger",
+  className: "ds-btn-danger",
+} as const;
 
 // 削除は取り消せないため、押し間違いを防ぐ確認を同じ画面の中に出す。確認は開いたときの版に結びつけ、ほかの操作で
 // 版が変わったら閉じる（開いたまま最新を出し直すと、変わった中身を見直さずに削除できてしまう）
@@ -23,29 +32,38 @@ export function DeleteDeck({
   const confirming = confirmingAt === revision;
 
   return (
-    <>
-      {state.error && <p role="alert">{state.error}</p>}
+    <Stack gap="xs" align="flex-start">
+      {state.error && <ErrorText>{state.error}</ErrorText>}
       {confirming ? (
         <form action={formAction}>
           <input type="hidden" name="id" value={id} />
           <input type="hidden" name="revision" value={revision} />
-          <p>「{name}」を削除します。よろしいですか？</p>
-          <button type="submit" disabled={isPending}>
-            削除する
-          </button>{" "}
-          <button
-            type="button"
-            disabled={isPending}
-            onClick={() => setConfirmingAt(undefined)}
-          >
-            やめる
-          </button>
+          <Stack gap="xs">
+            <Text>「{name}」を削除します。よろしいですか？</Text>
+            <Group gap="xs">
+              <Button type="submit" loading={isPending} {...DANGER}>
+                削除する
+              </Button>
+              <Button
+                type="button"
+                variant="default"
+                disabled={isPending}
+                onClick={() => setConfirmingAt(undefined)}
+              >
+                やめる
+              </Button>
+            </Group>
+          </Stack>
         </form>
       ) : (
-        <button type="button" onClick={() => setConfirmingAt(revision)}>
+        <Button
+          type="button"
+          onClick={() => setConfirmingAt(revision)}
+          {...DANGER}
+        >
           削除する
-        </button>
+        </Button>
       )}
-    </>
+    </Stack>
   );
 }
