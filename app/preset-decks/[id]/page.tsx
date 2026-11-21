@@ -1,5 +1,14 @@
+import {
+  Button,
+  Checkbox,
+  Fieldset,
+  Group,
+  Paper,
+  Stack,
+  Text,
+  TextInput,
+} from "@mantine/core";
 import Form from "next/form";
-import Link from "next/link";
 import { graphql } from "@/graphql";
 import type {
   CardType,
@@ -13,6 +22,7 @@ import { all, first } from "@/lib/search-params";
 import { type CardCountRow, CardCountsForm } from "../../card-counts-form";
 import { DeleteDeck } from "../../delete-deck";
 import { RenameDeckForm } from "../../rename-deck-form";
+import { ErrorText, PageShell, SectionTitle, TextLink } from "../../ui";
 import {
   deletePresetDeck,
   renamePresetDeck,
@@ -91,13 +101,12 @@ function pageURL(
 
 function NotFound() {
   return (
-    <main>
-      <h1>プリセットデッキ</h1>
-      <p>
-        <Link href="/preset-decks">プリセットデッキの一覧へ</Link>
-      </p>
-      <p role="alert">このプリセットデッキは見つかりません</p>
-    </main>
+    <PageShell
+      title="プリセットデッキ"
+      links={<TextLink href="/preset-decks">プリセットデッキの一覧へ</TextLink>}
+    >
+      <ErrorText>このプリセットデッキは見つかりません</ErrorText>
+    </PageShell>
   );
 }
 
@@ -133,23 +142,21 @@ export default async function PresetDeckPage({
 
   if (!deckResult.ok) {
     return (
-      <main>
-        <h1>プリセットデッキ</h1>
-        <p role="alert">
+      <PageShell title="プリセットデッキ">
+        <ErrorText>
           core に接続できません。時間をおいて再読み込みしてください。{" "}
-          <Link href={pageURL(id, name, types, after)}>再読み込み</Link>
-        </p>
-      </main>
+          <TextLink href={pageURL(id, name, types, after)}>再読み込み</TextLink>
+        </ErrorText>
+      </PageShell>
     );
   }
   const deck = deckResult.data.presetDeck;
   switch (deck.__typename) {
     case "ForbiddenError":
       return (
-        <main>
-          <h1>プリセットデッキ</h1>
-          <p role="alert">この操作をする権限がありません</p>
-        </main>
+        <PageShell title="プリセットデッキ">
+          <ErrorText>この操作をする権限がありません</ErrorText>
+        </PageShell>
       );
     case "PresetDeckNotFoundError":
       return <NotFound />;
@@ -166,12 +173,11 @@ export default async function PresetDeckPage({
   }));
 
   return (
-    <main>
-      <h1>{deck.name}</h1>
-      <p>
-        <Link href="/preset-decks">プリセットデッキの一覧へ</Link>
-      </p>
-      <dl>
+    <PageShell
+      title={deck.name}
+      links={<TextLink href="/preset-decks">プリセットデッキの一覧へ</TextLink>}
+    >
+      <dl className="ds-dl">
         <dt>合計の枚数</dt>
         <dd>{deck.totalCount}</dd>
         <dt>登録日時</dt>
@@ -180,20 +186,22 @@ export default async function PresetDeckPage({
         <dd>{dateTimeFormat.format(new Date(deck.updatedAt))}</dd>
       </dl>
 
-      <section aria-labelledby="rename-heading">
-        <h2 id="rename-heading">名前の変更</h2>
+      <Stack component="section" gap="xs" aria-labelledby="rename-heading">
+        <SectionTitle id="rename-heading">名前の変更</SectionTitle>
         <RenameDeckForm
           action={renamePresetDeck}
           id={deck.id}
           revision={deck.revision}
           name={deck.name}
         />
-      </section>
+      </Stack>
 
-      <section aria-labelledby="deck-cards-heading">
-        <h2 id="deck-cards-heading">入れたカード</h2>
+      <Stack component="section" gap="xs" aria-labelledby="deck-cards-heading">
+        <SectionTitle id="deck-cards-heading">入れたカード</SectionTitle>
         {deckRows.length === 0 ? (
-          <p>カードが入っていません。下の「カードを探す」から入れてください</p>
+          <Text>
+            カードが入っていません。下の「カードを探す」から入れてください
+          </Text>
         ) : (
           <CardCountsForm
             action={setPresetDeckCardCounts}
@@ -202,31 +210,33 @@ export default async function PresetDeckPage({
             rows={deckRows}
           />
         )}
-      </section>
+      </Stack>
 
-      <section aria-labelledby="candidates-heading">
-        <h2 id="candidates-heading">カードを探す</h2>
-        <Form action={`/preset-decks/${deck.id}`}>
-          <label>
-            名前
-            <input name="name" defaultValue={name} />
-          </label>
-          <fieldset>
-            <legend>種類</legend>
-            {CARD_TYPES.map((type) => (
-              <label key={type.value}>
-                <input
-                  type="checkbox"
-                  name="type"
-                  value={type.value}
-                  defaultChecked={types.includes(type.value)}
-                />
-                {type.label}
-              </label>
-            ))}
-          </fieldset>
-          <button type="submit">絞り込む</button>
-        </Form>
+      <Stack component="section" gap="xs" aria-labelledby="candidates-heading">
+        <SectionTitle id="candidates-heading">カードを探す</SectionTitle>
+        <Paper p="md">
+          <Form action={`/preset-decks/${deck.id}`}>
+            <Stack gap="xs" align="flex-start">
+              <TextInput label="名前" name="name" defaultValue={name} />
+              <Fieldset legend="種類" variant="unstyled">
+                <Group gap="md">
+                  {CARD_TYPES.map((type) => (
+                    <Checkbox
+                      key={type.value}
+                      name="type"
+                      value={type.value}
+                      label={type.label}
+                      defaultChecked={types.includes(type.value)}
+                    />
+                  ))}
+                </Group>
+              </Fieldset>
+              <Button type="submit" variant="default">
+                絞り込む
+              </Button>
+            </Stack>
+          </Form>
+        </Paper>
         <Candidates
           result={candidates}
           deckId={deck.id}
@@ -235,18 +245,18 @@ export default async function PresetDeckPage({
           name={name}
           types={types}
         />
-      </section>
+      </Stack>
 
-      <section aria-labelledby="delete-heading">
-        <h2 id="delete-heading">削除</h2>
+      <Stack component="section" gap="xs" aria-labelledby="delete-heading">
+        <SectionTitle id="delete-heading">削除</SectionTitle>
         <DeleteDeck
           action={deletePresetDeck}
           id={deck.id}
           revision={deck.revision}
           name={deck.name}
         />
-      </section>
-    </main>
+      </Stack>
+    </PageShell>
   );
 }
 
@@ -267,28 +277,28 @@ function Candidates({
 }) {
   if (!result.ok) {
     return (
-      <p role="alert">
+      <ErrorText>
         core に接続できません。時間をおいて再読み込みしてください。{" "}
-        <Link href={pageURL(deckId, name, types)}>再読み込み</Link>
-      </p>
+        <TextLink href={pageURL(deckId, name, types)}>再読み込み</TextLink>
+      </ErrorText>
     );
   }
   const cards = result.data.cards;
   switch (cards.__typename) {
     case "ForbiddenError":
-      return <p role="alert">この操作をする権限がありません</p>;
+      return <ErrorText>この操作をする権限がありません</ErrorText>;
     case "ValidationErrors":
       return (
-        <p role="alert">
+        <ErrorText>
           条件が正しくありません。{" "}
-          <Link href={`/preset-decks/${deckId}`}>条件を外す</Link>
-        </p>
+          <TextLink href={`/preset-decks/${deckId}`}>条件を外す</TextLink>
+        </ErrorText>
       );
     case "CardConnection":
       return (
         <>
           {cards.edges.length === 0 ? (
-            <p>カードがありません</p>
+            <Text>カードがありません</Text>
           ) : (
             <CardCountsForm
               action={setPresetDeckCardCounts}
@@ -302,19 +312,18 @@ function Candidates({
               }))}
             />
           )}
-          <p>
-            <Link href={pageURL(deckId, name, types)}>最初のページへ</Link>
+          <Group gap="md" mt="xs">
+            <TextLink href={pageURL(deckId, name, types)}>
+              最初のページへ
+            </TextLink>
             {cards.pageInfo.hasNextPage && cards.pageInfo.endCursor && (
-              <>
-                {" "}
-                <Link
-                  href={pageURL(deckId, name, types, cards.pageInfo.endCursor)}
-                >
-                  次へ
-                </Link>
-              </>
+              <TextLink
+                href={pageURL(deckId, name, types, cards.pageInfo.endCursor)}
+              >
+                次へ
+              </TextLink>
             )}
-          </p>
+          </Group>
         </>
       );
   }

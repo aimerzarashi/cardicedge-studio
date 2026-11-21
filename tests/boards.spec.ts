@@ -13,8 +13,7 @@ import { expect, test } from "./fixtures";
 import { section } from "./preset-deck";
 
 function boardRows(page: Page) {
-  // 1 つのボードは tbody 1 つ（2 行）
-  return page.locator("tbody");
+  return page.locator("tbody tr");
 }
 
 // マスの中心と、格子の枠の中心の距離（px）
@@ -256,13 +255,9 @@ test("属性ごとの土地・施設 4 つ・転送円と橋の対を置いて�
   }
   await putTiles(page, "拠点", [[0, 1]]);
   await putTiles(page, "チェックポイント", [[1, 1]]);
-  const facilities = [
-    ["聖堂", "聖"],
-    ["ほこら", "祠"],
-    ["占い館", "占"],
-    ["カード屋", "店"],
-  ] as const;
-  for (const [x, [tool]] of facilities.entries()) {
+  // 施設は文字でなく線画の記号で見せる（記号の対応は単体テストの board-paint.test.ts の tileSymbol で確かめる）
+  const facilities = ["聖堂", "ほこら", "占い館", "カード屋"] as const;
+  for (const [x, tool] of facilities.entries()) {
     await putTiles(page, tool, [[x, 2]]);
   }
   // 1 つ目は相手待ちで、相手のいない印の「?」が出る
@@ -290,11 +285,10 @@ test("属性ごとの土地・施設 4 つ・転送円と橋の対を置いて�
   await expect(tileButton(page, 1, 1)).toHaveAccessibleName(
     "(1, 1) のマス チェックポイント",
   );
-  for (const [x, [tool, glyph]] of facilities.entries()) {
+  for (const [x, tool] of facilities.entries()) {
     await expect(tileButton(page, x, 2)).toHaveAccessibleName(
       `(${x}, 2) のマス ${tool}`,
     );
-    await expect(tileButton(page, x, 2)).toHaveText(glyph);
   }
   // 行けないマスの印の説明が末尾に付くので、番号までを確かめる
   await expect(tileButton(page, 0, 4)).toHaveAccessibleName(
@@ -336,7 +330,7 @@ test("公開中は、格子も既定のルールも表示だけで出て、編�
   );
   await expect(editor.getByLabel("幅")).toHaveCount(0);
   await expect(
-    editor.getByRole("button", { name: "レイアウトを保存" }),
+    editor.getByRole("button", { name: "レイアウトを保存する" }),
   ).toHaveCount(0);
 
   const rules = section(page, "既定のルール");
@@ -352,9 +346,9 @@ test("公開中は、格子も既定のルールも表示だけで出て、編�
     "20",
   );
   await expect(rules.getByLabel("目標の魔力")).toHaveCount(0);
-  await expect(rules.getByRole("button", { name: "ルールを保存" })).toHaveCount(
-    0,
-  );
+  await expect(
+    rules.getByRole("button", { name: "ルールを保存する" }),
+  ).toHaveCount(0);
 });
 
 test("置いてあるマスより幅を小さくした値では保存できず、マスを消すと入力した幅になる", async ({
@@ -368,7 +362,7 @@ test("置いてあるマスより幅を小さくした値では保存できず�
   const width = editor.getByLabel("幅");
   await expect(width).toHaveAttribute("min", "6");
   await width.fill("3");
-  await editor.getByRole("button", { name: "レイアウトを保存" }).click();
+  await editor.getByRole("button", { name: "レイアウトを保存する" }).click();
 
   // 入力の下限でブラウザが送信を止める
   expect(
@@ -583,7 +577,7 @@ test("準備中のボードの既定のルールを変えて保存すると、�
   await rules.getByLabel("サイコロの目（最大）").fill("12");
   await rules.getByLabel("土地の基本の値").fill("150");
   await rules.getByLabel("周回のボーナス（領地 1 つあたり）").fill("40");
-  await rules.getByRole("button", { name: "ルールを保存" }).click();
+  await rules.getByRole("button", { name: "ルールを保存する" }).click();
 
   await expect(rules.getByText("ルールを保存しました")).toBeVisible();
   await page.reload();
@@ -610,7 +604,7 @@ test("決まりに反する既定のルールを保存すると誤りが出て�
   await loginAsOperator(page);
   await registerBoard(page, uniqueName("ルール"));
   const rules = section(page, "既定のルール");
-  const save = rules.getByRole("button", { name: "ルールを保存" });
+  const save = rules.getByRole("button", { name: "ルールを保存する" });
 
   await rules.getByLabel("目標の魔力").fill("0");
   await save.click();
@@ -696,22 +690,48 @@ test("一覧に、マスの数（土地・拠点・チェックポイント・�
   }
 
   const readyRow = await row(ready);
-  await expect(readyRow).toContainText(
-    "拠点 1・チェックポイント 1・土地 3（火 2・地 0・水 1・風 0・無 0・複 0）・転送円 2・橋 2・聖堂 1・ほこら 1・占い館 1・カード屋 1",
-  );
-  await expect(readyRow).toContainText(
-    "目標の魔力 8000・開始時の魔力 600・周回のボーナス 300・チェックポイントのボーナス 100・ラウンドの上限 30・サイコロの目（最小） 1・サイコロの目（最大） 6",
-  );
+  // マスの数は凡例と同じ並びの札（種類の名前は読み上げ用の見えない文字）
+  await expect(
+    readyRow.getByRole("list", { name: "マスの数" }).getByRole("listitem"),
+  ).toHaveText([
+    "拠点 1",
+    "チェックポイント 1",
+    "火属性の土地 2",
+    "地属性の土地 0",
+    "水属性の土地 1",
+    "風属性の土地 0",
+    "無属性の土地 0",
+    "複属性の土地 0",
+    "転送円 2",
+    "橋 2",
+    "聖堂 1",
+    "ほこら 1",
+    "占い館 1",
+    "カード屋 1",
+  ]);
+  // 既定のルールは 1 項目 1 列（見出しと同じ並び）
+  await expect(readyRow.getByRole("cell")).toContainText([
+    "8000",
+    "600",
+    "300",
+    "100",
+    "30",
+    "1",
+    "6",
+  ]);
+  await expect(
+    page.getByRole("columnheader", { name: "目標の魔力" }),
+  ).toBeVisible();
   await expect(readyRow).toContainText("公開できます");
   // 空のボードの理由は、拠点の数とチェックポイントの 2 件
   await expect(await row(problem)).toContainText("公開できない理由 2 件");
   const publishedRow = await row(published);
-  await expect(publishedRow).toContainText("目標の魔力");
+  await expect(publishedRow).toContainText("8000");
   await expect(publishedRow).not.toContainText("公開できない理由");
   await expect(publishedRow).not.toContainText("公開できます");
 });
 
-test("転送円の相手待ちは白い点線の枠と凡例の印の欄に出て、道具を変えると外れ、転送円の道具に戻しても無い", async ({
+test("転送円の相手待ちはインクの点線の枠と凡例の印の欄に出て、道具を変えると外れ、転送円の道具に戻しても無い", async ({
   page,
 }) => {
   await loginAsOperator(page);

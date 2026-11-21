@@ -1,5 +1,21 @@
+import {
+  Button,
+  Checkbox,
+  Fieldset,
+  Group,
+  Paper,
+  Stack,
+  Table,
+  TableScrollContainer,
+  TableTbody,
+  TableTd,
+  TableTh,
+  TableThead,
+  TableTr,
+  Text,
+  TextInput,
+} from "@mantine/core";
 import Form from "next/form";
-import Link from "next/link";
 import { graphql } from "@/graphql";
 import type {
   CardType,
@@ -15,6 +31,7 @@ import { type CardCountRow, CardCountsForm } from "../../card-counts-form";
 import { DeleteDeck } from "../../delete-deck";
 import { RenameDeckForm } from "../../rename-deck-form";
 import { StatusButton } from "../../status-button";
+import { ErrorText, PageShell, SectionTitle, TextLink } from "../../ui";
 import {
   deleteGrantDeck,
   publishGrantDeck,
@@ -96,13 +113,12 @@ function pageURL(
 
 function NotFound() {
   return (
-    <main>
-      <h1>配布デッキ</h1>
-      <p>
-        <Link href="/grant-decks">配布デッキの一覧へ</Link>
-      </p>
-      <p role="alert">この配布デッキは見つかりません</p>
-    </main>
+    <PageShell
+      title="配布デッキ"
+      links={<TextLink href="/grant-decks">配布デッキの一覧へ</TextLink>}
+    >
+      <ErrorText>この配布デッキは見つかりません</ErrorText>
+    </PageShell>
   );
 }
 
@@ -138,23 +154,21 @@ export default async function GrantDeckPage({
 
   if (!deckResult.ok) {
     return (
-      <main>
-        <h1>配布デッキ</h1>
-        <p role="alert">
+      <PageShell title="配布デッキ">
+        <ErrorText>
           core に接続できません。時間をおいて再読み込みしてください。{" "}
-          <Link href={pageURL(id, name, types, after)}>再読み込み</Link>
-        </p>
-      </main>
+          <TextLink href={pageURL(id, name, types, after)}>再読み込み</TextLink>
+        </ErrorText>
+      </PageShell>
     );
   }
   const deck = deckResult.data.grantDeck;
   switch (deck.__typename) {
     case "ForbiddenError":
       return (
-        <main>
-          <h1>配布デッキ</h1>
-          <p role="alert">この操作をする権限がありません</p>
-        </main>
+        <PageShell title="配布デッキ">
+          <ErrorText>この操作をする権限がありません</ErrorText>
+        </PageShell>
       );
     case "GrantDeckNotFoundError":
       return <NotFound />;
@@ -171,12 +185,11 @@ export default async function GrantDeckPage({
   }));
 
   return (
-    <main>
-      <h1>{deck.name}</h1>
-      <p>
-        <Link href="/grant-decks">配布デッキの一覧へ</Link>
-      </p>
-      <dl>
+    <PageShell
+      title={deck.name}
+      links={<TextLink href="/grant-decks">配布デッキの一覧へ</TextLink>}
+    >
+      <dl className="ds-dl">
         <dt>状態</dt>
         <dd>{STATUS_LABELS[deck.status]}</dd>
         <dt>合計の枚数</dt>
@@ -187,12 +200,13 @@ export default async function GrantDeckPage({
         <dd>{dateTimeFormat.format(new Date(deck.updatedAt))}</dd>
       </dl>
 
-      <section aria-labelledby="status-heading">
-        <h2 id="status-heading">公開</h2>
+      <Stack component="section" gap="xs" aria-labelledby="status-heading">
+        <SectionTitle id="status-heading">公開</SectionTitle>
         {deck.status === "PUBLISHED" ? (
           <StatusButton
             action={retireGrantDeck}
             label="使用不可にする"
+            tone="danger"
             id={deck.id}
             revision={deck.revision}
           />
@@ -204,26 +218,30 @@ export default async function GrantDeckPage({
             revision={deck.revision}
           />
         )}
-      </section>
+      </Stack>
 
       {deck.status === "DRAFT" ? (
         <>
-          <section aria-labelledby="rename-heading">
-            <h2 id="rename-heading">名前の変更</h2>
+          <Stack component="section" gap="xs" aria-labelledby="rename-heading">
+            <SectionTitle id="rename-heading">名前の変更</SectionTitle>
             <RenameDeckForm
               action={renameGrantDeck}
               id={deck.id}
               revision={deck.revision}
               name={deck.name}
             />
-          </section>
+          </Stack>
 
-          <section aria-labelledby="deck-cards-heading">
-            <h2 id="deck-cards-heading">入れたカード</h2>
+          <Stack
+            component="section"
+            gap="xs"
+            aria-labelledby="deck-cards-heading"
+          >
+            <SectionTitle id="deck-cards-heading">入れたカード</SectionTitle>
             {deckRows.length === 0 ? (
-              <p>
+              <Text>
                 カードが入っていません。下の「カードを探す」から入れてください
-              </p>
+              </Text>
             ) : (
               <CardCountsForm
                 action={setGrantDeckCardCounts}
@@ -232,31 +250,37 @@ export default async function GrantDeckPage({
                 rows={deckRows}
               />
             )}
-          </section>
+          </Stack>
 
-          <section aria-labelledby="candidates-heading">
-            <h2 id="candidates-heading">カードを探す</h2>
-            <Form action={`/grant-decks/${deck.id}`}>
-              <label>
-                名前
-                <input name="name" defaultValue={name} />
-              </label>
-              <fieldset>
-                <legend>種類</legend>
-                {CARD_TYPES.map((type) => (
-                  <label key={type.value}>
-                    <input
-                      type="checkbox"
-                      name="type"
-                      value={type.value}
-                      defaultChecked={types.includes(type.value)}
-                    />
-                    {type.label}
-                  </label>
-                ))}
-              </fieldset>
-              <button type="submit">絞り込む</button>
-            </Form>
+          <Stack
+            component="section"
+            gap="xs"
+            aria-labelledby="candidates-heading"
+          >
+            <SectionTitle id="candidates-heading">カードを探す</SectionTitle>
+            <Paper p="md">
+              <Form action={`/grant-decks/${deck.id}`}>
+                <Stack gap="xs" align="flex-start">
+                  <TextInput label="名前" name="name" defaultValue={name} />
+                  <Fieldset legend="種類" variant="unstyled">
+                    <Group gap="md">
+                      {CARD_TYPES.map((type) => (
+                        <Checkbox
+                          key={type.value}
+                          name="type"
+                          value={type.value}
+                          label={type.label}
+                          defaultChecked={types.includes(type.value)}
+                        />
+                      ))}
+                    </Group>
+                  </Fieldset>
+                  <Button type="submit" variant="default">
+                    絞り込む
+                  </Button>
+                </Stack>
+              </Form>
+            </Paper>
             <Candidates
               result={candidates}
               deckId={deck.id}
@@ -265,49 +289,57 @@ export default async function GrantDeckPage({
               name={name}
               types={types}
             />
-          </section>
+          </Stack>
 
-          <section aria-labelledby="delete-heading">
-            <h2 id="delete-heading">削除</h2>
+          <Stack component="section" gap="xs" aria-labelledby="delete-heading">
+            <SectionTitle id="delete-heading">削除</SectionTitle>
             <DeleteDeck
               action={deleteGrantDeck}
               id={deck.id}
               revision={deck.revision}
               name={deck.name}
             />
-          </section>
+          </Stack>
         </>
       ) : (
-        <section aria-labelledby="deck-cards-heading">
-          <h2 id="deck-cards-heading">入れたカード</h2>
-          <p>公開中・使用不可の配布デッキは変えられません</p>
+        <Stack
+          component="section"
+          gap="xs"
+          aria-labelledby="deck-cards-heading"
+        >
+          <SectionTitle id="deck-cards-heading">入れたカード</SectionTitle>
+          <Text>公開中・使用不可の配布デッキは変えられません</Text>
           {deckRows.length === 0 ? (
-            <p>カードが入っていません</p>
+            <Text>カードが入っていません</Text>
           ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th>カード名</th>
-                  <th>種類</th>
-                  <th>枚数</th>
-                </tr>
-              </thead>
-              <tbody>
-                {deckRows.map((row) => (
-                  <tr key={row.cardId}>
-                    <td>
-                      <Link href={`/cards/${row.cardId}`}>{row.name}</Link>
-                    </td>
-                    <td>{row.typeLabel}</td>
-                    <td>{row.count}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <TableScrollContainer minWidth={640}>
+              <Table>
+                <TableThead>
+                  <TableTr>
+                    <TableTh>カード名</TableTh>
+                    <TableTh>種類</TableTh>
+                    <TableTh>枚数</TableTh>
+                  </TableTr>
+                </TableThead>
+                <TableTbody>
+                  {deckRows.map((row) => (
+                    <TableTr key={row.cardId}>
+                      <TableTd>
+                        <TextLink href={`/cards/${row.cardId}`}>
+                          {row.name}
+                        </TextLink>
+                      </TableTd>
+                      <TableTd>{row.typeLabel}</TableTd>
+                      <TableTd>{row.count}</TableTd>
+                    </TableTr>
+                  ))}
+                </TableTbody>
+              </Table>
+            </TableScrollContainer>
           )}
-        </section>
+        </Stack>
       )}
-    </main>
+    </PageShell>
   );
 }
 
@@ -328,28 +360,28 @@ function Candidates({
 }) {
   if (!result.ok) {
     return (
-      <p role="alert">
+      <ErrorText>
         core に接続できません。時間をおいて再読み込みしてください。{" "}
-        <Link href={pageURL(deckId, name, types)}>再読み込み</Link>
-      </p>
+        <TextLink href={pageURL(deckId, name, types)}>再読み込み</TextLink>
+      </ErrorText>
     );
   }
   const cards = result.data.cards;
   switch (cards.__typename) {
     case "ForbiddenError":
-      return <p role="alert">この操作をする権限がありません</p>;
+      return <ErrorText>この操作をする権限がありません</ErrorText>;
     case "ValidationErrors":
       return (
-        <p role="alert">
+        <ErrorText>
           条件が正しくありません。{" "}
-          <Link href={`/grant-decks/${deckId}`}>条件を外す</Link>
-        </p>
+          <TextLink href={`/grant-decks/${deckId}`}>条件を外す</TextLink>
+        </ErrorText>
       );
     case "CardConnection":
       return (
         <>
           {cards.edges.length === 0 ? (
-            <p>カードがありません</p>
+            <Text>カードがありません</Text>
           ) : (
             <CardCountsForm
               action={setGrantDeckCardCounts}
@@ -363,19 +395,18 @@ function Candidates({
               }))}
             />
           )}
-          <p>
-            <Link href={pageURL(deckId, name, types)}>最初のページへ</Link>
+          <Group gap="md" mt="xs">
+            <TextLink href={pageURL(deckId, name, types)}>
+              最初のページへ
+            </TextLink>
             {cards.pageInfo.hasNextPage && cards.pageInfo.endCursor && (
-              <>
-                {" "}
-                <Link
-                  href={pageURL(deckId, name, types, cards.pageInfo.endCursor)}
-                >
-                  次へ
-                </Link>
-              </>
+              <TextLink
+                href={pageURL(deckId, name, types, cards.pageInfo.endCursor)}
+              >
+                次へ
+              </TextLink>
             )}
-          </p>
+          </Group>
         </>
       );
   }

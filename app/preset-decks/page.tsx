@@ -1,5 +1,18 @@
+import {
+  Button,
+  Group,
+  Paper,
+  Table,
+  TableScrollContainer,
+  TableTbody,
+  TableTd,
+  TableTh,
+  TableThead,
+  TableTr,
+  Text,
+  TextInput,
+} from "@mantine/core";
 import Form from "next/form";
-import Link from "next/link";
 import { graphql } from "@/graphql";
 import type {
   PresetDecksQuery,
@@ -8,6 +21,7 @@ import type {
 import { type CoreResult, callCore } from "@/lib/core";
 import { dateTimeFormat } from "@/lib/format";
 import { first } from "@/lib/search-params";
+import { ErrorText, PageShell, TextLink } from "../ui";
 
 const presetDecksQuery = graphql(`
   query PresetDecks($filter: PresetDeckFilter, $after: String) {
@@ -62,20 +76,24 @@ export default async function PresetDecksPage({
   const result = await callCore(presetDecksQuery, variables);
 
   return (
-    <main>
-      <h1>プリセットデッキの一覧</h1>
-      <p>
-        <Link href="/preset-decks/new">プリセットデッキを登録</Link>
-      </p>
-      <Form action="/preset-decks">
-        <label>
-          名前
-          <input name="name" defaultValue={name} />
-        </label>
-        <button type="submit">絞り込む</button>
-      </Form>
+    <PageShell
+      title="プリセットデッキの一覧"
+      links={
+        <TextLink href="/preset-decks/new">プリセットデッキを登録</TextLink>
+      }
+    >
+      <Paper p="md">
+        <Form action="/preset-decks">
+          <Group align="flex-end">
+            <TextInput label="名前" name="name" defaultValue={name} />
+            <Button type="submit" variant="default">
+              絞り込む
+            </Button>
+          </Group>
+        </Form>
+      </Paper>
       <PresetDecksResult result={result} name={name} />
-    </main>
+    </PageShell>
   );
 }
 
@@ -88,63 +106,68 @@ function PresetDecksResult({
 }) {
   if (!result.ok) {
     return (
-      <p role="alert">
+      <ErrorText>
         core に接続できません。時間をおいて再読み込みしてください。{" "}
-        <Link href={pageURL(name)}>再読み込み</Link>
-      </p>
+        <TextLink href={pageURL(name)}>再読み込み</TextLink>
+      </ErrorText>
     );
   }
   const decks = result.data.presetDecks;
   switch (decks.__typename) {
     case "ForbiddenError":
-      return <p role="alert">この操作をする権限がありません</p>;
+      return <ErrorText>この操作をする権限がありません</ErrorText>;
     case "ValidationErrors":
       return (
-        <p role="alert">
+        <ErrorText>
           条件が正しくありません。{" "}
-          <Link href="/preset-decks">最初のページへ</Link>
-        </p>
+          <TextLink href="/preset-decks">最初のページへ</TextLink>
+        </ErrorText>
       );
     case "PresetDeckConnection":
       return (
         <>
           {decks.edges.length === 0 ? (
-            <p>プリセットデッキがありません</p>
+            <Text>プリセットデッキがありません</Text>
           ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th>名前</th>
-                  <th>合計の枚数</th>
-                  <th>登録日時</th>
-                  <th>更新日時</th>
-                </tr>
-              </thead>
-              <tbody>
-                {decks.edges.map(({ node }) => (
-                  <tr key={node.id}>
-                    <td>
-                      <Link href={`/preset-decks/${node.id}`}>{node.name}</Link>
-                    </td>
-                    <td>{node.totalCount}</td>
-                    <td>
-                      {dateTimeFormat.format(new Date(node.registeredAt))}
-                    </td>
-                    <td>{dateTimeFormat.format(new Date(node.updatedAt))}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <TableScrollContainer minWidth={640}>
+              <Table>
+                <TableThead>
+                  <TableTr>
+                    <TableTh>名前</TableTh>
+                    <TableTh>合計の枚数</TableTh>
+                    <TableTh>登録日時</TableTh>
+                    <TableTh>更新日時</TableTh>
+                  </TableTr>
+                </TableThead>
+                <TableTbody>
+                  {decks.edges.map(({ node }) => (
+                    <TableTr key={node.id}>
+                      <TableTd>
+                        <TextLink href={`/preset-decks/${node.id}`}>
+                          {node.name}
+                        </TextLink>
+                      </TableTd>
+                      <TableTd>{node.totalCount}</TableTd>
+                      <TableTd>
+                        {dateTimeFormat.format(new Date(node.registeredAt))}
+                      </TableTd>
+                      <TableTd>
+                        {dateTimeFormat.format(new Date(node.updatedAt))}
+                      </TableTd>
+                    </TableTr>
+                  ))}
+                </TableTbody>
+              </Table>
+            </TableScrollContainer>
           )}
-          <p>
-            <Link href={pageURL(name)}>最初のページへ</Link>
+          <Group gap="md">
+            <TextLink href={pageURL(name)}>最初のページへ</TextLink>
             {decks.pageInfo.hasNextPage && decks.pageInfo.endCursor && (
-              <>
-                {" "}
-                <Link href={pageURL(name, decks.pageInfo.endCursor)}>次へ</Link>
-              </>
+              <TextLink href={pageURL(name, decks.pageInfo.endCursor)}>
+                次へ
+              </TextLink>
             )}
-          </p>
+          </Group>
         </>
       );
   }

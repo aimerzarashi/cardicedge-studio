@@ -10,40 +10,132 @@ import {
   tileLabel,
 } from "./board-layout.ts";
 
-// 格子の色・文字・印・マスの名前。部品（board-grid.tsx）から React を抜いた純粋な関数と定数で、game#9 にも写す。
+// 格子の色・記号・文字・印・マスの名前。部品（board-grid.tsx）から React を抜いた純粋な関数と定数で、game の app/boards/board-paint.ts にも写す
+// （片方を変えたらもう片方もそろえる）。game との違いは、印（Mark）・相手待ち・つながりの印の色（CONNECTED・DISCONNECTED）・マスの無い所の破線を
+// 持つことと、対戦の参加者の色を持たないこと。
 // 部品の中に置かないのは、JSX を含む .tsx は node --test で読めず、単体テストにできないため
+//
+// 色の値はここに書かず、デザインシステムのトークン（app/design/tokens.css の CSS 変数）を参照する（game#116・studio#102）。
+// 属性の色の割り当て（火は赤・地は緑・水は青・風は黄土色・無は灰色、拠点は紫、チェックポイントは桃色）はオーナーの決定どおり
 
-// 属性の色。拠点・チェックポイントは属性に使わない色（紫・明るめの桃色）にして、土地と見分ける。
-// 枠の模様（二重の枠・斜線）で分ける案は、斜め見下ろしでつぶすと見分けにくいため採らなかった。
-// 白はつながりの印に使うので、マスには使わない
-const FIRE = "#d9534f";
-const EARTH = "#5fae5f";
-const WATER = "#4a7fd4";
-const WIND = "#c8a24a";
+const FIRE = "var(--land-fire)";
+const EARTH = "var(--land-earth)";
+const WATER = "var(--land-water)";
+const WIND = "var(--land-wind)";
 export const LAND_COLORS = {
   FIRE,
   EARTH,
   WATER,
   WIND,
-  NEUTRAL: "#9e9e9e",
-  // 4 色を 4 つに分けて塗る
+  NEUTRAL: "var(--land-neutral)",
+  // 4 色を 4 つに分けて塗る（色の分かれ目が複属性の印）
   MULTI: `conic-gradient(${FIRE} 0 25%, ${EARTH} 0 50%, ${WATER} 0 75%, ${WIND} 0)`,
 };
-export const BASE_COLOR = "#8e4ec6";
-export const CHECKPOINT_COLOR = "#f7a8c8";
-export const WARP_COLOR = "#20b2aa";
-export const BRIDGE_COLOR = "#8b5a2b";
-export const FACILITY_COLOR = "#3a3f55";
-// 施設のマスに書く 1 文字
-export const FACILITY_GLYPHS = {
-  SanctuaryTile: "聖",
-  ShrineTile: "祠",
-  ProphecyShopTile: "占",
-  CardShopTile: "店",
-};
-export const BOARD_BACKGROUND = "#1b2440";
-export const CONNECTED = "#ffffff";
-export const DISCONNECTED = "#4a5470";
+export const BASE_COLOR = "var(--tile-base)";
+export const CHECKPOINT_COLOR = "var(--tile-checkpoint)";
+export const WARP_COLOR = "var(--tile-warp)";
+export const BRIDGE_COLOR = "var(--tile-bridge)";
+export const FACILITY_COLOR = "var(--tile-facility)";
+// 盤面の地図の紙と、その外の木の卓
+export const BOARD_BACKGROUND = "var(--board-bg)";
+export const TABLE_BACKGROUND = "var(--table)";
+// つながりの印（studio だけ）
+export const CONNECTED = "var(--connection-on)";
+export const DISCONNECTED = "var(--connection-off)";
+
+// 紙の粒の質感（ノイズ）。色が濁らないよう薄く multiply で重ねる（デザインシステムの Tile）
+export const PAPER_GRAIN =
+  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .23 0 0 0 0 .16 0 0 0 0 .12 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='96' height='96' filter='url(%23n)' opacity='.45'/%3E%3C/svg%3E\")";
+
+// 持ち主の色をインク寄りに暗くした、領地の側面の色（studio に持ち主はいないが、game と同じ形の tileSide のために持つ）
+export function darken(color: string): string {
+  return `color-mix(in srgb, ${color} 62%, var(--ink))`;
+}
+
+// マスの線画の記号（24 × 24 の枠。デザインシステムの「マスの色と記号」）。仮の線画で、絵の担当が決まったら同じ決まりで描き直す
+export const TILE_SYMBOLS = {
+  fire: "M12 2.5c.8 3.6 5.8 5.6 5.8 11.2a5.8 5.8 0 0 1-11.6 0c0-2.8 1.6-4.6 2.8-5.6.1 1.8.9 2.9 1.9 3.1C10.6 7.6 10 5.4 12 2.5zM12 13c1.6 1.4 2.4 2.6 2.4 4a2.4 2.4 0 0 1-4.8 0c0-1.2.9-2.4 2.4-4z",
+  earth: "M2.5 19.5 9 7.5l3.6 6 2.6-3.6 6.3 9.6zM6.6 11.8l2.4 1.4 2-1.1",
+  water:
+    "M12 2.8c2.9 4.5 6.6 8.2 6.6 12a6.6 6.6 0 0 1-13.2 0c0-3.8 3.7-7.5 6.6-12zM9 15.5a3 3 0 0 0 3 3",
+  wind: "M3 9h10.5a3 3 0 1 0-3-3M3 14h14.5a3 3 0 1 1-3 3M3 19h6",
+  base: "M4 20.5V7h3v2.5h2.5V7h5v2.5H17V7h3v13.5h-5.5v-4a2.5 2.5 0 0 0-5 0v4z",
+  checkpoint: "M4 21V10a8 8 0 0 1 16 0v11h-4.5V10.5a3.5 3.5 0 0 0-7 0V21z",
+  sanctuary: "M5 21v-9l7-5 7 5v9zM12 2v5M10 4h4M10 21v-3.5a2 2 0 0 1 4 0V21",
+  shrine: "M2.5 11 12 4.5l9.5 6.5zM6.5 11h11v9.5h-11zM10 20.5v-5h4v5",
+  prophecyShop:
+    "M12 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM7 21.5h10l-2-4H9zM9 9.5a3.5 3.5 0 0 1 3-2.5",
+  cardShop: "M3.3 7.6l7.8-1.7 2.9 13.7-7.8 1.7zM12.4 4.4l7.9 1.4-2.4 13.8",
+} as const;
+export type TileSymbol = keyof typeof TILE_SYMBOLS;
+
+// マスの中央の記号。無属性・複属性の土地は記号を持たず、色と名前で見分ける。転送円・橋は記号の代わりに対の番号を書く（tileText）
+export function tileSymbol(tile: Tile): TileSymbol | undefined {
+  switch (tile.__typename) {
+    case "LandTile":
+      switch (tile.element) {
+        case "FIRE":
+          return "fire";
+        case "EARTH":
+          return "earth";
+        case "WATER":
+          return "water";
+        case "WIND":
+          return "wind";
+        default:
+          return undefined;
+      }
+    case "BaseTile":
+      return "base";
+    case "CheckpointTile":
+      return "checkpoint";
+    case "SanctuaryTile":
+      return "sanctuary";
+    case "ShrineTile":
+      return "shrine";
+    case "ProphecyShopTile":
+      return "prophecyShop";
+    case "CardShopTile":
+      return "cardShop";
+    default:
+      return undefined;
+  }
+}
+
+// 板 1 枚の厚み（盤面の座標の px。tile-thickness と同じ値）。マスの間（LINK）より小さくして、隣のマスにかからないようにする。レベルの分だけ積むので、
+// 10px ではレベル 5 で 50px になり盤面を覆う。1 枚目だけ厚くすると上の板が溝のように見えたため、どの板も同じ厚みで薄くした
+// （2026-11-15 オーナー。game#99）。box-shadow の数を数で作るため、CSS 変数ではなく値で持つ
+const TILE_THICKNESS = 6;
+const TILE_SIDE_SHADE = 2;
+
+// マスを厚みのある板に見せる側面。領地は持ち主の色を暗くした色、空きは tile-side-vacant。盤面は rotate(45deg) しているので、右下へずらした影を重ねると
+// 画面の真下へ伸びる。CSS の 3D 変形にしないのは、格子全体の回転とつぶし（scaleY）の中で奥行きを合わせる手間に対して、見えるのが手前の 2 辺だけのため。
+// レベルの分だけ板を積む。下へ伸ばすとマスの間を超えて隣のマスにかかるので、上面を左上（画面の真上）へ持ち上げる（2026-11-08 オーナー）。
+// 上面の手前の縁（shadow-tile-inset）も、回した後の手前（回す前の右下）へ向けるため、トークンの値をそのまま使わず右下へずらす
+export function tileSide(owner?: string, level = 1): CSSProperties {
+  const color = owner ? darken(owner) : "var(--tile-side-vacant)";
+  const slabs = Math.max(level, 1);
+  const depth = TILE_THICKNESS * slabs;
+  const sides = Array.from({ length: depth }, (_, i) => {
+    // 板ごとに接地する側を暗くして、積み重なって見えるようにする
+    const shaded =
+      (i % TILE_THICKNESS) + 1 > TILE_THICKNESS - TILE_SIDE_SHADE
+        ? `color-mix(in srgb, ${color} 75%, var(--ink))`
+        : color;
+    return `${i + 1}px ${i + 1}px 0 ${shaded}`;
+  });
+  const lift = TILE_THICKNESS * (slabs - 1);
+  return {
+    borderRadius: "var(--radius-tile)",
+    boxShadow: [
+      "inset -2px -2px 0 rgb(59 42 32 / 0.18)",
+      ...sides,
+      // 底を tile-edge の線で締める
+      `${depth + 1}px ${depth + 1}px 0 var(--tile-edge)`,
+    ].join(", "),
+    ...(lift > 0 && { transform: `translate(${-lift}px, ${-lift}px)` }),
+  };
+}
 
 // 凡例は、道具と同じ並びのマスの見本（置く道具と同じ PLACEMENTS から作る）
 export const LEGEND: Tile[] = PLACEMENTS.map((placement) => ({
@@ -52,65 +144,77 @@ export const LEGEND: Tile[] = PLACEMENTS.map((placement) => ({
   ...placement,
 }));
 
-export function paint(tile: Tile | undefined): CSSProperties {
-  if (!tile) {
-    return { border: "1px dashed #5a6480", background: "transparent" };
-  }
+function fill(tile: Tile): string {
   switch (tile.__typename) {
     case "BaseTile":
-      return { border: "1px solid #555", background: BASE_COLOR };
+      return BASE_COLOR;
     case "CheckpointTile":
-      return { border: "1px solid #555", background: CHECKPOINT_COLOR };
+      return CHECKPOINT_COLOR;
     case "LandTile":
-      return {
-        border: "1px solid #555",
-        background: LAND_COLORS[tile.element],
-      };
+      return LAND_COLORS[tile.element];
     case "WarpTile":
-      return { border: "1px solid #555", background: WARP_COLOR };
+      return WARP_COLOR;
     case "BridgeTile":
-      return { border: "1px solid #555", background: BRIDGE_COLOR };
+      return BRIDGE_COLOR;
     case "SanctuaryTile":
     case "ShrineTile":
     case "ProphecyShopTile":
     case "CardShopTile":
-      return { border: "1px solid #555", background: FACILITY_COLOR };
+      return FACILITY_COLOR;
   }
 }
 
-// マスの中に書く文字（特殊なマスだけ）。転送円・橋は対の番号で、相手のいないものは「?」
+// マスの塗り。色面に紙の粒を薄く重ね、tile-edge のインクの線で囲む。マスの無い所（studio だけ。押して置く場所）は破線の枠だけ
+export function paint(tile: Tile | undefined): CSSProperties {
+  if (!tile) {
+    return {
+      border: "1.5px dashed var(--empty-cell-edge)",
+      borderRadius: "var(--radius-tile)",
+      background: "transparent",
+    };
+  }
+  const color = fill(tile);
+  const gradient = color.startsWith("conic-gradient");
+  return {
+    border: "var(--stroke-ink) solid var(--tile-edge)",
+    backgroundColor: gradient ? undefined : color,
+    backgroundImage: gradient ? `${PAPER_GRAIN}, ${color}` : PAPER_GRAIN,
+    backgroundBlendMode: "multiply",
+  };
+}
+
+// マスの中に書く文字（転送円・橋の対の番号だけ。相手のいないものは「?」）。施設は記号で見せる（tileSymbol）
 export function tileText(
-  tile: Tile,
+  tile: Tile | undefined,
   pair: PairLabel | undefined,
 ): string | undefined {
-  switch (tile.__typename) {
+  switch (tile?.__typename) {
     case "WarpTile":
     case "BridgeTile":
       return pair ? `${pair.number}-${pair.end}` : "?";
-    case "SanctuaryTile":
-    case "ShrineTile":
-    case "ProphecyShopTile":
-    case "CardShopTile":
-      return FACILITY_GLYPHS[tile.__typename];
     default:
       return undefined;
   }
 }
 
-// 印は枠で見せる（マスの色は塗りなので重ならない）。種類は色と線の形の両方で分ける
+// 印は枠で見せる（マスの色は塗りなので重ならない）。種類は色と線の形の両方で分ける（studio だけ）
 export const MARK_STYLES: Record<
   MarkKind,
   { color: string; line: "solid" | "dashed" | "dotted"; legend: string }
 > = {
-  base: { color: "#ffe600", line: "solid", legend: "拠点の数の印" },
+  base: {
+    color: "var(--mark-base-count)",
+    line: "solid",
+    legend: "拠点の数の印",
+  },
   unreachable: {
-    color: "#00e5ff",
+    color: "var(--mark-unreachable)",
     line: "dashed",
     legend: "拠点から行けないマスの印",
   },
-  // 相手待ちの枠（白い点線の border）とは色と置き場所（outline）で分ける
+  // 相手待ちの枠（点線の border）とは色と置き場所（outline）で分ける
   unpaired: {
-    color: "#ff8c00",
+    color: "var(--mark-unpaired)",
     line: "dotted",
     legend: "相手のいない転送円・橋の印",
   },

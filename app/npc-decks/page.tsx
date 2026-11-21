@@ -1,5 +1,20 @@
+import {
+  Button,
+  Checkbox,
+  Fieldset,
+  Group,
+  Paper,
+  Table,
+  TableScrollContainer,
+  TableTbody,
+  TableTd,
+  TableTh,
+  TableThead,
+  TableTr,
+  Text,
+  TextInput,
+} from "@mantine/core";
 import Form from "next/form";
-import Link from "next/link";
 import { graphql } from "@/graphql";
 import type {
   CardStatus,
@@ -10,6 +25,7 @@ import { type CoreResult, callCore } from "@/lib/core";
 import { dateTimeFormat } from "@/lib/format";
 import { all, first } from "@/lib/search-params";
 import { isStatus, STATUS_LABELS, STATUSES } from "@/lib/status";
+import { ErrorText, PageShell, TextLink } from "../ui";
 
 const npcDecksQuery = graphql(`
   query NpcDecks($filter: NpcDeckFilter, $after: String) {
@@ -72,34 +88,35 @@ export default async function NpcDecksPage({
   const result = await callCore(npcDecksQuery, variables);
 
   return (
-    <main>
-      <h1>NPC のデッキの一覧</h1>
-      <p>
-        <Link href="/npc-decks/new">NPC のデッキを登録</Link>
-      </p>
-      <Form action="/npc-decks">
-        <label>
-          名前
-          <input name="name" defaultValue={name} />
-        </label>
-        <fieldset>
-          <legend>状態</legend>
-          {STATUSES.map((status) => (
-            <label key={status.value}>
-              <input
-                type="checkbox"
-                name="status"
-                value={status.value}
-                defaultChecked={statuses.includes(status.value)}
-              />
-              {status.label}
-            </label>
-          ))}
-        </fieldset>
-        <button type="submit">絞り込む</button>
-      </Form>
+    <PageShell
+      title="NPC のデッキの一覧"
+      links={<TextLink href="/npc-decks/new">NPC のデッキを登録</TextLink>}
+    >
+      <Paper p="md">
+        <Form action="/npc-decks">
+          <Group align="flex-end">
+            <TextInput label="名前" name="name" defaultValue={name} />
+            <Fieldset legend="状態" variant="unstyled">
+              <Group gap="md">
+                {STATUSES.map((status) => (
+                  <Checkbox
+                    key={status.value}
+                    name="status"
+                    value={status.value}
+                    label={status.label}
+                    defaultChecked={statuses.includes(status.value)}
+                  />
+                ))}
+              </Group>
+            </Fieldset>
+            <Button type="submit" variant="default">
+              絞り込む
+            </Button>
+          </Group>
+        </Form>
+      </Paper>
       <NpcDecksResult result={result} name={name} statuses={statuses} />
-    </main>
+    </PageShell>
   );
 }
 
@@ -114,66 +131,72 @@ function NpcDecksResult({
 }) {
   if (!result.ok) {
     return (
-      <p role="alert">
+      <ErrorText>
         core に接続できません。時間をおいて再読み込みしてください。{" "}
-        <Link href={pageURL(name, statuses)}>再読み込み</Link>
-      </p>
+        <TextLink href={pageURL(name, statuses)}>再読み込み</TextLink>
+      </ErrorText>
     );
   }
   const decks = result.data.npcDecks;
   switch (decks.__typename) {
     case "ForbiddenError":
-      return <p role="alert">この操作をする権限がありません</p>;
+      return <ErrorText>この操作をする権限がありません</ErrorText>;
     case "ValidationErrors":
       return (
-        <p role="alert">
-          条件が正しくありません。 <Link href="/npc-decks">最初のページへ</Link>
-        </p>
+        <ErrorText>
+          条件が正しくありません。{" "}
+          <TextLink href="/npc-decks">最初のページへ</TextLink>
+        </ErrorText>
       );
     case "NpcDeckConnection":
       return (
         <>
           {decks.edges.length === 0 ? (
-            <p>NPC のデッキがありません</p>
+            <Text>NPC のデッキがありません</Text>
           ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th>名前</th>
-                  <th>状態</th>
-                  <th>合計の枚数</th>
-                  <th>登録日時</th>
-                  <th>更新日時</th>
-                </tr>
-              </thead>
-              <tbody>
-                {decks.edges.map(({ node }) => (
-                  <tr key={node.id}>
-                    <td>
-                      <Link href={`/npc-decks/${node.id}`}>{node.name}</Link>
-                    </td>
-                    <td>{STATUS_LABELS[node.status]}</td>
-                    <td>{node.totalCount}</td>
-                    <td>
-                      {dateTimeFormat.format(new Date(node.registeredAt))}
-                    </td>
-                    <td>{dateTimeFormat.format(new Date(node.updatedAt))}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <TableScrollContainer minWidth={640}>
+              <Table>
+                <TableThead>
+                  <TableTr>
+                    <TableTh>名前</TableTh>
+                    <TableTh>状態</TableTh>
+                    <TableTh>合計の枚数</TableTh>
+                    <TableTh>登録日時</TableTh>
+                    <TableTh>更新日時</TableTh>
+                  </TableTr>
+                </TableThead>
+                <TableTbody>
+                  {decks.edges.map(({ node }) => (
+                    <TableTr key={node.id}>
+                      <TableTd>
+                        <TextLink href={`/npc-decks/${node.id}`}>
+                          {node.name}
+                        </TextLink>
+                      </TableTd>
+                      <TableTd>{STATUS_LABELS[node.status]}</TableTd>
+                      <TableTd>{node.totalCount}</TableTd>
+                      <TableTd>
+                        {dateTimeFormat.format(new Date(node.registeredAt))}
+                      </TableTd>
+                      <TableTd>
+                        {dateTimeFormat.format(new Date(node.updatedAt))}
+                      </TableTd>
+                    </TableTr>
+                  ))}
+                </TableTbody>
+              </Table>
+            </TableScrollContainer>
           )}
-          <p>
-            <Link href={pageURL(name, statuses)}>最初のページへ</Link>
+          <Group gap="md">
+            <TextLink href={pageURL(name, statuses)}>最初のページへ</TextLink>
             {decks.pageInfo.hasNextPage && decks.pageInfo.endCursor && (
-              <>
-                {" "}
-                <Link href={pageURL(name, statuses, decks.pageInfo.endCursor)}>
-                  次へ
-                </Link>
-              </>
+              <TextLink
+                href={pageURL(name, statuses, decks.pageInfo.endCursor)}
+              >
+                次へ
+              </TextLink>
             )}
-          </p>
+          </Group>
         </>
       );
   }

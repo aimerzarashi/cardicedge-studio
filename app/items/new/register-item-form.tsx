@@ -1,7 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import { Button, Paper, Stack, TextInput } from "@mantine/core";
 import { useActionState } from "react";
+import { ErrorText, StatusText, TextLink } from "../../ui";
 import { type RegisterItemState, registerItem } from "./actions";
 
 const initialState: RegisterItemState = { value: "" };
@@ -13,36 +14,35 @@ export function RegisterItemForm() {
   );
 
   return (
-    <>
+    <Stack gap="md">
       {state.registeredName !== undefined && (
-        <p role="status">
+        <StatusText>
           「{state.registeredName}
           」を登録しました。一覧に出るまで少し時間がかかることがあります。{" "}
-          <Link href="/cards">カードの一覧へ</Link>
-        </p>
+          <TextLink href="/cards">カードの一覧へ</TextLink>
+        </StatusText>
       )}
-      {state.error && <p role="alert">{state.error}</p>}
-      {/* 送信の後、React は入力欄を defaultValue に戻すため、誤りのときに入力した値が残るよう state の値を渡す */}
-      <form action={formAction}>
-        <label>
-          カード名
-          <input
-            name="name"
-            required
-            defaultValue={state.value}
-            aria-invalid={state.nameError ? true : undefined}
-            aria-describedby={state.nameError ? "name-error" : undefined}
-          />
-        </label>
-        {state.nameError && (
-          <p id="name-error" role="alert">
-            {state.nameError}
-          </p>
-        )}
-        <button type="submit" disabled={isPending}>
-          登録する
-        </button>
-      </form>
-    </>
+      {state.error && <ErrorText>{state.error}</ErrorText>}
+      <Paper p="md">
+        {/* 送信の後、React は入力欄を defaultValue に戻すため、誤りのときに入力した値が残るよう state の値を渡す */}
+        <form action={formAction}>
+          <Stack gap="sm">
+            <TextInput
+              label="カード名"
+              name="name"
+              required
+              defaultValue={state.value}
+              error={state.nameError}
+              errorProps={{ id: "name-error", role: "alert" }}
+            />
+            <div>
+              <Button type="submit" variant="filled" loading={isPending}>
+                登録する
+              </Button>
+            </div>
+          </Stack>
+        </form>
+      </Paper>
+    </Stack>
   );
 }

@@ -84,7 +84,7 @@ test("カードを探して枚数を保存すると入れたカードに出て�
   const candidates = section(page, "カードを探す");
   await candidates.getByLabel(`a-${id}の枚数`).fill("3");
   await candidates.getByLabel(`b-${id}の枚数`).fill("2");
-  await candidates.getByRole("button", { name: "枚数を保存" }).click();
+  await candidates.getByRole("button", { name: "枚数を保存する" }).click();
 
   await expect(candidates.getByText("枚数を保存しました")).toBeVisible();
   const deckCards = section(page, "入れたカード");
@@ -93,7 +93,7 @@ test("カードを探して枚数を保存すると入れたカードに出て�
   await expect(page.getByRole("definition").first()).toHaveText("5");
 
   await deckCards.getByLabel(`a-${id}の枚数`).fill("0");
-  await deckCards.getByRole("button", { name: "枚数を保存" }).click();
+  await deckCards.getByRole("button", { name: "枚数を保存する" }).click();
 
   await expect(deckCards.getByText("枚数を保存しました")).toBeVisible();
   await expect(deckCards.getByLabel(`a-${id}の枚数`)).toHaveCount(0);
@@ -118,7 +118,7 @@ test("枚数が範囲の外だとカードの行に誤りが表示され、入�
 
   const candidates = section(page, "カードを探す");
   await candidates.getByLabel(`${name}の枚数`).fill("5");
-  await candidates.getByRole("button", { name: "枚数を保存" }).click();
+  await candidates.getByRole("button", { name: "枚数を保存する" }).click();
 
   // 範囲は studio に書き写さず、core が返した値を表示する
   await expect(
@@ -214,7 +214,7 @@ test("探した後に公開中でなくなったカードを入れようとす�
   const other = await page.context().newPage();
   await retireCard(other, name);
 
-  await candidates.getByRole("button", { name: "枚数を保存" }).click();
+  await candidates.getByRole("button", { name: "枚数を保存する" }).click();
 
   await expect(
     candidates.getByText("このカードは公開中でないため、入れられません"),

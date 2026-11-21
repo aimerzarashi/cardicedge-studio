@@ -1,7 +1,9 @@
 "use client";
 
+import { Button, Group } from "@mantine/core";
 import { useActionState } from "react";
 import type { Notice } from "../../deck-form";
+import { ErrorText, StatusText } from "../../ui";
 import { setNpcAvatarMindsets } from "./actions";
 
 const initialState: Notice = {};
@@ -41,11 +43,20 @@ export function SetMindsetsButton({
           value={mindsetId}
         />
       ))}
-      <button type="submit" disabled={isPending} aria-label={accessibleName}>
-        {label}
-      </button>
-      {state.status && <span role="status"> {state.status}</span>}
-      {state.error && <span role="alert"> {state.error}</span>}
+      <Group gap="xs">
+        <Button
+          type="submit"
+          variant="default"
+          size="xs"
+          loading={isPending}
+          disabled={isPending}
+          aria-label={accessibleName}
+        >
+          {label}
+        </Button>
+        {state.status && <StatusText>{state.status}</StatusText>}
+        {state.error && <ErrorText>{state.error}</ErrorText>}
+      </Group>
     </form>
   );
 }

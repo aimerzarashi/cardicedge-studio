@@ -1,14 +1,13 @@
-import Link from "next/link";
+import { PageShell, TextLink } from "../../ui";
 import { RegisterNpcAvatarForm } from "./register-npc-avatar-form";
 
 export default function NewNpcAvatarPage() {
   return (
-    <main>
-      <h1>NPC のアバターを登録</h1>
-      <p>
-        <Link href="/npc-avatars">NPC のアバターの一覧へ</Link>
-      </p>
+    <PageShell
+      title="NPC のアバターを登録"
+      links={<TextLink href="/npc-avatars">NPC のアバターの一覧へ</TextLink>}
+    >
       <RegisterNpcAvatarForm />
-    </main>
+    </PageShell>
   );
 }
