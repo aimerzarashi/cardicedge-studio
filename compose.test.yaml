@@ -240,10 +240,10 @@ services:
       # 中継役用の入口（名乗った IP が記録されることを確かめるテストが使う）
       PLAYWRIGHT_RELAY_URL: http://studio-envoy:10001
       PLAYWRIGHT_MAILPIT_URL: http://studio-mailpit:8025
-    # テスト用の管理者を seed で作ってからテストする（テーブルは studio-migrate が作る）
+    # テスト用の管理者を seed で作ってからテストする（テーブルは studio-migrate が作る）。SPEC は make test の SPEC（空ならすべて）
     command:
       [
         "sh",
         "-c",
-        "pnpm install --frozen-lockfile && pnpm db:seed && pnpm test",
+        "pnpm install --frozen-lockfile && pnpm db:seed && pnpm test $${SPEC:-}",
       ]

@@ -57,6 +57,14 @@ studio が前提にする core の版は Makefile の `CORE_VERSION` に書く�
 
 `make test` はプロジェクト名 `studio-test` で、専用の core・DB（`CORE_VERSION` のイメージ。ふだんはリリース済みの版、マイルストーンの途中は `local` も使える）と本番用イメージ（`.build/Dockerfile`）の studio を起動し、終了後に破棄する。テストは開発用イメージの studio-test-runner から実行する。
 開発用の環境とはコンテナ・ネットワーク・DB が別で、ホストにポートも公開しないため、開発用を起動したままでも実行できる。
+ただし、CPU の少ない機械（6 コア）で開発の環境（core・game・studio）や game の `make test` と重ねると、負荷でログインの待ちが時間切れになって落ちることがある（studio#106 で 3 本落ち、開発の環境を止めて流し直すと通った）。落ちたら、重なっていないかを先に確かめる。
+
+E2E は `SPEC` で spec のファイルを選んで流せる（渡さなければすべて。どの差分で何を流すかは CLAUDE.md の「テスト」。studio#107）。単体テストはいつも流す。
+
+```sh
+make test SPEC=tests/boards.spec.ts
+make test SPEC="tests/boards.spec.ts tests/cards.spec.ts"
+```
 core の DB は、core と同じく studio 用・game 用の 2 つ（core_studio・core_game。core_game は local/core-db の初期化の SQL で作る）。
 
 ### テストが落ちたとき
