@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import {
   connectionButton,
+  createPublishedBoard,
   putTiles,
   registerBoard,
   saveLayout,
@@ -11,6 +12,15 @@ import {
 import { loginAsOperator, uniqueName } from "./card";
 import { expect, test } from "./fixtures";
 import { section } from "./preset-deck";
+
+// 名前で絞った一覧の 1 行（登録・保存の後は投影が追いつくまで読み直す）
+async function boardRow(page: Page, name: string) {
+  await expect(async () => {
+    await page.goto(`/boards?name=${encodeURIComponent(name)}`);
+    await expect(boardRows(page)).toHaveCount(1, { timeout: 1_000 });
+  }).toPass();
+  return boardRows(page);
+}
 
 function boardRows(page: Page) {
   return page.locator("tbody tr");
@@ -243,7 +253,8 @@ test("画面でマスを置いて間の印でつながりを切る・つなぐ�
   await expect(detail(page, "状態")).toHaveText("公開中");
 });
 
-test("属性ごとの土地・施設 4 つ・転送円と橋の対を置いて保存すると、詳細を開き直しても、種類・属性・番号ごと出る", async ({
+// 手順が多く負荷が高いときにテストの上限を超えたので、マスの種類と、転送円・橋の対の番号に分けた（studio#108）
+test("属性ごとの土地・拠点・チェックポイント・施設 4 つを置いて保存すると、詳細を開き直しても、種類・属性ごと出る", async ({
   page,
 }) => {
   await loginAsOperator(page);
@@ -260,17 +271,6 @@ test("属性ごとの土地・施設 4 つ・転送円と橋の対を置いて�
   for (const [x, tool] of facilities.entries()) {
     await putTiles(page, tool, [[x, 2]]);
   }
-  // 1 つ目は相手待ちで、相手のいない印の「?」が出る
-  await putTiles(page, "転送円", [[0, 4]]);
-  await expect(tileButton(page, 0, 4)).toHaveAccessibleName(
-    /^\(0, 4\) のマス 転送円 相手なし（相手待ち）/,
-  );
-  await expect(tileButton(page, 0, 4)).toHaveText("?");
-  await putTiles(page, "転送円", [[3, 4]]);
-  await putTiles(page, "橋", [
-    [0, 6],
-    [3, 6],
-  ]);
   await saveLayout(page);
   await page.reload();
 
@@ -290,6 +290,31 @@ test("属性ごとの土地・施設 4 つ・転送円と橋の対を置いて�
       `(${x}, 2) のマス ${tool}`,
     );
   }
+  await expect(section(page, "レイアウト").getByLabel("凡例")).toHaveText(
+    "拠点チェックポイント火属性の土地地属性の土地水属性の土地風属性の土地無属性の土地複属性の土地転送円橋聖堂ほこら占い館カード屋",
+  );
+});
+
+test("転送円と橋の対を置いて保存すると、詳細を開き直しても、対の番号ごと出る", async ({
+  page,
+}) => {
+  await loginAsOperator(page);
+  await registerBoard(page, uniqueName("対"));
+
+  // 1 つ目は相手待ちで、相手のいない印の「?」が出る
+  await putTiles(page, "転送円", [[0, 4]]);
+  await expect(tileButton(page, 0, 4)).toHaveAccessibleName(
+    /^\(0, 4\) のマス 転送円 相手なし（相手待ち）/,
+  );
+  await expect(tileButton(page, 0, 4)).toHaveText("?");
+  await putTiles(page, "転送円", [[3, 4]]);
+  await putTiles(page, "橋", [
+    [0, 6],
+    [3, 6],
+  ]);
+  await saveLayout(page);
+  await page.reload();
+
   // 行けないマスの印の説明が末尾に付くので、番号までを確かめる
   await expect(tileButton(page, 0, 4)).toHaveAccessibleName(
     /^\(0, 4\) のマス 転送円 1-1/,
@@ -300,9 +325,6 @@ test("属性ごとの土地・施設 4 つ・転送円と橋の対を置いて�
   await expect(tileButton(page, 0, 4)).toHaveText("1-1");
   await expect(tileButton(page, 3, 6)).toHaveAccessibleName(
     /^\(3, 6\) のマス 橋 1-2/,
-  );
-  await expect(section(page, "レイアウト").getByLabel("凡例")).toHaveText(
-    "拠点チェックポイント火属性の土地地属性の土地水属性の土地風属性の土地無属性の土地複属性の土地転送円橋聖堂ほこら占い館カード屋",
   );
 });
 
@@ -646,7 +668,8 @@ test("決まりに反する既定のルールを保存すると誤りが出て�
   await expect(rules.getByLabel("サイコロの目（最大）")).toHaveValue("6");
 });
 
-test("一覧に、マスの数（土地・拠点・チェックポイント・転送円・橋・施設）と既定のルールが出て、準備中のボードだけ公開できない理由の数か「公開できます」が出る", async ({
+// 手順が多く負荷が高いときにテストの上限を超えたので、マスの数と既定のルールと、状態ごとの公開できない理由の出し分けに分けた（studio#108）
+test("一覧に、マスの数（土地・拠点・チェックポイント・転送円・橋・施設）と既定のルールが出て、公開できる準備中のボードには「公開できます」が出る", async ({
   page,
 }) => {
   await loginAsOperator(page);
@@ -673,23 +696,8 @@ test("一覧に、マスの数（土地・拠点・チェックポイント・�
     [2, 2],
   ]);
   await saveLayout(page);
-  const problem = uniqueName("理由あり");
-  await registerBoard(page, problem);
-  const published = uniqueName("公開済");
-  await registerBoard(page, published);
-  await savePublishableLayout(page);
-  await section(page, "公開").getByRole("button", { name: "公開する" }).click();
-  await expect(detail(page, "状態")).toHaveText("公開中");
 
-  async function row(name: string) {
-    await expect(async () => {
-      await page.goto(`/boards?name=${encodeURIComponent(name)}`);
-      await expect(boardRows(page)).toHaveCount(1, { timeout: 1_000 });
-    }).toPass();
-    return boardRows(page);
-  }
-
-  const readyRow = await row(ready);
+  const readyRow = await boardRow(page, ready);
   // マスの数は凡例と同じ並びの札（種類の名前は読み上げ用の見えない文字）
   await expect(
     readyRow.getByRole("list", { name: "マスの数" }).getByRole("listitem"),
@@ -723,9 +731,23 @@ test("一覧に、マスの数（土地・拠点・チェックポイント・�
     page.getByRole("columnheader", { name: "目標の魔力" }),
   ).toBeVisible();
   await expect(readyRow).toContainText("公開できます");
+});
+
+test("一覧の公開できない理由の数は準備中のボードだけに出て、公開中のボードには出ない", async ({
+  page,
+}) => {
+  await loginAsOperator(page);
+  const problem = uniqueName("理由あり");
+  await registerBoard(page, problem);
+  // 公開中のボードは前準備なので、画面を通さずに入れる（公開の流れは「公開すると変更と削除ができなくなり…」で確かめる）
+  const published = uniqueName("公開済");
+  await createPublishedBoard(page, published);
+
   // 空のボードの理由は、拠点の数とチェックポイントの 2 件
-  await expect(await row(problem)).toContainText("公開できない理由 2 件");
-  const publishedRow = await row(published);
+  await expect(await boardRow(page, problem)).toContainText(
+    "公開できない理由 2 件",
+  );
+  const publishedRow = await boardRow(page, published);
   await expect(publishedRow).toContainText("8000");
   await expect(publishedRow).not.toContainText("公開できない理由");
   await expect(publishedRow).not.toContainText("公開できます");

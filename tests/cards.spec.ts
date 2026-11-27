@@ -307,7 +307,8 @@ test("準備中のカードの詳細でコストと希少度を変えると、�
   await expect(row.locator("td").nth(4)).toHaveText("R");
 });
 
-test("準備中のクリーチャーの詳細で属性・AT と HP・制限・効果を変えると詳細に出て、誤りは入力したまま残る", async ({
+// 手順が多く負荷が高いときにテストの上限を超えたので、属性・AT と HP・制限と、効果に分けた（studio#108）
+test("準備中のクリーチャーの詳細で属性・AT と HP・制限を変えると詳細と一覧に出て、属性の誤りは入力したまま残る", async ({
   page,
 }) => {
   await loginAsOperator(page);
@@ -364,6 +365,22 @@ test("準備中のクリーチャーの詳細で属性・AT と HP・制限・�
   await expect(placement.getByLabel("地", { exact: true })).toBeChecked();
   await expect(placement.getByLabel("火", { exact: true })).not.toBeChecked();
 
+  // 一覧にも、属性・AT・HP と、持っている制限が出る（studio#73）
+  await expect((await openCardRow(page, name)).getByRole("cell")).toContainText(
+    ["水", "40", "50", "アイテム制限 防具・巻物／配置制限 地風"],
+  );
+});
+
+test("準備中のクリーチャーの詳細で効果を変えると詳細と一覧に出て、効果の誤りは入力したまま残る", async ({
+  page,
+}) => {
+  await loginAsOperator(page);
+  const name = uniqueName("サラマンダー");
+  await registerCreature(page, name);
+  await expect(page.getByText(`「${name}」を登録しました`)).toBeVisible();
+  await (await openCardRow(page, name)).getByRole("link", { name }).click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+
   // 効果はアイテムと同じ部品で、クリーチャーが持てる種類（core の allowedEffectKinds）だけを出す（core#178）
   await expect(
     page.getByLabel("地形効果を無視する", { exact: true }),
@@ -371,7 +388,7 @@ test("準備中のクリーチャーの詳細で属性・AT と HP・制限・�
   await page.getByLabel("侵略できない", { exact: true }).check();
   await page.getByLabel("移動できない", { exact: true }).check();
   await page.getByRole("button", { name: "効果を変える" }).click();
-  await expect(page.getByText("保存しました").nth(4)).toBeVisible();
+  await expect(page.getByText("保存しました").first()).toBeVisible();
   await expect(page.getByLabel("侵略できない", { exact: true })).toBeChecked();
 
   // 値の要る効果は、範囲の誤りが文言で出て入力が残る
@@ -450,7 +467,7 @@ test("準備中のクリーチャーの詳細で属性・AT と HP・制限・�
   await destructions.getByLabel("守るとき", { exact: true }).check();
   await destructions.getByLabel("ボード", { exact: true }).check();
   await page.getByRole("button", { name: "効果を変える" }).click();
-  await expect(page.getByText("保存しました").nth(4)).toBeVisible();
+  await expect(page.getByText("保存しました").first()).toBeVisible();
   await expect(
     page.getByLabel("先制（先に攻撃する）", { exact: true }),
   ).toBeChecked();
@@ -459,13 +476,10 @@ test("準備中のクリーチャーの詳細で属性・AT と HP・制限・�
 
   // 公開すると、効果は core の並び（選択肢の順）で表示に出る
   await publishCard(page, name);
-  // 一覧にも、属性・AT・HP と、持っている制限・効果が出る（studio#73）
+  // 一覧にも、持っている効果が出る（制限は持たないので効果だけ。studio#73）
   await expect((await openCardRow(page, name)).getByRole("cell")).toContainText(
     [
-      "水",
-      "40",
-      "50",
-      "アイテム制限 防具・巻物／配置制限 地風／HP -20・HP を 10〜70 に上書き・先制・攻撃無効（相手が火地）・通行料の倍率 150%・侵略できない・移動できない・破壊されたら魔力 +200（守るとき・ボード）・援護（地無）",
+      "HP -20・HP を 10〜70 に上書き・先制・攻撃無効（相手が火地）・通行料の倍率 150%・侵略できない・移動できない・破壊されたら魔力 +200（守るとき・ボード）・援護（地無）",
     ],
   );
   await page.getByRole("link", { name }).click();
