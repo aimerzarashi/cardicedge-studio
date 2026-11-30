@@ -15,7 +15,7 @@ export const EFFECT_LABELS: Record<EffectKind, string> = {
   ATTACK_OVERRIDE: "AT の上書き",
   HIT_POINTS_OVERRIDE: "HP の上書き",
   ATTACK_MULTIPLIER: "強打（AT の倍率）",
-  IGNORE_TERRAIN_EFFECT: "地形効果を無視する",
+  NULLIFY_OPPONENT_TERRAIN_EFFECT: "相手の地形効果を無効にする",
   STRIKE_FIRST: "先制（先に攻撃する）",
   STRIKE_LAST: "後手（後に攻撃する）",
   NULLIFY_RECEIVED_DAMAGE: "攻撃無効（受けるダメージを 0 にする）",
@@ -156,8 +156,8 @@ export function effectLabel(effect: EffectView): string {
       return `HP を ${rangeLabel(effect)} に上書き`;
     case "ATTACK_MULTIPLIER":
       return opponentLabel(`強打 ${effect.percent ?? 0}%`, effect);
-    case "IGNORE_TERRAIN_EFFECT":
-      return "地形効果を無視する";
+    case "NULLIFY_OPPONENT_TERRAIN_EFFECT":
+      return "相手の地形効果を無効にする";
     case "STRIKE_FIRST":
       return "先制";
     case "STRIKE_LAST":

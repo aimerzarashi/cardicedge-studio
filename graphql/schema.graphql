@@ -1690,9 +1690,9 @@ enum EffectKind {
 	"""
 	ATTACK_MULTIPLIER
 	"""
-	地形効果を無視する（相手の地形効果を無視してダメージを与える）
+	相手の地形効果を無効にする（持ち主が攻撃する直前に、相手の地形効果の分を戦闘の値から除く）
 	"""
-	IGNORE_TERRAIN_EFFECT
+	NULLIFY_OPPONENT_TERRAIN_EFFECT
 	"""
 	先に攻撃する（戦闘で、先に攻撃する効果の無い相手より先に攻撃する。後に攻撃すると一緒には持てない）
 	"""
@@ -2161,15 +2161,6 @@ type HitPointsOverrideEffect implements Effect {
 	上書きした後の HP の最大（最小以上）
 	"""
 	maximum: Int!
-}
-"""
-地形効果を無視する
-"""
-type IgnoreTerrainEffect implements Effect {
-	"""
-	効果の種類
-	"""
-	kind: EffectKind!
 }
 """
 準備中のボードを使用不可にしようとした（準備中から移れるのは公開中だけ）
@@ -3496,6 +3487,15 @@ enum NpcMindsetStatus {
 NPC の思考パターンの一覧の結果
 """
 union NpcMindsetsResult = NpcMindsetConnection | ValidationErrors | ForbiddenError
+"""
+相手の地形効果を無効にする
+"""
+type NullifyOpponentTerrainEffect implements Effect {
+	"""
+	効果の種類
+	"""
+	kind: EffectKind!
+}
 """
 受けるダメージを 0 にする
 """

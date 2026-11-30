@@ -437,8 +437,8 @@ export type EffectKind =
   | 'HIT_POINTS_MODIFIER'
   /** HP の上書き（戦闘中、HP が最小〜最大のランダムな値になる。固定は最小と最大が同じ） */
   | 'HIT_POINTS_OVERRIDE'
-  /** 地形効果を無視する（相手の地形効果を無視してダメージを与える） */
-  | 'IGNORE_TERRAIN_EFFECT'
+  /** 相手の地形効果を無効にする（持ち主が攻撃する直前に、相手の地形効果の分を戦闘の値から除く） */
+  | 'NULLIFY_OPPONENT_TERRAIN_EFFECT'
   /** 受けるダメージを 0 にする（制約を満たす相手から攻撃を受けたとき、ダメージが 0 になる） */
   | 'NULLIFY_RECEIVED_DAMAGE'
   /** 破壊されたら手札に戻る（選んだ破壊のとき、捨て札に入ったカードが持ち主の手札に戻る。手札が上限なら戻れない） */
@@ -1549,7 +1549,7 @@ export type CardQuery = { card:
         | { __typename: 'GainMagicOnDestructionEffect', destructions: Array<EffectDestruction>, amount: number, kind: EffectKind }
         | { __typename: 'HitPointsModifierEffect', value: number, kind: EffectKind }
         | { __typename: 'HitPointsOverrideEffect', minimum: number, maximum: number, kind: EffectKind }
-        | { __typename: 'IgnoreTerrainEffect', kind: EffectKind }
+        | { __typename: 'NullifyOpponentTerrainEffect', kind: EffectKind }
         | { __typename: 'NullifyReceivedDamageEffect', kind: EffectKind, constraints: Array<{ elements: Array<CreatureElement>, kind: EffectConstraintKind }> }
         | { __typename: 'ReturnToHandOnDestructionEffect', destructions: Array<EffectDestruction>, kind: EffectKind }
         | { __typename: 'StrikeFirstEffect', kind: EffectKind }
@@ -1567,7 +1567,7 @@ export type CardQuery = { card:
         | { __typename: 'GainMagicOnDestructionEffect', destructions: Array<EffectDestruction>, amount: number, kind: EffectKind }
         | { __typename: 'HitPointsModifierEffect', value: number, kind: EffectKind }
         | { __typename: 'HitPointsOverrideEffect', minimum: number, maximum: number, kind: EffectKind }
-        | { __typename: 'IgnoreTerrainEffect', kind: EffectKind }
+        | { __typename: 'NullifyOpponentTerrainEffect', kind: EffectKind }
         | { __typename: 'NullifyReceivedDamageEffect', kind: EffectKind, constraints: Array<{ elements: Array<CreatureElement>, kind: EffectConstraintKind }> }
         | { __typename: 'ReturnToHandOnDestructionEffect', destructions: Array<EffectDestruction>, kind: EffectKind }
         | { __typename: 'StrikeFirstEffect', kind: EffectKind }
@@ -1684,7 +1684,7 @@ export type CardsQuery = { cards:
               | { __typename: 'GainMagicOnDestructionEffect', destructions: Array<EffectDestruction>, amount: number, kind: EffectKind }
               | { __typename: 'HitPointsModifierEffect', value: number, kind: EffectKind }
               | { __typename: 'HitPointsOverrideEffect', minimum: number, maximum: number, kind: EffectKind }
-              | { __typename: 'IgnoreTerrainEffect', kind: EffectKind }
+              | { __typename: 'NullifyOpponentTerrainEffect', kind: EffectKind }
               | { __typename: 'NullifyReceivedDamageEffect', kind: EffectKind, constraints: Array<{ elements: Array<CreatureElement>, kind: EffectConstraintKind }> }
               | { __typename: 'ReturnToHandOnDestructionEffect', destructions: Array<EffectDestruction>, kind: EffectKind }
               | { __typename: 'StrikeFirstEffect', kind: EffectKind }
@@ -1701,7 +1701,7 @@ export type CardsQuery = { cards:
               | { __typename: 'GainMagicOnDestructionEffect', destructions: Array<EffectDestruction>, amount: number, kind: EffectKind }
               | { __typename: 'HitPointsModifierEffect', value: number, kind: EffectKind }
               | { __typename: 'HitPointsOverrideEffect', minimum: number, maximum: number, kind: EffectKind }
-              | { __typename: 'IgnoreTerrainEffect', kind: EffectKind }
+              | { __typename: 'NullifyOpponentTerrainEffect', kind: EffectKind }
               | { __typename: 'NullifyReceivedDamageEffect', kind: EffectKind, constraints: Array<{ elements: Array<CreatureElement>, kind: EffectConstraintKind }> }
               | { __typename: 'ReturnToHandOnDestructionEffect', destructions: Array<EffectDestruction>, kind: EffectKind }
               | { __typename: 'StrikeFirstEffect', kind: EffectKind }
