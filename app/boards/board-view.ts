@@ -4,9 +4,11 @@ import type { Position } from "./board-layout.ts";
 // 部品の中に置かないのは、JSX を含む .tsx は node --test で読めず、単体テストにできないため
 
 // マスの一辺とつながりの幅（px。デザインのトークンの tile-size・tile-gap と同じ値）。回す前の grid の大きさの計算にも使う。
-// マスの間は 20 では詰まって見えたので広げた（2026-11-21 オーナー。game#125 で game を変え、studio#105 でそろえた）
-export const TILE = 48;
-export const LINK = 28;
+// マスの間は 20 では詰まって見えたので広げた（2026-11-21 オーナー。game#125 で game を変え、studio#105 でそろえた）。
+// 対戦の立ち絵に比べてマスが小さかったので、マスを 48 から 72、間を 28 から 40 にした（2026-11-29 オーナー。game#152 で game を変え、
+// studio#110 でそろえた）
+export const TILE = 72;
+export const LINK = 40;
 
 // 拡大の上限・下限は表示の都合の値で、core の決まりではない（ボードの大きさの範囲は core の studioRules.board）
 export const MIN_SCALE = 0.05;
@@ -69,7 +71,7 @@ export function tracks(count: number, tile: number): string {
   ).join(" ");
 }
 
-export type BoardShortcut = "zoomIn" | "zoomOut" | "fit" | "toggleStats";
+export type BoardShortcut = "zoomIn" | "zoomOut" | "fit";
 
 // 文字ではなくキーの位置で見るので、Caps Lock や日本語入力の状態によらず効く（Shift の要らない 1 キーにする。`+` は Shift が要るので採らなかった）
 const BOARD_SHORTCUTS: Record<string, BoardShortcut> = {
@@ -77,7 +79,6 @@ const BOARD_SHORTCUTS: Record<string, BoardShortcut> = {
   KeyX: "zoomOut",
   Digit0: "fit",
   Numpad0: "fit",
-  KeyT: "toggleStats",
 };
 
 const TEXT_ENTRY_TAGS = new Set(["INPUT", "SELECT", "TEXTAREA"]);

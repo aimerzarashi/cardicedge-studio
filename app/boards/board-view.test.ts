@@ -122,16 +122,17 @@ describe("boardShortcut", () => {
     ...rest,
   });
 
-  it("Z・X・0・T のキーの位置を操作に対応させる", () => {
+  it("Z・X・0 のキーの位置を操作に対応させる", () => {
     assert.equal(boardShortcut(key("KeyZ")), "zoomIn");
     assert.equal(boardShortcut(key("KeyX")), "zoomOut");
     assert.equal(boardShortcut(key("Digit0")), "fit");
     assert.equal(boardShortcut(key("Numpad0")), "fit");
-    assert.equal(boardShortcut(key("KeyT")), "toggleStats");
   });
 
   it("ほかのキーは操作にしない", () => {
     assert.equal(boardShortcut(key("KeyA")), undefined);
+    // 通行料と AT・HP の手での切り替え（T）は削除した（2026-11-30 オーナー。game#152 でそろえた）
+    assert.equal(boardShortcut(key("KeyT")), undefined);
   });
 
   for (const modifier of [
