@@ -383,7 +383,7 @@ test("準備中のクリーチャーの詳細で効果を変えると詳細と�
 
   // 効果はアイテムと同じ部品で、クリーチャーが持てる種類（core の allowedEffectKinds）だけを出す（core#178）
   await expect(
-    page.getByLabel("地形効果を無視する", { exact: true }),
+    page.getByLabel("相手の地形効果を無効にする", { exact: true }),
   ).toHaveCount(0);
   await page.getByLabel("侵略できない", { exact: true }).check();
   await page.getByLabel("移動できない", { exact: true }).check();
@@ -555,7 +555,7 @@ test("準備中のアイテムの詳細で分類と効果を変えると詳細�
   await expect(page.getByLabel("分類")).toHaveValue("SCROLL");
   await expect(page.getByLabel("AT の増減", { exact: true })).toHaveCount(0);
 
-  // 巻物の効果（AT の上書き・強打・地形効果を無視する）。強打は相手の属性を制約にする
+  // 巻物の効果（AT の上書き・強打・相手の地形効果を無効にする）。強打は相手の属性を制約にする
   await page.getByLabel("AT の上書き", { exact: true }).check();
   await page.getByLabel("上書きした後の AT の最小").fill("30");
   await page.getByLabel("上書きした後の AT の最大").fill("30");
@@ -565,7 +565,7 @@ test("準備中のアイテムの詳細で分類と効果を変えると詳細�
     .getByRole("group", { name: /強打する相手の属性/ })
     .getByLabel("水", { exact: true })
     .check();
-  await page.getByLabel("地形効果を無視する", { exact: true }).check();
+  await page.getByLabel("相手の地形効果を無効にする", { exact: true }).check();
   await page.getByRole("button", { name: "効果を変える" }).click();
   await expect(page.getByText("保存しました").nth(1)).toBeVisible();
   await expect(page.getByLabel("AT の上書き", { exact: true })).toBeChecked();
@@ -588,12 +588,12 @@ test("準備中のアイテムの詳細で分類と効果を変えると詳細�
       "—",
       "—",
       "—",
-      "巻物／AT を 30 に上書き・強打 150%（相手が水）・地形効果を無視する",
+      "巻物／AT を 30 に上書き・強打 150%（相手が水）・相手の地形効果を無効にする",
     ],
   );
   await (await openCardRow(page, name)).getByRole("link", { name }).click();
   await expect(page.locator("dl").last()).toHaveText(
-    /分類\s*巻物\s*効果\s*AT を 30 に上書き・強打 150%（相手が水）・地形効果を無視する/,
+    /分類\s*巻物\s*効果\s*AT を 30 に上書き・強打 150%（相手が水）・相手の地形効果を無効にする/,
   );
 });
 
