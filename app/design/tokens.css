@@ -27,6 +27,7 @@
   --tile-warp: #2fb3a3;
   --tile-bridge: #9a6a3f;
   --tile-facility: #5b5f86;
+  --card-item: #8ea4b5;
   --mark-selectable: #3b2a20;
   --mark-glow: #f2b33d;
   --piece-fallback: #fffaf0;
@@ -43,8 +44,8 @@
   --space-4: 16px;
   --space-6: 24px;
   --space-8: 32px;
-  --tile-size: 48px;
-  --tile-gap: 28px;
+  --tile-size: 72px;
+  --tile-gap: 40px;
   --tile-thickness: 6px;
   --card-width: 96px;
   --card-detail-width: 220px;
