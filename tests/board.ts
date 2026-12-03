@@ -60,18 +60,19 @@ export async function setBoardLayout(
     input: { id, revision: read.board.revision, pairs: [], ...layout },
   });
   expectSuccess(changed.changeBoardLayout, "ChangeBoardLayoutSuccess");
-  // 詳細は投影から読むため、入れたレイアウトが出るまで開き直す
-  await expect(async () => {
-    await page.reload();
-    await expect(
-      page.getByRole("term").filter({ hasText: "大きさ" }),
-    ).toBeVisible({
-      timeout: 1_000,
-    });
-    await expect(
-      page.getByText(`${layout.width}×${layout.height}`, { exact: true }),
-    ).toBeVisible({ timeout: 1_000 });
-  }).toPass();
+  // 詳細は投影から読むため、入れたレイアウトの版が投影に届くまで待ってから開き直す。大きさの表示で待つと、登録したときの既定
+  // （8×8）と同じ大きさでは届く前に通り、古い版のまま公開して「ほかの操作で変わっていた」になった（2026-12-03）
+  const revision = changed.changeBoardLayout.revision;
+  await untilReached(`ボード ${id} のレイアウトが詳細に届く`, async () => {
+    const reached = await callCore(page, boardRevisionQuery, { id });
+    return (
+      reached.board.__typename === "Board" && reached.board.revision >= revision
+    );
+  });
+  await page.reload();
+  await expect(
+    page.getByText(`${layout.width}×${layout.height}`, { exact: true }),
+  ).toBeVisible();
 }
 
 // レイアウトの編集は「レイアウトを編集する」の画面いっぱいのダイアログの中（studio#111）。詳細の格子（表示だけ）と同じ名前の
