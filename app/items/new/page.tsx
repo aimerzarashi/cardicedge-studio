@@ -1,14 +1,13 @@
-import Link from "next/link";
+import { PageShell, TextLink } from "../../ui";
 import { RegisterItemForm } from "./register-item-form";
 
 export default function NewItemPage() {
   return (
-    <main>
-      <h1>Item を登録</h1>
-      <p>
-        <Link href="/cards">カードの一覧へ</Link>
-      </p>
+    <PageShell
+      title="Item を登録"
+      links={<TextLink href="/cards">カードの一覧へ</TextLink>}
+    >
       <RegisterItemForm />
-    </main>
+    </PageShell>
   );
 }

@@ -1,7 +1,30 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import {
+  Button,
+  Fieldset,
+  Grid,
+  GridCol,
+  Group,
+  List,
+  ListItem,
+  Paper,
+  Radio,
+  SimpleGrid,
+  Stack,
+  TextInput,
+  Title,
+} from "@mantine/core";
+import {
+  type CSSProperties,
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { useCloseOnSaved } from "../../edit-dialog";
 import { BOARD_CHECK_FAILED } from "../../messages";
+import { ErrorText, StatusText } from "../../ui";
 import { BoardGrid } from "../board-grid";
 import {
   type Cells,
@@ -47,6 +70,11 @@ const initialState: ChangeLayoutState = {};
 
 // 編集中のレイアウトは保存するまでこの部品の状態（入力中の値）だけで持つ。保存の結果と誤りは Server Action の状態で、
 // 編集中の値は版（revision）で作り直す内側の部品が持つ
+// 盤面の枠の高さ（board.module.css の --board-height）。画面いっぱいのダイアログの、題名と拡大・縮小のボタンを除いた残り
+const BOARD_HEIGHT = {
+  "--board-height": "max(20rem, calc(100dvh - 245px))",
+} as CSSProperties;
+
 export function LayoutEditor({
   action,
   id,
@@ -76,18 +104,19 @@ export function LayoutEditor({
   problems: PublishProblem[];
 }) {
   const [state, formAction, isPending] = useActionState(action, initialState);
+  useCloseOnSaved(state, initialState);
   const kept = state.revision === revision ? state : {};
 
   return (
-    <>
-      {state.status && <p role="status">{state.status}</p>}
-      {state.error && <p role="alert">{state.error}</p>}
+    <Stack gap="sm">
+      {state.status && <StatusText>{state.status}</StatusText>}
+      {state.error && <ErrorText>{state.error}</ErrorText>}
       {kept.layoutErrors && (
-        <ul role="alert">
+        <List role="alert" c="var(--danger)" fw={700}>
           {kept.layoutErrors.map((error) => (
-            <li key={error.message}>{error.message}</li>
+            <ListItem key={error.message}>{error.message}</ListItem>
           ))}
-        </ul>
+        </List>
       )}
       {/* 版が変わったら作り直し、最新のレイアウトから編集し直す（古い版で編集した値を残さない） */}
       <LayoutForm
@@ -100,7 +129,7 @@ export function LayoutEditor({
         initial={{ width, height, tiles, connections, pairs }}
         problems={problems}
       />
-    </>
+    </Stack>
   );
 }
 
@@ -252,79 +281,102 @@ function LayoutForm({
           value={connectionField(pair)}
         />
       ))}
-      <label>
-        幅
-        <input
-          type="number"
-          name="width"
-          step={1}
-          min={min.width}
-          max={sizeRange.max}
-          required
-          value={size.width}
-          onChange={(e) => changeSize({ ...size, width: e.target.value })}
-        />
-      </label>
-      <label>
-        高さ
-        <input
-          type="number"
-          name="height"
-          step={1}
-          min={min.height}
-          max={sizeRange.max}
-          required
-          value={size.height}
-          onChange={(e) => changeSize({ ...size, height: e.target.value })}
-        />
-      </label>
-      <fieldset>
-        <legend>道具</legend>
-        {TOOLS.map((option) => (
-          <label key={option.value}>
-            <input
-              type="radio"
-              name="tool"
-              value={option.value}
-              checked={tool.value === option.value}
-              onChange={() => {
-                setTool(option);
-                setPending(undefined);
-              }}
-            />
-            {option.label}
-          </label>
-        ))}
-      </fieldset>
-      {/* section にしないのは、名前に「公開」を含む領域になり、「公開」の節の取り違えになるため */}
-      <div>
-        <h3>公開できない理由</h3>
-        {check.failed && <p role="status">{check.failed}</p>}
-        {check.errors.length > 0 ? (
-          <ul aria-label="レイアウトの誤り">
-            {check.errors.map((error) => (
-              <li key={error.message}>{error.message}</li>
-            ))}
-          </ul>
-        ) : (
-          <PublishProblemList problems={check.problems} onSelect={setFocus} />
-        )}
-      </div>
-      <BoardGrid
-        width={grid.width}
-        height={grid.height}
-        tiles={cells.tiles}
-        connections={cells.connections}
-        pairs={cells.pairs}
-        pending={pending}
-        marks={problemMarks(check.problems)}
-        focus={focus}
-        onTile={pressTile}
-        onConnection={pressConnection}
-      />
-      <button type="submit" disabled={isPending}>
-        レイアウトを保存
-      </button>
+      {/* 道具・公開できない理由・保存は左の細い列に、盤面は右に画面の高さいっぱいで置く（ダイアログを画面いっぱいに開き、
+          縦にスクロールさせない。2026-11-30 オーナー。studio#111） */}
+      <Grid gap="md" align="flex-start">
+        <GridCol span={{ base: 12, md: 3 }}>
+          <Stack gap="md">
+            <Group gap="md" align="flex-end">
+              {/* 幅・高さは格子と結びついた入力中の値なので、今までどおり制御する（文字のまま持ち、範囲の中のときだけ格子を描き直す） */}
+              <TextInput
+                label="幅"
+                type="number"
+                name="width"
+                step={1}
+                min={min.width}
+                max={sizeRange.max}
+                required
+                w={120}
+                value={size.width}
+                onChange={(e) => changeSize({ ...size, width: e.target.value })}
+              />
+              <TextInput
+                label="高さ"
+                type="number"
+                name="height"
+                step={1}
+                min={min.height}
+                max={sizeRange.max}
+                required
+                w={120}
+                value={size.height}
+                onChange={(e) =>
+                  changeSize({ ...size, height: e.target.value })
+                }
+              />
+            </Group>
+            <Fieldset legend="道具">
+              <SimpleGrid cols={2} spacing="xs" verticalSpacing="xs">
+                {TOOLS.map((option) => (
+                  <Radio
+                    key={option.value}
+                    name="tool"
+                    value={option.value}
+                    label={option.label}
+                    checked={tool.value === option.value}
+                    onChange={() => {
+                      setTool(option);
+                      setPending(undefined);
+                    }}
+                  />
+                ))}
+              </SimpleGrid>
+            </Fieldset>
+            {/* section にしないのは、名前に「公開」を含む領域になり、「公開」の節の取り違えになるため */}
+            <Paper p="md">
+              <Stack gap="xs">
+                <Title order={3}>公開できない理由</Title>
+                {check.failed && <StatusText>{check.failed}</StatusText>}
+                {check.errors.length > 0 ? (
+                  <List
+                    aria-label="レイアウトの誤り"
+                    c="var(--danger)"
+                    fw={700}
+                  >
+                    {check.errors.map((error) => (
+                      <ListItem key={error.message}>{error.message}</ListItem>
+                    ))}
+                  </List>
+                ) : (
+                  <PublishProblemList
+                    problems={check.problems}
+                    onSelect={setFocus}
+                  />
+                )}
+              </Stack>
+            </Paper>
+            <div>
+              <Button type="submit" variant="filled" loading={isPending}>
+                レイアウトを保存する
+              </Button>
+            </div>
+          </Stack>
+        </GridCol>
+        <GridCol span={{ base: 12, md: 9 }} style={BOARD_HEIGHT}>
+          <BoardGrid
+            width={grid.width}
+            height={grid.height}
+            tiles={cells.tiles}
+            connections={cells.connections}
+            pairs={cells.pairs}
+            pending={pending}
+            marks={problemMarks(check.problems)}
+            focus={focus}
+            onTile={pressTile}
+            onConnection={pressConnection}
+          />
+        </GridCol>
+      </Grid>
     </form>
   );
 }

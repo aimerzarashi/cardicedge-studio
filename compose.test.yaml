@@ -20,6 +20,8 @@ services:
       GAME_JWT_AUDIENCE: diecardomain-core
       # seed のオペレーター（scripts/seed.ts）と同じアドレス。ログインして core を呼ぶと紐づく
       STUDIO_INITIAL_OPERATOR_EMAIL: operator@example.com
+      # イベントを拾う間隔（ミリ秒。core#198 で必須）。E2E は操作のたびに反映を待つので、本番（500）より短くして待ち時間を減らす
+      EVENT_POLL_INTERVAL_MS: "50"
       # トレースとログの送り先（core の compose の otel-lgtm。落ちたテストのトレースの記録に使う。studio#51）。受け手が止まっていても core は普通に動く
       OTEL_EXPORTER_OTLP_ENDPOINT: http://host.docker.internal:4318
       OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
@@ -238,10 +240,10 @@ services:
       # 中継役用の入口（名乗った IP が記録されることを確かめるテストが使う）
       PLAYWRIGHT_RELAY_URL: http://studio-envoy:10001
       PLAYWRIGHT_MAILPIT_URL: http://studio-mailpit:8025
-    # テスト用の管理者を seed で作ってからテストする（テーブルは studio-migrate が作る）
+    # テスト用の管理者を seed で作ってからテストする（テーブルは studio-migrate が作る）。SPEC は make test の SPEC（空ならすべて）
     command:
       [
         "sh",
         "-c",
-        "pnpm install --frozen-lockfile && pnpm db:seed && pnpm test",
+        "pnpm install --frozen-lockfile && pnpm db:seed && pnpm test $${SPEC:-}",
       ]

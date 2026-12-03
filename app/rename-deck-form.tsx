@@ -1,7 +1,10 @@
 "use client";
 
+import { Button, Group, Paper, Stack, TextInput } from "@mantine/core";
 import { useActionState } from "react";
 import type { RenameDeckState } from "./deck-form";
+import { useCloseOnSaved } from "./edit-dialog";
+import { ErrorText, StatusText } from "./ui";
 
 const initialState: RenameDeckState = {};
 
@@ -20,35 +23,35 @@ export function RenameDeckForm({
   name: string;
 }) {
   const [state, formAction, isPending] = useActionState(action, initialState);
+  useCloseOnSaved(state, initialState);
   const kept = state.revision === revision ? state : {};
 
   return (
-    <>
-      {state.status && <p role="status">{state.status}</p>}
-      {state.error && <p role="alert">{state.error}</p>}
+    <Stack gap="xs">
+      {state.status && <StatusText>{state.status}</StatusText>}
+      {state.error && <ErrorText>{state.error}</ErrorText>}
       {/* 版が変わったら入力欄を作り直し、最新の名前を入れる（defaultValue は作った後に変えても入力欄に反映されない） */}
-      <form key={revision} action={formAction}>
-        <input type="hidden" name="id" value={id} />
-        <input type="hidden" name="revision" value={revision} />
-        <label>
-          名前
-          <input
-            name="name"
-            required
-            defaultValue={kept.value ?? name}
-            aria-invalid={kept.nameError ? true : undefined}
-            aria-describedby={kept.nameError ? "name-error" : undefined}
-          />
-        </label>
-        {kept.nameError && (
-          <p id="name-error" role="alert">
-            {kept.nameError}
-          </p>
-        )}
-        <button type="submit" disabled={isPending}>
-          名前を変える
-        </button>
-      </form>
-    </>
+      <Paper p="md">
+        <form key={revision} action={formAction}>
+          <input type="hidden" name="id" value={id} />
+          <input type="hidden" name="revision" value={revision} />
+          <Stack gap="xs">
+            <Group align="flex-start">
+              <TextInput
+                label="名前"
+                name="name"
+                required
+                defaultValue={kept.value ?? name}
+                error={kept.nameError}
+                errorProps={{ id: "name-error", role: "alert" }}
+              />
+              <Button type="submit" loading={isPending} mt={28}>
+                名前を変える
+              </Button>
+            </Group>
+          </Stack>
+        </form>
+      </Paper>
+    </Stack>
   );
 }

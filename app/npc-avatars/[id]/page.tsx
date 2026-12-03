@@ -1,5 +1,21 @@
+import {
+  Button,
+  Grid,
+  GridCol,
+  Group,
+  Stack,
+  Table,
+  TableScrollContainer,
+  TableTbody,
+  TableTd,
+  TableTh,
+  TableThead,
+  TableTr,
+  Text,
+  TextInput,
+} from "@mantine/core";
 import Form from "next/form";
-import Link from "next/link";
+import type { ReactNode } from "react";
 import { graphql } from "@/graphql";
 import type {
   NpcAvatarCandidateDecksQuery,
@@ -9,11 +25,14 @@ import type {
 } from "@/graphql/graphql";
 import { type CoreResult, callCore } from "@/lib/core";
 import { dateTimeFormat } from "@/lib/format";
+import { inlineDl } from "@/lib/inline-dl";
 import { first } from "@/lib/search-params";
 import { STATUS_LABELS } from "@/lib/status";
 import { DeleteDeck } from "../../delete-deck";
+import { EditDialog, UrlEditDialog } from "../../edit-dialog";
 import { RenameDeckForm } from "../../rename-deck-form";
 import { StatusButton } from "../../status-button";
+import { ErrorText, PageShell, SectionTitle, TextLink } from "../../ui";
 import {
   deleteNpcAvatar,
   publishNpcAvatar,
@@ -50,8 +69,12 @@ const npcAvatarQuery = graphql(`
 `);
 
 const npcAvatarCandidateDecksQuery = graphql(`
-  query NpcAvatarCandidateDecks($filter: NpcDeckFilter, $after: String) {
-    npcDecks(filter: $filter, after: $after) {
+  query NpcAvatarCandidateDecks(
+    $filter: NpcDeckFilter
+    $first: Int
+    $after: String
+  ) {
+    npcDecks(filter: $filter, first: $first, after: $after) {
       __typename
       ... on NpcDeckConnection {
         edges {
@@ -71,8 +94,12 @@ const npcAvatarCandidateDecksQuery = graphql(`
 `);
 
 const npcAvatarCandidateMindsetsQuery = graphql(`
-  query NpcAvatarCandidateMindsets($filter: NpcMindsetFilter, $after: String) {
-    npcMindsets(filter: $filter, after: $after) {
+  query NpcAvatarCandidateMindsets(
+    $filter: NpcMindsetFilter
+    $first: Int
+    $after: String
+  ) {
+    npcMindsets(filter: $filter, first: $first, after: $after) {
       __typename
       ... on NpcMindsetConnection {
         edges {
@@ -94,44 +121,49 @@ const npcAvatarCandidateMindsetsQuery = graphql(`
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// デッキ・思考パターンを探す条件は URL に持つ（再読み込み・共有で同じ画面に戻るため）。2 つの探す欄は同じ画面にあるため、
-// 思考パターンの側の名前は mindsetName、次のページは mindsetAfter とし、片方を変えてももう片方の条件を残す
-type Search = {
-  name: string;
-  after?: string;
-  mindsetName: string;
-  mindsetAfter?: string;
-};
+// 探した結果の 1 ページの件数。core の既定（50）だとダイアログが縦にスクロールするため、ダイアログに収まる数にする
+const CANDIDATES_PER_PAGE = 10;
 
-function pageURL(id: string, search: Search): string {
-  const params = new URLSearchParams();
-  if (search.name !== "") {
-    params.set("name", search.name);
+// 探す欄とページはダイアログ（?edit=decks・?edit=mindsets）の中にあるので、開いたままにする。思考パターンの側の名前・次の
+// ページは mindsetName・mindsetAfter（デッキの側と同じ画面で探していたころの名前を残し、URL の意味を変えない）
+function decksURL(id: string, name: string, after?: string): string {
+  const params = new URLSearchParams({ edit: "decks" });
+  if (name !== "") {
+    params.set("name", name);
   }
-  if (search.after !== undefined) {
-    params.set("after", search.after);
+  if (after !== undefined) {
+    params.set("after", after);
   }
-  if (search.mindsetName !== "") {
-    params.set("mindsetName", search.mindsetName);
+  return `/npc-avatars/${id}?${params.toString()}`;
+}
+
+function mindsetsURL(id: string, name: string, after?: string): string {
+  const params = new URLSearchParams({ edit: "mindsets" });
+  if (name !== "") {
+    params.set("mindsetName", name);
   }
-  if (search.mindsetAfter !== undefined) {
-    params.set("mindsetAfter", search.mindsetAfter);
+  if (after !== undefined) {
+    params.set("mindsetAfter", after);
   }
-  const query = params.toString();
-  return query === "" ? `/npc-avatars/${id}` : `/npc-avatars/${id}?${query}`;
+  return `/npc-avatars/${id}?${params.toString()}`;
 }
 
 function NotFound() {
   return (
-    <main>
-      <h1>NPC のアバター</h1>
-      <p>
-        <Link href="/npc-avatars">NPC のアバターの一覧へ</Link>
-      </p>
-      <p role="alert">この NPC のアバターは見つかりません</p>
-    </main>
+    <PageShell
+      title="NPC のアバター"
+      links={<TextLink href="/npc-avatars">NPC のアバターの一覧へ</TextLink>}
+    >
+      <ErrorText>この NPC のアバターは見つかりません</ErrorText>
+    </PageShell>
   );
 }
+
+type Assigned = {
+  id: string;
+  name: string;
+  status: keyof typeof STATUS_LABELS;
+};
 
 export default async function NpcAvatarPage({
   params,
@@ -142,11 +174,11 @@ export default async function NpcAvatarPage({
     return <NotFound />;
   }
   const search = await searchParams;
+  const edit = first(search.edit);
   const name = first(search.name) ?? "";
   const after = first(search.after);
   const mindsetName = first(search.mindsetName) ?? "";
   const mindsetAfter = first(search.mindsetAfter);
-  const current: Search = { name, after, mindsetName, mindsetAfter };
 
   const variables: NpcAvatarCandidateDecksQueryVariables = {
     filter: {
@@ -155,6 +187,7 @@ export default async function NpcAvatarPage({
       // 公開中でないデッキは割り当てられない（core が誤りにする）ため、選べるのは公開中だけ
       statuses: ["PUBLISHED"],
     },
+    first: CANDIDATES_PER_PAGE,
     after,
   };
   const mindsetVariables: NpcAvatarCandidateMindsetsQueryVariables = {
@@ -163,6 +196,7 @@ export default async function NpcAvatarPage({
       // 公開中でない思考パターンは割り当てられない（core が誤りにする）ため、選べるのは公開中だけ
       statuses: ["PUBLISHED"],
     },
+    first: CANDIDATES_PER_PAGE,
     after: mindsetAfter,
   };
   const [result, candidates, mindsetCandidates] = await Promise.all([
@@ -172,23 +206,21 @@ export default async function NpcAvatarPage({
   ]);
   if (!result.ok) {
     return (
-      <main>
-        <h1>NPC のアバター</h1>
-        <p role="alert">
+      <PageShell title="NPC のアバター">
+        <ErrorText>
           core に接続できません。時間をおいて再読み込みしてください。{" "}
-          <Link href={pageURL(id, current)}>再読み込み</Link>
-        </p>
-      </main>
+          <TextLink href={`/npc-avatars/${id}`}>再読み込み</TextLink>
+        </ErrorText>
+      </PageShell>
     );
   }
   const avatar = result.data.npcAvatar;
   switch (avatar.__typename) {
     case "ForbiddenError":
       return (
-        <main>
-          <h1>NPC のアバター</h1>
-          <p role="alert">この操作をする権限がありません</p>
-        </main>
+        <PageShell title="NPC のアバター">
+          <ErrorText>この操作をする権限がありません</ErrorText>
+        </PageShell>
       );
     case "NpcAvatarNotFoundError":
       return <NotFound />;
@@ -196,13 +228,29 @@ export default async function NpcAvatarPage({
       break;
   }
 
+  const isDraft = avatar.status === "DRAFT";
+  const deckIds = avatar.decks.map(({ id }) => id);
+  const mindsetIds = avatar.mindsets.map(({ id }) => id);
+  // 最初は今の設定だけを見せ、名前・使うデッキ・使う思考パターンは準備中だけ「〜を編集する」から開くダイアログで変える
+  // （2026-11-30 オーナー。game#130 の形を広げた。studio#111）。公開・使用不可・削除は状態の行に置く
   return (
-    <main>
-      <h1>{avatar.name}</h1>
-      <p>
-        <Link href="/npc-avatars">NPC のアバターの一覧へ</Link>
-      </p>
-      <dl>
+    <PageShell
+      title={avatar.name}
+      titleAside={
+        isDraft && (
+          <EditDialog label="名前を編集する" title="名前">
+            <RenameDeckForm
+              action={renameNpcAvatar}
+              id={avatar.id}
+              revision={avatar.revision}
+              name={avatar.name}
+            />
+          </EditDialog>
+        )
+      }
+      links={<TextLink href="/npc-avatars">NPC のアバターの一覧へ</TextLink>}
+    >
+      <dl className="ds-dl" style={inlineDl(3, { noWrap: true })}>
         <dt>状態</dt>
         <dd>{STATUS_LABELS[avatar.status]}</dd>
         <dt>登録日時</dt>
@@ -211,12 +259,12 @@ export default async function NpcAvatarPage({
         <dd>{dateTimeFormat.format(new Date(avatar.updatedAt))}</dd>
       </dl>
 
-      <section aria-labelledby="status-heading">
-        <h2 id="status-heading">公開</h2>
+      <Group gap="md" align="flex-start" role="group" aria-label="状態の操作">
         {avatar.status === "PUBLISHED" ? (
           <StatusButton
             action={retireNpcAvatar}
             label="使用不可にする"
+            tone="danger"
             id={avatar.id}
             revision={avatar.revision}
           />
@@ -228,167 +276,294 @@ export default async function NpcAvatarPage({
             revision={avatar.revision}
           />
         )}
-      </section>
-
-      <section aria-labelledby="decks-heading">
-        <h2 id="decks-heading">使うデッキ</h2>
-        {avatar.status !== "DRAFT" && (
-          <p>公開中・使用不可の NPC のアバターは変えられません</p>
+        {isDraft && (
+          <DeleteDeck
+            action={deleteNpcAvatar}
+            id={avatar.id}
+            revision={avatar.revision}
+            name={avatar.name}
+          />
         )}
-        {avatar.decks.length === 0 ? (
-          <p>
-            デッキを割り当てていません。
-            {avatar.status === "DRAFT" &&
-              "下の「デッキを探す」から、公開中の NPC のデッキを割り当ててください"}
-          </p>
-        ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>名前</th>
-                <th>状態</th>
-                {avatar.status === "DRAFT" && <th>操作</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {avatar.decks.map((deck) => (
-                <tr key={deck.id}>
-                  <td>
-                    <Link href={`/npc-decks/${deck.id}`}>{deck.name}</Link>
-                  </td>
-                  <td>{STATUS_LABELS[deck.status]}</td>
-                  {avatar.status === "DRAFT" && (
-                    <td>
-                      <SetDecksButton
-                        id={avatar.id}
-                        revision={avatar.revision}
-                        deckIds={avatar.decks
-                          .map(({ id }) => id)
-                          .filter((deckId) => deckId !== deck.id)}
-                        kind="unassign"
-                        label="外す"
-                        accessibleName={`${deck.name}を外す`}
-                      />
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </section>
-
-      <section aria-labelledby="mindsets-heading">
-        <h2 id="mindsets-heading">使う思考パターン</h2>
-        {avatar.mindsets.length === 0 ? (
-          <p>
-            思考パターンを割り当てていません。
-            {avatar.status === "DRAFT" &&
-              "下の「思考パターンを探す」から、公開中の NPC の思考パターンを割り当ててください"}
-          </p>
-        ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>名前</th>
-                <th>状態</th>
-                {avatar.status === "DRAFT" && <th>操作</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {avatar.mindsets.map((mindset) => (
-                <tr key={mindset.id}>
-                  <td>
-                    <Link href={`/npc-mindsets/${mindset.id}`}>
-                      {mindset.name}
-                    </Link>
-                  </td>
-                  <td>{STATUS_LABELS[mindset.status]}</td>
-                  {avatar.status === "DRAFT" && (
-                    <td>
-                      <SetMindsetsButton
-                        id={avatar.id}
-                        revision={avatar.revision}
-                        mindsetIds={avatar.mindsets
-                          .map(({ id }) => id)
-                          .filter((mindsetId) => mindsetId !== mindset.id)}
-                        kind="unassign"
-                        label="外す"
-                        accessibleName={`${mindset.name}を外す`}
-                      />
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </section>
-
-      {avatar.status === "DRAFT" && (
-        <>
-          <section aria-labelledby="candidates-heading">
-            <h2 id="candidates-heading">デッキを探す</h2>
-            <Form action={`/npc-avatars/${avatar.id}`}>
-              <label>
-                名前
-                <input name="name" defaultValue={name} />
-              </label>
-              {mindsetName !== "" && (
-                <input type="hidden" name="mindsetName" value={mindsetName} />
-              )}
-              <button type="submit">絞り込む</button>
-            </Form>
-            <Candidates
-              result={candidates}
-              avatarId={avatar.id}
-              revision={avatar.revision}
-              assigned={avatar.decks.map(({ id }) => id)}
-              current={current}
-            />
-          </section>
-
-          <section aria-labelledby="mindset-candidates-heading">
-            <h2 id="mindset-candidates-heading">思考パターンを探す</h2>
-            <Form action={`/npc-avatars/${avatar.id}`}>
-              <label>
-                名前
-                <input name="mindsetName" defaultValue={mindsetName} />
-              </label>
-              {name !== "" && <input type="hidden" name="name" value={name} />}
-              <button type="submit">絞り込む</button>
-            </Form>
-            <MindsetCandidates
-              result={mindsetCandidates}
-              avatarId={avatar.id}
-              revision={avatar.revision}
-              assigned={avatar.mindsets.map(({ id }) => id)}
-              current={current}
-            />
-          </section>
-
-          <section aria-labelledby="rename-heading">
-            <h2 id="rename-heading">名前の変更</h2>
-            <RenameDeckForm
-              action={renameNpcAvatar}
-              id={avatar.id}
-              revision={avatar.revision}
-              name={avatar.name}
-            />
-          </section>
-
-          <section aria-labelledby="delete-heading">
-            <h2 id="delete-heading">削除</h2>
-            <DeleteDeck
-              action={deleteNpcAvatar}
-              id={avatar.id}
-              revision={avatar.revision}
-              name={avatar.name}
-            />
-          </section>
-        </>
+      </Group>
+      {!isDraft && (
+        <Text>公開中・使用不可の NPC のアバターは変えられません</Text>
       )}
-    </main>
+
+      <Grid gap="xl" align="flex-start">
+        <GridCol span={{ base: 12, md: 6 }}>
+          <Stack component="section" gap="xs" aria-labelledby="decks-heading">
+            <Group gap="md">
+              <SectionTitle id="decks-heading">使うデッキ</SectionTitle>
+              {isDraft && (
+                <UrlEditDialog
+                  name="decks"
+                  label="使うデッキを編集する"
+                  title="使うデッキ"
+                  opened={edit === "decks"}
+                  size={1100}
+                >
+                  <AssignGrid
+                    assigned={
+                      <AssignedTable
+                        label="割り当てたデッキ"
+                        rows={avatar.decks}
+                        href={(deckId) => `/npc-decks/${deckId}`}
+                        empty="デッキを割り当てていません。右の「デッキを探す」から割り当ててください"
+                        remove={(deck) => (
+                          <SetDecksButton
+                            id={avatar.id}
+                            revision={avatar.revision}
+                            deckIds={deckIds.filter(
+                              (deckId) => deckId !== deck.id,
+                            )}
+                            kind="unassign"
+                            label="外す"
+                            accessibleName={`${deck.name}を外す`}
+                          />
+                        )}
+                      />
+                    }
+                    search={
+                      <Stack
+                        component="section"
+                        gap="xs"
+                        aria-labelledby="candidates-heading"
+                      >
+                        <Text id="candidates-heading" fw={700}>
+                          デッキを探す
+                        </Text>
+                        <SearchForm
+                          action={`/npc-avatars/${avatar.id}`}
+                          edit="decks"
+                          field="name"
+                          value={name}
+                        />
+                        <Candidates
+                          result={candidates}
+                          avatarId={avatar.id}
+                          revision={avatar.revision}
+                          assigned={deckIds}
+                          name={name}
+                        />
+                      </Stack>
+                    }
+                  />
+                </UrlEditDialog>
+              )}
+            </Group>
+            <AssignedView
+              rows={avatar.decks}
+              href={(deckId) => `/npc-decks/${deckId}`}
+              empty={
+                isDraft
+                  ? "デッキを割り当てていません。「使うデッキを編集する」から割り当ててください"
+                  : "デッキを割り当てていません"
+              }
+            />
+          </Stack>
+        </GridCol>
+
+        <GridCol span={{ base: 12, md: 6 }}>
+          <Stack
+            component="section"
+            gap="xs"
+            aria-labelledby="mindsets-heading"
+          >
+            <Group gap="md">
+              <SectionTitle id="mindsets-heading">
+                使う思考パターン
+              </SectionTitle>
+              {isDraft && (
+                <UrlEditDialog
+                  name="mindsets"
+                  label="使う思考パターンを編集する"
+                  title="使う思考パターン"
+                  opened={edit === "mindsets"}
+                  size={1100}
+                >
+                  <AssignGrid
+                    assigned={
+                      <AssignedTable
+                        label="割り当てた思考パターン"
+                        rows={avatar.mindsets}
+                        href={(mindsetId) => `/npc-mindsets/${mindsetId}`}
+                        empty="思考パターンを割り当てていません。右の「思考パターンを探す」から割り当ててください"
+                        remove={(mindset) => (
+                          <SetMindsetsButton
+                            id={avatar.id}
+                            revision={avatar.revision}
+                            mindsetIds={mindsetIds.filter(
+                              (mindsetId) => mindsetId !== mindset.id,
+                            )}
+                            kind="unassign"
+                            label="外す"
+                            accessibleName={`${mindset.name}を外す`}
+                          />
+                        )}
+                      />
+                    }
+                    search={
+                      <Stack
+                        component="section"
+                        gap="xs"
+                        aria-labelledby="mindset-candidates-heading"
+                      >
+                        <Text id="mindset-candidates-heading" fw={700}>
+                          思考パターンを探す
+                        </Text>
+                        <SearchForm
+                          action={`/npc-avatars/${avatar.id}`}
+                          edit="mindsets"
+                          field="mindsetName"
+                          value={mindsetName}
+                        />
+                        <MindsetCandidates
+                          result={mindsetCandidates}
+                          avatarId={avatar.id}
+                          revision={avatar.revision}
+                          assigned={mindsetIds}
+                          name={mindsetName}
+                        />
+                      </Stack>
+                    }
+                  />
+                </UrlEditDialog>
+              )}
+            </Group>
+            <AssignedView
+              rows={avatar.mindsets}
+              href={(mindsetId) => `/npc-mindsets/${mindsetId}`}
+              empty={
+                isDraft
+                  ? "思考パターンを割り当てていません。「使う思考パターンを編集する」から割り当ててください"
+                  : "思考パターンを割り当てていません"
+              }
+            />
+          </Stack>
+        </GridCol>
+      </Grid>
+    </PageShell>
+  );
+}
+
+// 割り当てのダイアログの中身。左に割り当てたもの（外す）、右に探す欄（割り当てる）を並べる
+function AssignGrid({
+  assigned,
+  search,
+}: {
+  assigned: ReactNode;
+  search: ReactNode;
+}) {
+  return (
+    <Grid gap="xl" align="flex-start">
+      <GridCol span={{ base: 12, md: 5 }}>{assigned}</GridCol>
+      <GridCol span={{ base: 12, md: 7 }}>{search}</GridCol>
+    </Grid>
+  );
+}
+
+// 詳細の表示（割り当てた順。名前から詳細へ）
+function AssignedView({
+  rows,
+  href,
+  empty,
+}: {
+  rows: Assigned[];
+  href: (id: string) => string;
+  empty: string;
+}) {
+  if (rows.length === 0) {
+    return <Text>{empty}</Text>;
+  }
+  return (
+    <Table>
+      <TableThead>
+        <TableTr>
+          <TableTh>名前</TableTh>
+          <TableTh>状態</TableTh>
+        </TableTr>
+      </TableThead>
+      <TableTbody>
+        {rows.map((row) => (
+          <TableTr key={row.id}>
+            <TableTd>
+              <TextLink href={href(row.id)}>{row.name}</TextLink>
+            </TableTd>
+            <TableTd>{STATUS_LABELS[row.status]}</TableTd>
+          </TableTr>
+        ))}
+      </TableTbody>
+    </Table>
+  );
+}
+
+// ダイアログの左の、割り当てたものの表（外すボタンつき）
+function AssignedTable({
+  label,
+  rows,
+  href,
+  empty,
+  remove,
+}: {
+  label: string;
+  rows: Assigned[];
+  href: (id: string) => string;
+  empty: string;
+  remove: (row: Assigned) => ReactNode;
+}) {
+  return (
+    <Stack component="section" gap="xs" aria-label={label}>
+      <Text fw={700}>{label}</Text>
+      {rows.length === 0 ? (
+        <Text>{empty}</Text>
+      ) : (
+        <Table>
+          <TableThead>
+            <TableTr>
+              <TableTh>名前</TableTh>
+              <TableTh>状態</TableTh>
+              <TableTh>操作</TableTh>
+            </TableTr>
+          </TableThead>
+          <TableTbody>
+            {rows.map((row) => (
+              <TableTr key={row.id}>
+                <TableTd>
+                  <TextLink href={href(row.id)}>{row.name}</TextLink>
+                </TableTd>
+                <TableTd>{STATUS_LABELS[row.status]}</TableTd>
+                <TableTd>{remove(row)}</TableTd>
+              </TableTr>
+            ))}
+          </TableTbody>
+        </Table>
+      )}
+    </Stack>
+  );
+}
+
+// 名前で探す欄。ダイアログを開いたままにするため、edit を隠し項目で送る
+function SearchForm({
+  action,
+  edit,
+  field,
+  value,
+}: {
+  action: string;
+  edit: string;
+  field: string;
+  value: string;
+}) {
+  return (
+    <Form action={action}>
+      <input type="hidden" name="edit" value={edit} />
+      <Group gap="md" align="flex-end">
+        <TextInput label="名前" name={field} defaultValue={value} w={240} />
+        <Button type="submit" variant="default">
+          絞り込む
+        </Button>
+      </Group>
+    </Form>
   );
 }
 
@@ -397,92 +572,91 @@ function Candidates({
   avatarId,
   revision,
   assigned,
-  current,
+  name,
 }: {
   result: CoreResult<NpcAvatarCandidateDecksQuery>;
   avatarId: string;
   revision: number;
   assigned: string[];
-  current: Search;
+  name: string;
 }) {
   if (!result.ok) {
     return (
-      <p role="alert">
+      <ErrorText>
         core に接続できません。時間をおいて再読み込みしてください。{" "}
-        <Link href={pageURL(avatarId, current)}>再読み込み</Link>
-      </p>
+        <TextLink href={decksURL(avatarId, name)}>再読み込み</TextLink>
+      </ErrorText>
     );
   }
   const decks = result.data.npcDecks;
   switch (decks.__typename) {
     case "ForbiddenError":
-      return <p role="alert">この操作をする権限がありません</p>;
+      return <ErrorText>この操作をする権限がありません</ErrorText>;
     case "ValidationErrors":
       return (
-        <p role="alert">
+        <ErrorText>
           条件が正しくありません。{" "}
-          <Link href={`/npc-avatars/${avatarId}`}>条件を外す</Link>
-        </p>
+          <TextLink href={decksURL(avatarId, "")}>条件を外す</TextLink>
+        </ErrorText>
       );
     case "NpcDeckConnection":
       return (
-        <>
+        <Stack gap="sm">
           {decks.edges.length === 0 ? (
-            <p>公開中の NPC のデッキがありません</p>
+            <Text>公開中の NPC のデッキがありません</Text>
           ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th>名前</th>
-                  <th>合計の枚数</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                {decks.edges.map(({ node }) => (
-                  <tr key={node.id}>
-                    <td>
-                      <Link href={`/npc-decks/${node.id}`}>{node.name}</Link>
-                    </td>
-                    <td>{node.totalCount}</td>
-                    <td>
-                      {assigned.includes(node.id) ? (
-                        "割り当て済み"
-                      ) : (
-                        <SetDecksButton
-                          id={avatarId}
-                          revision={revision}
-                          deckIds={[...assigned, node.id]}
-                          kind="assign"
-                          label="割り当てる"
-                          accessibleName={`${node.name}を割り当てる`}
-                        />
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <TableScrollContainer minWidth={480}>
+              <Table>
+                <TableThead>
+                  <TableTr>
+                    <TableTh>名前</TableTh>
+                    <TableTh>合計の枚数</TableTh>
+                    <TableTh>操作</TableTh>
+                  </TableTr>
+                </TableThead>
+                <TableTbody>
+                  {decks.edges.map(({ node }) => (
+                    <TableTr key={node.id}>
+                      <TableTd>
+                        <TextLink href={`/npc-decks/${node.id}`}>
+                          {node.name}
+                        </TextLink>
+                      </TableTd>
+                      <TableTd>{node.totalCount}</TableTd>
+                      <TableTd>
+                        {assigned.includes(node.id) ? (
+                          "割り当て済み"
+                        ) : (
+                          <SetDecksButton
+                            id={avatarId}
+                            revision={revision}
+                            deckIds={[...assigned, node.id]}
+                            kind="assign"
+                            label="割り当てる"
+                            accessibleName={`${node.name}を割り当てる`}
+                          />
+                        )}
+                      </TableTd>
+                    </TableTr>
+                  ))}
+                </TableTbody>
+              </Table>
+            </TableScrollContainer>
           )}
-          <p>
-            <Link href={pageURL(avatarId, { ...current, after: undefined })}>
-              最初のページへ
-            </Link>
+          <Text>
+            <TextLink href={decksURL(avatarId, name)}>最初のページへ</TextLink>
             {decks.pageInfo.hasNextPage && decks.pageInfo.endCursor && (
               <>
                 {" "}
-                <Link
-                  href={pageURL(avatarId, {
-                    ...current,
-                    after: decks.pageInfo.endCursor,
-                  })}
+                <TextLink
+                  href={decksURL(avatarId, name, decks.pageInfo.endCursor)}
                 >
                   次へ
-                </Link>
+                </TextLink>
               </>
             )}
-          </p>
-        </>
+          </Text>
+        </Stack>
       );
   }
 }
@@ -492,100 +666,95 @@ function MindsetCandidates({
   avatarId,
   revision,
   assigned,
-  current,
+  name,
 }: {
   result: CoreResult<NpcAvatarCandidateMindsetsQuery>;
   avatarId: string;
   revision: number;
   assigned: string[];
-  current: Search;
+  name: string;
 }) {
   if (!result.ok) {
     return (
-      <p role="alert">
+      <ErrorText>
         core に接続できません。時間をおいて再読み込みしてください。{" "}
-        <Link href={pageURL(avatarId, current)}>再読み込み</Link>
-      </p>
+        <TextLink href={mindsetsURL(avatarId, name)}>再読み込み</TextLink>
+      </ErrorText>
     );
   }
   const mindsets = result.data.npcMindsets;
   switch (mindsets.__typename) {
     case "ForbiddenError":
-      return <p role="alert">この操作をする権限がありません</p>;
+      return <ErrorText>この操作をする権限がありません</ErrorText>;
     case "ValidationErrors":
       return (
-        <p role="alert">
+        <ErrorText>
           条件が正しくありません。{" "}
-          <Link
-            href={pageURL(avatarId, {
-              ...current,
-              mindsetName: "",
-              mindsetAfter: undefined,
-            })}
-          >
-            条件を外す
-          </Link>
-        </p>
+          <TextLink href={mindsetsURL(avatarId, "")}>条件を外す</TextLink>
+        </ErrorText>
       );
     case "NpcMindsetConnection":
       return (
-        <>
+        <Stack gap="sm">
           {mindsets.edges.length === 0 ? (
-            <p>公開中の NPC の思考パターンがありません</p>
+            <Text>公開中の NPC の思考パターンがありません</Text>
           ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th>名前</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                {mindsets.edges.map(({ node }) => (
-                  <tr key={node.id}>
-                    <td>
-                      <Link href={`/npc-mindsets/${node.id}`}>{node.name}</Link>
-                    </td>
-                    <td>
-                      {assigned.includes(node.id) ? (
-                        "割り当て済み"
-                      ) : (
-                        <SetMindsetsButton
-                          id={avatarId}
-                          revision={revision}
-                          mindsetIds={[...assigned, node.id]}
-                          kind="assign"
-                          label="割り当てる"
-                          accessibleName={`${node.name}を割り当てる`}
-                        />
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <TableScrollContainer minWidth={480}>
+              <Table>
+                <TableThead>
+                  <TableTr>
+                    <TableTh>名前</TableTh>
+                    <TableTh>操作</TableTh>
+                  </TableTr>
+                </TableThead>
+                <TableTbody>
+                  {mindsets.edges.map(({ node }) => (
+                    <TableTr key={node.id}>
+                      <TableTd>
+                        <TextLink href={`/npc-mindsets/${node.id}`}>
+                          {node.name}
+                        </TextLink>
+                      </TableTd>
+                      <TableTd>
+                        {assigned.includes(node.id) ? (
+                          "割り当て済み"
+                        ) : (
+                          <SetMindsetsButton
+                            id={avatarId}
+                            revision={revision}
+                            mindsetIds={[...assigned, node.id]}
+                            kind="assign"
+                            label="割り当てる"
+                            accessibleName={`${node.name}を割り当てる`}
+                          />
+                        )}
+                      </TableTd>
+                    </TableTr>
+                  ))}
+                </TableTbody>
+              </Table>
+            </TableScrollContainer>
           )}
-          <p>
-            <Link
-              href={pageURL(avatarId, { ...current, mindsetAfter: undefined })}
-            >
+          <Text>
+            <TextLink href={mindsetsURL(avatarId, name)}>
               最初のページへ
-            </Link>
+            </TextLink>
             {mindsets.pageInfo.hasNextPage && mindsets.pageInfo.endCursor && (
               <>
                 {" "}
-                <Link
-                  href={pageURL(avatarId, {
-                    ...current,
-                    mindsetAfter: mindsets.pageInfo.endCursor,
-                  })}
+                <TextLink
+                  href={mindsetsURL(
+                    avatarId,
+                    name,
+                    mindsets.pageInfo.endCursor,
+                  )}
                 >
                   次へ
-                </Link>
+                </TextLink>
               </>
             )}
-          </p>
-        </>
+          </Text>
+        </Stack>
       );
   }
 }

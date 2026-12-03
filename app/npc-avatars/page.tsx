@@ -1,5 +1,20 @@
+import {
+  Button,
+  Checkbox,
+  Fieldset,
+  Group,
+  Paper,
+  Table,
+  TableScrollContainer,
+  TableTbody,
+  TableTd,
+  TableTh,
+  TableThead,
+  TableTr,
+  Text,
+  TextInput,
+} from "@mantine/core";
 import Form from "next/form";
-import Link from "next/link";
 import { Fragment } from "react";
 import { graphql } from "@/graphql";
 import type {
@@ -11,6 +26,7 @@ import { type CoreResult, callCore } from "@/lib/core";
 import { dateTimeFormat } from "@/lib/format";
 import { all, first } from "@/lib/search-params";
 import { isStatus, STATUS_LABELS, STATUSES } from "@/lib/status";
+import { ErrorText, LinkButton, PageShell, TextLink } from "../ui";
 
 const npcAvatarsQuery = graphql(`
   query NpcAvatars($filter: NpcAvatarFilter, $after: String) {
@@ -80,34 +96,39 @@ export default async function NpcAvatarsPage({
   const result = await callCore(npcAvatarsQuery, variables);
 
   return (
-    <main>
-      <h1>NPC のアバターの一覧</h1>
-      <p>
-        <Link href="/npc-avatars/new">NPC のアバターを登録</Link>
-      </p>
-      <Form action="/npc-avatars">
-        <label>
-          名前
-          <input name="name" defaultValue={name} />
-        </label>
-        <fieldset>
-          <legend>状態</legend>
-          {STATUSES.map((status) => (
-            <label key={status.value}>
-              <input
-                type="checkbox"
-                name="status"
-                value={status.value}
-                defaultChecked={statuses.includes(status.value)}
-              />
-              {status.label}
-            </label>
-          ))}
-        </fieldset>
-        <button type="submit">絞り込む</button>
-      </Form>
+    <PageShell
+      title="NPC のアバターの一覧"
+      links={
+        <LinkButton href="/npc-avatars/new" size="xs">
+          NPC のアバターを登録
+        </LinkButton>
+      }
+    >
+      <Paper p="md">
+        <Form action="/npc-avatars">
+          <Group align="flex-end">
+            <TextInput label="名前" name="name" defaultValue={name} />
+            <Fieldset legend="状態" variant="unstyled">
+              <Group gap="md">
+                {STATUSES.map((status) => (
+                  <Checkbox
+                    key={status.value}
+                    name="status"
+                    value={status.value}
+                    label={status.label}
+                    defaultChecked={statuses.includes(status.value)}
+                  />
+                ))}
+              </Group>
+            </Fieldset>
+            <Button type="submit" variant="default">
+              絞り込む
+            </Button>
+          </Group>
+        </Form>
+      </Paper>
       <NpcAvatarsResult result={result} name={name} statuses={statuses} />
-    </main>
+    </PageShell>
   );
 }
 
@@ -122,93 +143,99 @@ function NpcAvatarsResult({
 }) {
   if (!result.ok) {
     return (
-      <p role="alert">
+      <ErrorText>
         core に接続できません。時間をおいて再読み込みしてください。{" "}
-        <Link href={pageURL(name, statuses)}>再読み込み</Link>
-      </p>
+        <TextLink href={pageURL(name, statuses)}>再読み込み</TextLink>
+      </ErrorText>
     );
   }
   const avatars = result.data.npcAvatars;
   switch (avatars.__typename) {
     case "ForbiddenError":
-      return <p role="alert">この操作をする権限がありません</p>;
+      return <ErrorText>この操作をする権限がありません</ErrorText>;
     case "ValidationErrors":
       return (
-        <p role="alert">
+        <ErrorText>
           条件が正しくありません。{" "}
-          <Link href="/npc-avatars">最初のページへ</Link>
-        </p>
+          <TextLink href="/npc-avatars">最初のページへ</TextLink>
+        </ErrorText>
       );
     case "NpcAvatarConnection":
       return (
         <>
           {avatars.edges.length === 0 ? (
-            <p>NPC のアバターがありません</p>
+            <Text>NPC のアバターがありません</Text>
           ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th>名前</th>
-                  <th>状態</th>
-                  <th>使うデッキ</th>
-                  <th>使う思考パターン</th>
-                  <th>登録日時</th>
-                  <th>更新日時</th>
-                </tr>
-              </thead>
-              <tbody>
-                {avatars.edges.map(({ node }) => (
-                  <tr key={node.id}>
-                    <td>
-                      <Link href={`/npc-avatars/${node.id}`}>{node.name}</Link>
-                    </td>
-                    <td>{STATUS_LABELS[node.status]}</td>
-                    <td>
-                      {node.decks.length === 0
-                        ? "なし"
-                        : node.decks.map((deck, index) => (
-                            <Fragment key={deck.id}>
-                              {index > 0 && "、"}
-                              <Link href={`/npc-decks/${deck.id}`}>
-                                {deck.name}
-                              </Link>
-                            </Fragment>
-                          ))}
-                    </td>
-                    <td>
-                      {node.mindsets.length === 0
-                        ? "なし"
-                        : node.mindsets.map((mindset, index) => (
-                            <Fragment key={mindset.id}>
-                              {index > 0 && "、"}
-                              <Link href={`/npc-mindsets/${mindset.id}`}>
-                                {mindset.name}
-                              </Link>
-                            </Fragment>
-                          ))}
-                    </td>
-                    <td>
-                      {dateTimeFormat.format(new Date(node.registeredAt))}
-                    </td>
-                    <td>{dateTimeFormat.format(new Date(node.updatedAt))}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <TableScrollContainer minWidth={640}>
+              <Table>
+                <TableThead>
+                  <TableTr>
+                    <TableTh>名前</TableTh>
+                    <TableTh>状態</TableTh>
+                    <TableTh>使うデッキ</TableTh>
+                    <TableTh>使う思考パターン</TableTh>
+                    <TableTh>登録日時</TableTh>
+                    <TableTh>更新日時</TableTh>
+                  </TableTr>
+                </TableThead>
+                <TableTbody>
+                  {avatars.edges.map(({ node }) => (
+                    <TableTr key={node.id}>
+                      <TableTd>
+                        <TextLink href={`/npc-avatars/${node.id}`}>
+                          {node.name}
+                        </TextLink>
+                      </TableTd>
+                      <TableTd>{STATUS_LABELS[node.status]}</TableTd>
+                      <TableTd>
+                        {node.decks.length === 0
+                          ? "なし"
+                          : node.decks.map((deck, index) => (
+                              <Fragment key={deck.id}>
+                                {index > 0 && "、"}
+                                <TextLink href={`/npc-decks/${deck.id}`}>
+                                  {deck.name}
+                                </TextLink>
+                              </Fragment>
+                            ))}
+                      </TableTd>
+                      <TableTd>
+                        {node.mindsets.length === 0
+                          ? "なし"
+                          : node.mindsets.map((mindset, index) => (
+                              <Fragment key={mindset.id}>
+                                {index > 0 && "、"}
+                                <TextLink href={`/npc-mindsets/${mindset.id}`}>
+                                  {mindset.name}
+                                </TextLink>
+                              </Fragment>
+                            ))}
+                      </TableTd>
+                      <TableTd>
+                        {dateTimeFormat.format(new Date(node.registeredAt))}
+                      </TableTd>
+                      <TableTd>
+                        {dateTimeFormat.format(new Date(node.updatedAt))}
+                      </TableTd>
+                    </TableTr>
+                  ))}
+                </TableTbody>
+              </Table>
+            </TableScrollContainer>
           )}
-          <p>
-            <Link href={pageURL(name, statuses)}>最初のページへ</Link>
+          <Text>
+            <TextLink href={pageURL(name, statuses)}>最初のページへ</TextLink>
             {avatars.pageInfo.hasNextPage && avatars.pageInfo.endCursor && (
               <>
                 {" "}
-                <Link
+                <TextLink
                   href={pageURL(name, statuses, avatars.pageInfo.endCursor)}
                 >
                   次へ
-                </Link>
+                </TextLink>
               </>
             )}
-          </p>
+          </Text>
         </>
       );
   }

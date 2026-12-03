@@ -1,5 +1,11 @@
 import type { Page } from "@playwright/test";
 import { loginAsOperator, uniqueName } from "./card";
+import {
+  closeEditor,
+  expectClosed,
+  openEditor,
+  statusActions,
+} from "./edit-dialog";
 import { expect, test } from "./fixtures";
 import { createNpcAvatar, createPublishableNpcAvatar } from "./npc-avatar";
 import { createPublishedNpcDeck } from "./npc-deck";
@@ -18,6 +24,21 @@ function detail(page: Page, term: string) {
   return page
     .locator("dt", { hasText: new RegExp(`^${term}$`) })
     .locator("xpath=following-sibling::dd[1]");
+}
+
+// 公開中・使用不可では、名前・使うデッキ・使う思考パターンの編集と削除を出さない
+async function expectNoEditors(page: Page) {
+  for (const name of [
+    "名前を編集する",
+    "使うデッキを編集する",
+    "使う思考パターンを編集する",
+  ]) {
+    await expect(page.getByRole("button", { name })).toHaveCount(0);
+    await expect(page.getByRole("link", { name })).toHaveCount(0);
+  }
+  await expect(
+    statusActions(page).getByRole("button", { name: "削除する" }),
+  ).toHaveCount(0);
 }
 
 test("登録すると詳細の画面に移り、一覧に準備中で出る", async ({ page }) => {
@@ -61,13 +82,18 @@ test("名前を変えると詳細の見出しと入力欄が新しい名前に�
   await page.goto(await createNpcAvatar(page, uniqueName("見習い")));
   const renamed = uniqueName("魔術師");
 
-  const rename = section(page, "名前の変更");
+  const rename = await openEditor(page, "名前を編集する", (d) =>
+    d.getByLabel("名前"),
+  );
   await rename.getByLabel("名前").fill(renamed);
   await rename.getByRole("button", { name: "名前を変える" }).click();
 
-  await expect(rename.getByText("名前を変えました")).toBeVisible();
+  await expectClosed(rename);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(renamed);
-  await expect(rename.getByLabel("名前")).toHaveValue(renamed);
+  const reopened = await openEditor(page, "名前を編集する", (d) =>
+    d.getByLabel("名前"),
+  );
+  await expect(reopened.getByLabel("名前")).toHaveValue(renamed);
 });
 
 test("公開すると変更と削除ができなくなり、使用不可にすると公開し直せる", async ({
@@ -78,18 +104,16 @@ test("公開すると変更と削除ができなくなり、使用不可にす�
     await createPublishableNpcAvatar(page, uniqueName("炎の剣士")),
   );
 
-  const publish = section(page, "公開");
+  const publish = statusActions(page);
   await publish.getByRole("button", { name: "公開する" }).click();
   await expect(publish.getByText("公開しました")).toBeVisible();
   await expect(detail(page, "状態")).toHaveText("公開中");
-  await expect(section(page, "名前の変更")).toHaveCount(0);
-  await expect(section(page, "削除")).toHaveCount(0);
+  await expectNoEditors(page);
 
   await publish.getByRole("button", { name: "使用不可にする" }).click();
   await expect(publish.getByText("使用不可にしました")).toBeVisible();
   await expect(detail(page, "状態")).toHaveText("使用不可");
-  await expect(section(page, "名前の変更")).toHaveCount(0);
-  await expect(section(page, "削除")).toHaveCount(0);
+  await expectNoEditors(page);
 
   await publish.getByRole("button", { name: "公開する" }).click();
   await expect(detail(page, "状態")).toHaveText("公開中");
@@ -103,10 +127,13 @@ test("公開中の NPC のデッキを探して割り当てると使うデッキ
   await createPublishedNpcDeck(page, deckName);
   const avatarName = uniqueName("森の番人");
   const avatarURL = await createNpcAvatar(page, avatarName);
-  const decks = section(page, "使うデッキ");
+  // 探して割り当てるのは「使うデッキを編集する」のダイアログ（?edit=decks）の中（studio#111）
+  const decks = section(page, "割り当てたデッキ");
   const candidates = section(page, "デッキを探す");
   await expect(async () => {
-    await page.goto(`${avatarURL}?name=${encodeURIComponent(deckName)}`);
+    await page.goto(
+      `${avatarURL}?edit=decks&name=${encodeURIComponent(deckName)}`,
+    );
     await expect(
       candidates.getByRole("button", { name: `${deckName}を割り当てる` }),
     ).toBeVisible({ timeout: 1_000 });
@@ -121,9 +148,14 @@ test("公開中の NPC のデッキを探して割り当てると使うデッキ
   await expect(decks.locator("tbody tr")).toHaveCount(1);
   await expect(decks.locator("tbody tr").first()).toContainText(deckName);
   await expect(candidates.getByText("割り当て済み")).toBeVisible();
+  await closeEditor(page.getByRole("dialog"));
+  await expect(section(page, "使うデッキ")).toContainText(deckName);
   await page.goto(`/npc-avatars?name=${encodeURIComponent(avatarName)}`);
   await expect(avatarRows(page).first()).toContainText(deckName);
-  await page.goto(avatarURL);
+  // 探す条件も付けて開き直す（外した後に、探した結果に割り当てるボタンが戻ることを確かめるため）
+  await page.goto(
+    `${avatarURL}?edit=decks&name=${encodeURIComponent(deckName)}`,
+  );
 
   await decks.getByRole("button", { name: `${deckName}を外す` }).click();
 
@@ -141,11 +173,12 @@ test("公開中の NPC の思考パターンを探して割り当てると使う
   await createPublishedNpcMindset(page, mindsetName);
   const avatarName = uniqueName("森の番人");
   const avatarURL = await createNpcAvatar(page, avatarName);
-  const mindsets = section(page, "使う思考パターン");
+  // 探して割り当てるのは「使う思考パターンを編集する」のダイアログ（?edit=mindsets）の中（studio#111）
+  const mindsets = section(page, "割り当てた思考パターン");
   const candidates = section(page, "思考パターンを探す");
   await expect(async () => {
     await page.goto(
-      `${avatarURL}?mindsetName=${encodeURIComponent(mindsetName)}`,
+      `${avatarURL}?edit=mindsets&mindsetName=${encodeURIComponent(mindsetName)}`,
     );
     await expect(
       candidates.getByRole("button", { name: `${mindsetName}を割り当てる` }),
@@ -163,9 +196,11 @@ test("公開中の NPC の思考パターンを探して割り当てると使う
   await expect(mindsets.locator("tbody tr")).toHaveCount(1);
   await expect(mindsets.locator("tbody tr").first()).toContainText(mindsetName);
   await expect(candidates.getByText("割り当て済み")).toBeVisible();
+  await closeEditor(page.getByRole("dialog"));
+  await expect(section(page, "使う思考パターン")).toContainText(mindsetName);
   await page.goto(`/npc-avatars?name=${encodeURIComponent(avatarName)}`);
   await expect(avatarRows(page).first()).toContainText(mindsetName);
-  await page.goto(avatarURL);
+  await page.goto(`${avatarURL}?edit=mindsets`);
 
   await mindsets.getByRole("button", { name: `${mindsetName}を外す` }).click();
 
@@ -180,12 +215,10 @@ test("デッキを割り当てていない NPC のアバターを公開しよう
   await loginAsOperator(page);
   await page.goto(await createNpcAvatar(page, uniqueName("見習い")));
 
-  await section(page, "公開").getByRole("button", { name: "公開する" }).click();
+  await statusActions(page).getByRole("button", { name: "公開する" }).click();
 
   await expect(
-    section(page, "公開").getByText(
-      "使うデッキを割り当ててから公開してください",
-    ),
+    statusActions(page).getByText("使うデッキを割り当ててから公開してください"),
   ).toBeVisible();
   await expect(detail(page, "状態")).toHaveText("準備中");
 });
@@ -222,7 +255,7 @@ test("削除を確かめてから削除すると一覧の画面に移り、詳�
   const avatarURL = await createNpcAvatar(page, name);
   await page.goto(avatarURL);
 
-  const del = section(page, "削除");
+  const del = statusActions(page);
   await del.getByRole("button", { name: "削除する" }).click();
   await expect(
     del.getByText(`「${name}」を削除します。よろしいですか？`),
@@ -248,11 +281,16 @@ test("ほかの画面で先に公開されていると、名前は変わらず�
   const other = await page.context().newPage();
   await other.goto(avatarURL);
   await expect(other.getByRole("heading", { level: 1 })).toHaveText(name);
-  const publish = section(page, "公開");
+  const stale = other.getByRole("dialog");
+  await expect(async () => {
+    await other.getByRole("button", { name: "名前を編集する" }).click();
+    await expect(stale.getByLabel("名前")).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  const publish = statusActions(page);
   await publish.getByRole("button", { name: "公開する" }).click();
   await expect(publish.getByText("公開しました")).toBeVisible();
 
-  const stale = section(other, "名前の変更");
+  // もう 1 つのページは、変わる前の詳細のままダイアログを開いておいた（開き直すと読み直して、変わった後の版になる）
   await stale.getByLabel("名前").fill(uniqueName("森の番人"));
   await stale.getByRole("button", { name: "名前を変える" }).click();
 

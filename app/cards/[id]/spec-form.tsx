@@ -1,6 +1,16 @@
 "use client";
 
-import { useActionState } from "react";
+import {
+  Button,
+  Checkbox,
+  Fieldset,
+  Group,
+  NativeSelect,
+  SimpleGrid,
+  Stack,
+  TextInput,
+} from "@mantine/core";
+import { useActionState, useEffect, useRef, useState } from "react";
 import type {
   BoardTileElement,
   CardRarity,
@@ -25,10 +35,13 @@ import {
   type EffectField,
   type EffectView,
 } from "@/lib/effect";
+import { EFFECT_CATEGORIES } from "@/lib/effect-categories";
 import { ITEM_CATEGORIES, ITEM_CATEGORY_LABELS } from "@/lib/item-category";
 import { RARITIES, RARITY_LABELS } from "@/lib/rarity";
 import type { Kept, Notice } from "../../deck-form";
+import { useCloseOnSaved } from "../../edit-dialog";
 import { SPELL_EFFECT_KINDS } from "../../messages";
+import { ErrorText, StatusText } from "../../ui";
 
 // 性能の項目 1 つを変えるフォームの結果。入力した値と誤りは、入力したときの版に結びつける
 export type SpecState = Notice &
@@ -92,37 +105,35 @@ export function CostForm({
   cost: number;
 }) {
   const [state, formAction, isPending] = useActionState(action, initialState);
+  useCloseOnSaved(state, initialState);
   const kept = state.revision === revision ? state : {};
 
   return (
-    <>
-      {state.status && <p role="status">{state.status}</p>}
-      {state.error && <p role="alert">{state.error}</p>}
+    <Stack gap="xs">
+      {state.status && <StatusText>{state.status}</StatusText>}
+      {state.error && <ErrorText>{state.error}</ErrorText>}
       {/* 版が変わったら入力欄を作り直し、最新の値を入れる（defaultValue は作った後に変えても入力欄に反映されない） */}
       <form key={revision} action={formAction}>
         <input type="hidden" name="id" value={id} />
         <input type="hidden" name="revision" value={revision} />
-        <label>
-          コスト
-          <input
+        <Stack gap="sm">
+          <TextInput
+            label="コスト"
             type="number"
             name="cost"
             required
             defaultValue={kept.value ?? cost}
-            aria-invalid={kept.fieldError ? true : undefined}
-            aria-describedby={kept.fieldError ? "cost-error" : undefined}
+            error={kept.fieldError}
+            errorProps={{ id: "cost-error", role: "alert" }}
           />
-        </label>
-        {kept.fieldError && (
-          <p id="cost-error" role="alert">
-            {kept.fieldError}
-          </p>
-        )}
-        <button type="submit" disabled={isPending}>
-          コストを変える
-        </button>
+          <div>
+            <Button type="submit" variant="filled" loading={isPending}>
+              コストを変える
+            </Button>
+          </div>
+        </Stack>
       </form>
-    </>
+    </Stack>
   );
 }
 
@@ -138,29 +149,31 @@ export function RarityForm({
   rarity: CardRarity;
 }) {
   const [state, formAction, isPending] = useActionState(action, initialState);
+  useCloseOnSaved(state, initialState);
 
   return (
-    <>
-      {state.status && <p role="status">{state.status}</p>}
-      {state.error && <p role="alert">{state.error}</p>}
+    <Stack gap="xs">
+      {state.status && <StatusText>{state.status}</StatusText>}
+      {state.error && <ErrorText>{state.error}</ErrorText>}
       <form key={revision} action={formAction}>
         <input type="hidden" name="id" value={id} />
         <input type="hidden" name="revision" value={revision} />
-        <label>
-          希少度
-          <select name="rarity" defaultValue={rarity}>
+        <Stack gap="sm">
+          <NativeSelect label="希少度" name="rarity" defaultValue={rarity}>
             {RARITIES.map((value) => (
               <option key={value} value={value}>
                 {RARITY_LABELS[value]}
               </option>
             ))}
-          </select>
-        </label>
-        <button type="submit" disabled={isPending}>
-          希少度を変える
-        </button>
+          </NativeSelect>
+          <div>
+            <Button type="submit" variant="filled" loading={isPending}>
+              希少度を変える
+            </Button>
+          </div>
+        </Stack>
       </form>
-    </>
+    </Stack>
   );
 }
 
@@ -175,44 +188,47 @@ export function ElementsForm({
   revision: number;
   elements: CreatureElement[];
 }) {
-  const [state, formAction, isPending] = useActionState(action, {});
+  const [state, formAction, isPending] = useActionState(action, initialState);
+  useCloseOnSaved(state, initialState);
   const kept = state.revision === revision ? state : {};
   const checked: string[] = kept.elements ?? elements;
 
   return (
-    <>
-      {state.status && <p role="status">{state.status}</p>}
-      {state.error && <p role="alert">{state.error}</p>}
+    <Stack gap="xs">
+      {state.status && <StatusText>{state.status}</StatusText>}
+      {state.error && <ErrorText>{state.error}</ErrorText>}
       <form key={revision} action={formAction}>
         <input type="hidden" name="id" value={id} />
         <input type="hidden" name="revision" value={revision} />
-        <fieldset
-          aria-invalid={kept.fieldError ? true : undefined}
-          aria-describedby={kept.fieldError ? "elements-error" : undefined}
-        >
-          <legend>属性</legend>
-          {CREATURE_ELEMENTS.map((value) => (
-            <label key={value}>
-              <input
-                type="checkbox"
-                name="elements"
-                value={value}
-                defaultChecked={checked.includes(value)}
-              />
-              {CREATURE_ELEMENT_LABELS[value]}
-            </label>
-          ))}
-        </fieldset>
-        {kept.fieldError && (
-          <p id="elements-error" role="alert">
-            {kept.fieldError}
-          </p>
-        )}
-        <button type="submit" disabled={isPending}>
-          属性を変える
-        </button>
+        <Stack gap="sm">
+          <Fieldset
+            legend="属性"
+            aria-invalid={kept.fieldError ? true : undefined}
+            aria-describedby={kept.fieldError ? "elements-error" : undefined}
+          >
+            <Stack gap="xs">
+              {CREATURE_ELEMENTS.map((value) => (
+                <Checkbox
+                  key={value}
+                  name="elements"
+                  value={value}
+                  label={CREATURE_ELEMENT_LABELS[value]}
+                  defaultChecked={checked.includes(value)}
+                />
+              ))}
+            </Stack>
+          </Fieldset>
+          {kept.fieldError && (
+            <ErrorText id="elements-error">{kept.fieldError}</ErrorText>
+          )}
+          <div>
+            <Button type="submit" variant="filled" loading={isPending}>
+              属性を変える
+            </Button>
+          </div>
+        </Stack>
       </form>
-    </>
+    </Stack>
   );
 }
 
@@ -228,34 +244,38 @@ export function PlacementRestrictionsForm({
   revision: number;
   placementRestrictions: BoardTileElement[];
 }) {
-  const [state, formAction, isPending] = useActionState(action, {});
+  const [state, formAction, isPending] = useActionState(action, initialState);
+  useCloseOnSaved(state, initialState);
 
   return (
-    <>
-      {state.status && <p role="status">{state.status}</p>}
-      {state.error && <p role="alert">{state.error}</p>}
+    <Stack gap="xs">
+      {state.status && <StatusText>{state.status}</StatusText>}
+      {state.error && <ErrorText>{state.error}</ErrorText>}
       <form key={revision} action={formAction}>
         <input type="hidden" name="id" value={id} />
         <input type="hidden" name="revision" value={revision} />
-        <fieldset>
-          <legend>配置制限（チェックした属性の土地には置けない）</legend>
-          {PLACEMENT_RESTRICTION_ELEMENTS.map((value) => (
-            <label key={value}>
-              <input
-                type="checkbox"
-                name="placementRestrictions"
-                value={value}
-                defaultChecked={placementRestrictions.includes(value)}
-              />
-              {LAND_ELEMENT_LABELS[value]}
-            </label>
-          ))}
-        </fieldset>
-        <button type="submit" disabled={isPending}>
-          配置制限を変える
-        </button>
+        <Stack gap="sm">
+          <Fieldset legend="配置制限（チェックした属性の土地には置けない）">
+            <Stack gap="xs">
+              {PLACEMENT_RESTRICTION_ELEMENTS.map((value) => (
+                <Checkbox
+                  key={value}
+                  name="placementRestrictions"
+                  value={value}
+                  label={LAND_ELEMENT_LABELS[value]}
+                  defaultChecked={placementRestrictions.includes(value)}
+                />
+              ))}
+            </Stack>
+          </Fieldset>
+          <div>
+            <Button type="submit" variant="filled" loading={isPending}>
+              配置制限を変える
+            </Button>
+          </div>
+        </Stack>
       </form>
-    </>
+    </Stack>
   );
 }
 
@@ -271,34 +291,38 @@ export function ItemRestrictionsForm({
   revision: number;
   itemRestrictions: ItemCategory[];
 }) {
-  const [state, formAction, isPending] = useActionState(action, {});
+  const [state, formAction, isPending] = useActionState(action, initialState);
+  useCloseOnSaved(state, initialState);
 
   return (
-    <>
-      {state.status && <p role="status">{state.status}</p>}
-      {state.error && <p role="alert">{state.error}</p>}
+    <Stack gap="xs">
+      {state.status && <StatusText>{state.status}</StatusText>}
+      {state.error && <ErrorText>{state.error}</ErrorText>}
       <form key={revision} action={formAction}>
         <input type="hidden" name="id" value={id} />
         <input type="hidden" name="revision" value={revision} />
-        <fieldset>
-          <legend>アイテム制限（チェックした分類は持てない）</legend>
-          {ITEM_CATEGORIES.map((value) => (
-            <label key={value}>
-              <input
-                type="checkbox"
-                name="itemRestrictions"
-                value={value}
-                defaultChecked={itemRestrictions.includes(value)}
-              />
-              {ITEM_CATEGORY_LABELS[value]}
-            </label>
-          ))}
-        </fieldset>
-        <button type="submit" disabled={isPending}>
-          アイテム制限を変える
-        </button>
+        <Stack gap="sm">
+          <Fieldset legend="アイテム制限（チェックした分類は持てない）">
+            <Stack gap="xs">
+              {ITEM_CATEGORIES.map((value) => (
+                <Checkbox
+                  key={value}
+                  name="itemRestrictions"
+                  value={value}
+                  label={ITEM_CATEGORY_LABELS[value]}
+                  defaultChecked={itemRestrictions.includes(value)}
+                />
+              ))}
+            </Stack>
+          </Fieldset>
+          <div>
+            <Button type="submit" variant="filled" loading={isPending}>
+              アイテム制限を変える
+            </Button>
+          </div>
+        </Stack>
       </form>
-    </>
+    </Stack>
   );
 }
 
@@ -315,55 +339,44 @@ export function StatsForm({
   attack: number;
   hitPoints: number;
 }) {
-  const [state, formAction, isPending] = useActionState(action, {});
+  const [state, formAction, isPending] = useActionState(action, initialState);
+  useCloseOnSaved(state, initialState);
   const kept = state.revision === revision ? state : {};
 
   return (
-    <>
-      {state.status && <p role="status">{state.status}</p>}
-      {state.error && <p role="alert">{state.error}</p>}
+    <Stack gap="xs">
+      {state.status && <StatusText>{state.status}</StatusText>}
+      {state.error && <ErrorText>{state.error}</ErrorText>}
       <form key={revision} action={formAction}>
         <input type="hidden" name="id" value={id} />
         <input type="hidden" name="revision" value={revision} />
-        <label>
-          AT
-          <input
+        <Stack gap="sm">
+          <TextInput
+            label="AT"
             type="number"
             name="attack"
             required
             defaultValue={kept.attack ?? attack}
-            aria-invalid={kept.attackError ? true : undefined}
-            aria-describedby={kept.attackError ? "attack-error" : undefined}
+            error={kept.attackError}
+            errorProps={{ id: "attack-error", role: "alert" }}
           />
-        </label>
-        {kept.attackError && (
-          <p id="attack-error" role="alert">
-            {kept.attackError}
-          </p>
-        )}
-        <label>
-          HP
-          <input
+          <TextInput
+            label="HP"
             type="number"
             name="hitPoints"
             required
             defaultValue={kept.hitPoints ?? hitPoints}
-            aria-invalid={kept.hitPointsError ? true : undefined}
-            aria-describedby={
-              kept.hitPointsError ? "hit-points-error" : undefined
-            }
+            error={kept.hitPointsError}
+            errorProps={{ id: "hit-points-error", role: "alert" }}
           />
-        </label>
-        {kept.hitPointsError && (
-          <p id="hit-points-error" role="alert">
-            {kept.hitPointsError}
-          </p>
-        )}
-        <button type="submit" disabled={isPending}>
-          AT と HP を変える
-        </button>
+          <div>
+            <Button type="submit" variant="filled" loading={isPending}>
+              AT と HP を変える
+            </Button>
+          </div>
+        </Stack>
       </form>
-    </>
+    </Stack>
   );
 }
 
@@ -381,65 +394,53 @@ export function EffectForm({
   // 今の効果の種類と値（効果なしは kind が none。ターン数はターンをまたいで効き続ける効果だけ）
   effect: { kind: string; value: number | null; turns: number | null };
 }) {
-  const [state, formAction, isPending] = useActionState(action, {});
+  const [state, formAction, isPending] = useActionState(action, initialState);
+  useCloseOnSaved(state, initialState);
   const kept = state.revision === revision ? state : {};
   const kind = kept.kind ?? effect.kind;
 
   return (
-    <>
-      {state.status && <p role="status">{state.status}</p>}
-      {state.error && <p role="alert">{state.error}</p>}
+    <Stack gap="xs">
+      {state.status && <StatusText>{state.status}</StatusText>}
+      {state.error && <ErrorText>{state.error}</ErrorText>}
       {/* 送った後にフォームが元に戻るとき、select は最初に描いたときの既定値に戻る（後から defaultValue を変えても効かない）ため、
           選んだ種類も key に入れて作り直す。入れないと、誤りで断られた後に「なし」のまま送ってしまう */}
       <form key={`${revision}:${kind}`} action={formAction}>
         <input type="hidden" name="id" value={id} />
         <input type="hidden" name="revision" value={revision} />
-        <label>
-          効果
-          <select name="kind" defaultValue={kind}>
+        <Stack gap="sm">
+          <NativeSelect label="効果" name="kind" defaultValue={kind}>
             <option value="none">なし</option>
             {SPELL_EFFECT_KINDS.map((entry) => (
               <option key={entry.kind} value={entry.kind}>
                 {entry.label}（{entry.valueLabel}）
               </option>
             ))}
-          </select>
-        </label>
-        <label>
-          値
-          <input
+          </NativeSelect>
+          <TextInput
+            label="値"
             type="number"
             name="value"
             defaultValue={kept.value ?? effect.value ?? 1}
-            aria-invalid={kept.valueError ? true : undefined}
-            aria-describedby={kept.valueError ? "value-error" : undefined}
+            error={kept.valueError}
+            errorProps={{ id: "value-error", role: "alert" }}
           />
-        </label>
-        {kept.valueError && (
-          <p id="value-error" role="alert">
-            {kept.valueError}
-          </p>
-        )}
-        <label>
-          効き続けるターン数（サイコロを複数振る・サイコロの目を固定するだけ）
-          <input
+          <TextInput
+            label="効き続けるターン数（サイコロを複数振る・サイコロの目を固定するだけ）"
             type="number"
             name="turns"
             defaultValue={kept.turns ?? effect.turns ?? 1}
-            aria-invalid={kept.turnsError ? true : undefined}
-            aria-describedby={kept.turnsError ? "turns-error" : undefined}
+            error={kept.turnsError}
+            errorProps={{ id: "turns-error", role: "alert" }}
           />
-        </label>
-        {kept.turnsError && (
-          <p id="turns-error" role="alert">
-            {kept.turnsError}
-          </p>
-        )}
-        <button type="submit" disabled={isPending}>
-          効果を変える
-        </button>
+          <div>
+            <Button type="submit" variant="filled" loading={isPending}>
+              効果を変える
+            </Button>
+          </div>
+        </Stack>
       </form>
-    </>
+    </Stack>
   );
 }
 
@@ -455,29 +456,31 @@ export function CategoryForm({
   category: ItemCategory;
 }) {
   const [state, formAction, isPending] = useActionState(action, initialState);
+  useCloseOnSaved(state, initialState);
 
   return (
-    <>
-      {state.status && <p role="status">{state.status}</p>}
-      {state.error && <p role="alert">{state.error}</p>}
+    <Stack gap="xs">
+      {state.status && <StatusText>{state.status}</StatusText>}
+      {state.error && <ErrorText>{state.error}</ErrorText>}
       <form key={revision} action={formAction}>
         <input type="hidden" name="id" value={id} />
         <input type="hidden" name="revision" value={revision} />
-        <label>
-          分類
-          <select name="category" defaultValue={category}>
+        <Stack gap="sm">
+          <NativeSelect label="分類" name="category" defaultValue={category}>
             {ITEM_CATEGORIES.map((value) => (
               <option key={value} value={value}>
                 {ITEM_CATEGORY_LABELS[value]}
               </option>
             ))}
-          </select>
-        </label>
-        <button type="submit" disabled={isPending}>
-          分類を変える
-        </button>
+          </NativeSelect>
+          <div>
+            <Button type="submit" variant="filled" loading={isPending}>
+              分類を変える
+            </Button>
+          </div>
+        </Stack>
       </form>
-    </>
+    </Stack>
   );
 }
 
@@ -490,16 +493,52 @@ export function EffectsForm({
   revision,
   allowedKinds,
   effects,
+  category,
 }: {
   action: (previous: EffectsState, form: FormData) => Promise<EffectsState>;
   id: string;
   revision: number;
   allowedKinds: EffectKind[];
   effects: EffectView[];
+  // 編集するまとまり（lib/effect-categories.ts の label）。ほかのまとまりの今の効果は、見えない欄でそのまま送る（core は効果の
+  // 並びをまるごと受け取るため）
+  category: string;
 }) {
-  const [state, formAction, isPending] = useActionState(action, {});
+  const [state, formAction, isPending] = useActionState(action, initialState);
+  useCloseOnSaved(state, initialState);
   const kept = state.revision === revision ? state : {};
   const kinds: string[] = kept.kinds ?? effects.map(({ kind }) => kind);
+  const categoryKinds = (
+    EFFECT_CATEGORIES.find(({ label }) => label === category)?.kinds ?? []
+  ).filter((kind) => allowedKinds.includes(kind));
+  // チェックを入れている効果（欄を入力できるようにする）と、外した回数（欄を作り直して初めの値に戻す）。チェックボックスは
+  // 制御しない（ハイドレーションの前に押した値を戻さないため）ので、ハイドレーションの後に実際のチェックを読み直す
+  const formRef = useRef<HTMLFormElement>(null);
+  const [checked, setChecked] = useState(() => new Set(kinds));
+  const [resets, setResets] = useState<Record<string, number>>({});
+  useEffect(() => {
+    const boxes = formRef.current?.querySelectorAll<HTMLInputElement>(
+      'input[name="effects"]',
+    );
+    if (!boxes) return;
+    setChecked(
+      new Set([...boxes].filter((box) => box.checked).map((box) => box.value)),
+    );
+  }, []);
+  const toggle = (kind: EffectKind, on: boolean) => {
+    setChecked((current) => {
+      const next = new Set(current);
+      if (on) next.add(kind);
+      else next.delete(kind);
+      return next;
+    });
+    if (!on) {
+      setResets((current) => ({
+        ...current,
+        [kind]: (current[kind] ?? 0) + 1,
+      }));
+    }
+  };
   const current = (kind: EffectKind) =>
     effects.find((effect) => effect.kind === kind);
   const enteredValue = (
@@ -518,149 +557,233 @@ export function EffectsForm({
     kept.creatureElements?.[kind] ??
     current(kind)?.creatureElements ??
     CREATURE_ELEMENTS;
-  const errors = Object.entries(kept.fieldErrors ?? {});
+  // 値の欄の誤りは欄の下に出すので、まとめて出すのは制約・破壊などのチェックボックスの欄の誤りだけ
+  const valueFields = new Set(
+    allowedKinds.flatMap((kind) =>
+      (EFFECT_FIELDS[kind] ?? []).map(({ field }) => `${field}.${kind}`),
+    ),
+  );
+  const errors = Object.entries(kept.fieldErrors ?? {}).filter(
+    ([name]) => !valueFields.has(name),
+  );
 
   return (
-    <>
-      {state.status && <p role="status">{state.status}</p>}
-      {state.error && <p role="alert">{state.error}</p>}
-      <form key={revision} action={formAction}>
+    <Stack gap="xs">
+      {state.status && <StatusText>{state.status}</StatusText>}
+      {state.error && <ErrorText>{state.error}</ErrorText>}
+      <form ref={formRef} key={revision} action={formAction}>
         <input type="hidden" name="id" value={id} />
         <input type="hidden" name="revision" value={revision} />
-        <fieldset
-          aria-invalid={kept.effectsError ? true : undefined}
-          aria-describedby={kept.effectsError ? "effects-error" : undefined}
-        >
-          <legend>効果</legend>
-          {allowedKinds.map((value) => (
-            <label key={value}>
-              <input
-                type="checkbox"
-                name="effects"
-                value={value}
-                defaultChecked={kinds.includes(value)}
+        <Stack gap="sm">
+          {/* 効果はまとまり（AT・HP・戦闘の決まり・ボード・破壊されたとき・援護）ごとのダイアログで変える。効果ごとに、
+              チェックボックスのすぐ隣にその効果の値と制約の欄を置く（関わる欄が離れていた。2026-11-30 オーナー。studio#111）。
+              欄はチェックを入れたときだけ入力でき、外すと初めの値に戻す */}
+          {effects
+            .filter((effect) => !categoryKinds.includes(effect.kind))
+            .map((effect) => (
+              <KeptEffect key={effect.kind} effect={effect} />
+            ))}
+          <SimpleGrid
+            cols={{ base: 1, sm: 2 }}
+            spacing="md"
+            role="group"
+            aria-label={`効果（${category}）`}
+            aria-invalid={kept.effectsError ? true : undefined}
+            aria-describedby={kept.effectsError ? "effects-error" : undefined}
+          >
+            {categoryKinds.map((kind) => (
+              <EffectRow
+                key={kind}
+                kind={kind}
+                checked={checked.has(kind)}
+                fresh={(resets[kind] ?? 0) > 0}
+                resetKey={resets[kind] ?? 0}
+                onToggle={toggle}
+                enteredValue={enteredValue}
+                opponentElements={opponentElements}
+                destructions={destructions}
+                creatureElements={creatureElements}
+                fieldErrors={kept.fieldErrors ?? {}}
               />
-              {EFFECT_LABELS[value]}
-            </label>
-          ))}
-          {allowedKinds.flatMap((kind) =>
-            (EFFECT_FIELDS[kind] ?? []).map(({ field, label, initial }) => {
-              const name = `${field}.${kind}`;
-              return (
-                <label key={name}>
-                  {label}
-                  <input
-                    type="number"
-                    name={name}
-                    defaultValue={enteredValue(kind, field, initial)}
-                    aria-invalid={kept.fieldErrors?.[name] ? true : undefined}
-                    aria-describedby={
-                      kept.fieldErrors?.[name] ? `${name}-error` : undefined
-                    }
-                  />
-                </label>
-              );
-            }),
+            ))}
+          </SimpleGrid>
+          {kept.effectsError && (
+            <ErrorText id="effects-error">{kept.effectsError}</ErrorText>
           )}
-          {allowedKinds.map((kind) => {
-            const legend = EFFECT_CONSTRAINT_LABELS[kind];
-            if (legend === undefined) {
-              return null;
-            }
-            const name = `opponentElements.${kind}`;
-            const error = kept.fieldErrors?.[name];
-            return (
-              <fieldset
-                key={name}
-                aria-invalid={error ? true : undefined}
-                aria-describedby={error ? `${name}-error` : undefined}
-              >
-                <legend>{legend}</legend>
-                {CREATURE_ELEMENTS.map((value) => (
-                  <label key={value}>
-                    <input
-                      type="checkbox"
-                      name={name}
-                      value={value}
-                      defaultChecked={opponentElements(kind).includes(value)}
-                    />
-                    {CREATURE_ELEMENT_LABELS[value]}
-                  </label>
-                ))}
-              </fieldset>
-            );
-          })}
-          {allowedKinds.map((kind) => {
-            const legend = EFFECT_DESTRUCTION_LABELS[kind];
-            if (legend === undefined) {
-              return null;
-            }
-            const name = `destructions.${kind}`;
-            const error = kept.fieldErrors?.[name];
-            return (
-              <fieldset
-                key={name}
-                aria-invalid={error ? true : undefined}
-                aria-describedby={error ? `${name}-error` : undefined}
-              >
-                <legend>{legend}</legend>
-                {DESTRUCTIONS.map((value) => (
-                  <label key={value}>
-                    <input
-                      type="checkbox"
-                      name={name}
-                      value={value}
-                      defaultChecked={destructions(kind).includes(value)}
-                    />
-                    {DESTRUCTION_LABELS[value]}
-                  </label>
-                ))}
-              </fieldset>
-            );
-          })}
-          {allowedKinds.map((kind) => {
-            const legend = EFFECT_CREATURE_ELEMENTS_LABELS[kind];
-            if (legend === undefined) {
-              return null;
-            }
-            const name = `creatureElements.${kind}`;
-            const error = kept.fieldErrors?.[name];
-            return (
-              <fieldset
-                key={name}
-                aria-invalid={error ? true : undefined}
-                aria-describedby={error ? `${name}-error` : undefined}
-              >
-                <legend>{legend}</legend>
-                {CREATURE_ELEMENTS.map((value) => (
-                  <label key={value}>
-                    <input
-                      type="checkbox"
-                      name={name}
-                      value={value}
-                      defaultChecked={creatureElements(kind).includes(value)}
-                    />
-                    {CREATURE_ELEMENT_LABELS[value]}
-                  </label>
-                ))}
-              </fieldset>
-            );
-          })}
-        </fieldset>
-        {errors.map(([name, message]) => (
-          <p key={name} id={`${name}-error`} role="alert">
-            {message}
-          </p>
-        ))}
-        {kept.effectsError && (
-          <p id="effects-error" role="alert">
-            {kept.effectsError}
-          </p>
-        )}
-        <button type="submit" disabled={isPending}>
-          効果を変える
-        </button>
+          {errors.map(([name, message]) => (
+            <ErrorText key={name} id={`${name}-error`}>
+              {message}
+            </ErrorText>
+          ))}
+          <div>
+            <Button type="submit" variant="filled" loading={isPending}>
+              効果を変える
+            </Button>
+          </div>
+        </Stack>
       </form>
+    </Stack>
+  );
+}
+
+// 効果 1 つ分の行。チェックボックスのすぐ隣に、その効果の値の欄と制約の欄を置く。欄はチェックを入れたときだけ入力でき、外したら
+// （resetKey が変わったら）作り直して初めの値に戻す（fresh。持っていない効果を新しく選んだときと同じ値）
+function EffectRow({
+  kind,
+  checked,
+  fresh,
+  resetKey,
+  onToggle,
+  enteredValue,
+  opponentElements,
+  destructions,
+  creatureElements,
+  fieldErrors,
+}: {
+  kind: EffectKind;
+  checked: boolean;
+  fresh: boolean;
+  resetKey: number;
+  onToggle: (kind: EffectKind, on: boolean) => void;
+  enteredValue: (
+    kind: EffectKind,
+    field: EffectField,
+    initial: number,
+  ) => string;
+  opponentElements: (kind: EffectKind) => string[];
+  destructions: (kind: EffectKind) => string[];
+  creatureElements: (kind: EffectKind) => string[];
+  fieldErrors: Record<string, string>;
+}) {
+  const disabled = !checked;
+  const constraintGroups = [
+    {
+      legend: EFFECT_CONSTRAINT_LABELS[kind],
+      name: `opponentElements.${kind}`,
+      options: CREATURE_ELEMENTS.map((value) => ({
+        value,
+        label: CREATURE_ELEMENT_LABELS[value],
+      })),
+      selected: fresh ? [] : opponentElements(kind),
+    },
+    {
+      legend: EFFECT_DESTRUCTION_LABELS[kind],
+      name: `destructions.${kind}`,
+      options: DESTRUCTIONS.map((value) => ({
+        value,
+        label: DESTRUCTION_LABELS[value],
+      })),
+      selected: fresh ? [] : destructions(kind),
+    },
+    {
+      legend: EFFECT_CREATURE_ELEMENTS_LABELS[kind],
+      name: `creatureElements.${kind}`,
+      options: CREATURE_ELEMENTS.map((value) => ({
+        value,
+        label: CREATURE_ELEMENT_LABELS[value],
+      })),
+      // 新しく選んだ援護は、指定の無い援護（すべての属性）
+      selected: fresh ? CREATURE_ELEMENTS : creatureElements(kind),
+    },
+  ].filter((group) => group.legend !== undefined);
+  return (
+    <Stack gap={4} data-effect={kind}>
+      <Checkbox
+        name="effects"
+        value={kind}
+        label={EFFECT_LABELS[kind]}
+        defaultChecked={checked}
+        onChange={(event) => onToggle(kind, event.currentTarget.checked)}
+      />
+      {((EFFECT_FIELDS[kind] ?? []).length > 0 ||
+        constraintGroups.length > 0) && (
+        <Group gap="sm" align="flex-end" pl={32} key={resetKey}>
+          {(EFFECT_FIELDS[kind] ?? []).map(({ field, label, initial }) => {
+            const name = `${field}.${kind}`;
+            return (
+              <TextInput
+                key={name}
+                label={label}
+                type="number"
+                name={name}
+                w={170}
+                disabled={disabled}
+                defaultValue={
+                  fresh ? String(initial) : enteredValue(kind, field, initial)
+                }
+                error={fieldErrors[name]}
+                errorProps={{ id: `${name}-error`, role: "alert" }}
+              />
+            );
+          })}
+          {constraintGroups.map((group) => {
+            const error = fieldErrors[group.name];
+            return (
+              <Fieldset
+                key={group.name}
+                legend={group.legend}
+                disabled={disabled}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? `${group.name}-error` : undefined}
+              >
+                <Group gap="sm">
+                  {group.options.map((option) => (
+                    <Checkbox
+                      key={option.value}
+                      name={group.name}
+                      value={option.value}
+                      label={option.label}
+                      defaultChecked={group.selected.includes(option.value)}
+                    />
+                  ))}
+                </Group>
+              </Fieldset>
+            );
+          })}
+        </Group>
+      )}
+    </Stack>
+  );
+}
+
+// ほかのまとまりの今の効果を、そのまま送る見えない欄（core は効果の並びをまるごと受け取るため、変えないまとまりも送る）
+function KeptEffect({ effect }: { effect: EffectView }) {
+  const { kind } = effect;
+  return (
+    <>
+      <input type="hidden" name="effects" value={kind} />
+      {(EFFECT_FIELDS[kind] ?? []).map(({ field }) => (
+        <input
+          key={field}
+          type="hidden"
+          name={`${field}.${kind}`}
+          value={String(effect[field] ?? "")}
+        />
+      ))}
+      {(effect.opponentElements ?? []).map((value) => (
+        <input
+          key={`o-${value}`}
+          type="hidden"
+          name={`opponentElements.${kind}`}
+          value={value}
+        />
+      ))}
+      {(effect.destructions ?? []).map((value) => (
+        <input
+          key={`d-${value}`}
+          type="hidden"
+          name={`destructions.${kind}`}
+          value={value}
+        />
+      ))}
+      {(effect.creatureElements ?? []).map((value) => (
+        <input
+          key={`c-${value}`}
+          type="hidden"
+          name={`creatureElements.${kind}`}
+          value={value}
+        />
+      ))}
     </>
   );
 }

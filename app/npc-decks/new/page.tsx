@@ -1,5 +1,19 @@
+import {
+  Button,
+  Group,
+  Paper,
+  Stack,
+  Table,
+  TableScrollContainer,
+  TableTbody,
+  TableTd,
+  TableTh,
+  TableThead,
+  TableTr,
+  Text,
+  TextInput,
+} from "@mantine/core";
 import Form from "next/form";
-import Link from "next/link";
 import { graphql } from "@/graphql";
 import type {
   NpcDeckCopySourcePresetDecksQuery,
@@ -8,6 +22,7 @@ import type {
 import { type CoreResult, callCore } from "@/lib/core";
 import { first } from "@/lib/search-params";
 import { CopyPresetDeckForm } from "../../copy-preset-deck-form";
+import { ErrorText, PageShell, SectionTitle, TextLink } from "../../ui";
 import { registerNpcDeckFromPresetDeck } from "./actions";
 import { RegisterNpcDeckForm } from "./register-npc-deck-form";
 
@@ -62,31 +77,37 @@ export default async function NewNpcDeckPage({
   const result = await callCore(copySourcePresetDecksQuery, variables);
 
   return (
-    <main>
-      <h1>NPC のデッキを登録</h1>
-      <p>
-        <Link href="/npc-decks">NPC のデッキの一覧へ</Link>
-      </p>
-      <section aria-labelledby="empty-heading">
-        <h2 id="empty-heading">空から作る</h2>
-        <p>名前を決めて登録し、カードは登録した後の詳細の画面で入れます。</p>
+    <PageShell
+      title="NPC のデッキを登録"
+      links={<TextLink href="/npc-decks">NPC のデッキの一覧へ</TextLink>}
+    >
+      <Stack component="section" gap="xs" aria-labelledby="empty-heading">
+        <SectionTitle id="empty-heading">空から作る</SectionTitle>
+        <Text>
+          名前を決めて登録し、カードは登録した後の詳細の画面で入れます。
+        </Text>
         <RegisterNpcDeckForm />
-      </section>
-      <section aria-labelledby="copy-heading">
-        <h2 id="copy-heading">プリセットデッキからコピーして作る</h2>
-        <p>
+      </Stack>
+      <Stack component="section" gap="xs" aria-labelledby="copy-heading">
+        <SectionTitle id="copy-heading">
+          プリセットデッキからコピーして作る
+        </SectionTitle>
+        <Text>
           カード・枚数をコピーし、名前を決めて作ります。コピーした後に元を直しても変わりません。
-        </p>
-        <Form action="/npc-decks/new">
-          <label>
-            名前
-            <input name="name" defaultValue={name} />
-          </label>
-          <button type="submit">絞り込む</button>
-        </Form>
+        </Text>
+        <Paper p="md">
+          <Form action="/npc-decks/new">
+            <Group align="flex-end">
+              <TextInput label="名前" name="name" defaultValue={name} />
+              <Button type="submit" variant="default">
+                絞り込む
+              </Button>
+            </Group>
+          </Form>
+        </Paper>
         <PresetDecks result={result} name={name} />
-      </section>
-    </main>
+      </Stack>
+    </PageShell>
   );
 }
 
@@ -99,65 +120,69 @@ function PresetDecks({
 }) {
   if (!result.ok) {
     return (
-      <p role="alert">
+      <ErrorText>
         core に接続できません。時間をおいて再読み込みしてください。{" "}
-        <Link href={pageURL(name)}>再読み込み</Link>
-      </p>
+        <TextLink href={pageURL(name)}>再読み込み</TextLink>
+      </ErrorText>
     );
   }
   const decks = result.data.presetDecks;
   switch (decks.__typename) {
     case "ForbiddenError":
-      return <p role="alert">この操作をする権限がありません</p>;
+      return <ErrorText>この操作をする権限がありません</ErrorText>;
     case "ValidationErrors":
       return (
-        <p role="alert">
-          条件が正しくありません。 <Link href="/npc-decks/new">条件を外す</Link>
-        </p>
+        <ErrorText>
+          条件が正しくありません。{" "}
+          <TextLink href="/npc-decks/new">条件を外す</TextLink>
+        </ErrorText>
       );
     case "PresetDeckConnection":
       return (
         <>
           {decks.edges.length === 0 ? (
-            <p>プリセットデッキがありません</p>
+            <Text>プリセットデッキがありません</Text>
           ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th>名前</th>
-                  <th>合計の枚数</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                {decks.edges.map(({ node }) => (
-                  <tr key={node.id}>
-                    <td>
-                      <Link href={`/preset-decks/${node.id}`}>{node.name}</Link>
-                    </td>
-                    <td>{node.totalCount}</td>
-                    <td>
-                      <CopyPresetDeckForm
-                        action={registerNpcDeckFromPresetDeck}
-                        basePath="/npc-decks"
-                        presetDeckId={node.id}
-                        name={node.name}
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <TableScrollContainer minWidth={640}>
+              <Table>
+                <TableThead>
+                  <TableTr>
+                    <TableTh>名前</TableTh>
+                    <TableTh>合計の枚数</TableTh>
+                    <TableTh>操作</TableTh>
+                  </TableTr>
+                </TableThead>
+                <TableTbody>
+                  {decks.edges.map(({ node }) => (
+                    <TableTr key={node.id}>
+                      <TableTd>
+                        <TextLink href={`/preset-decks/${node.id}`}>
+                          {node.name}
+                        </TextLink>
+                      </TableTd>
+                      <TableTd>{node.totalCount}</TableTd>
+                      <TableTd>
+                        <CopyPresetDeckForm
+                          action={registerNpcDeckFromPresetDeck}
+                          basePath="/npc-decks"
+                          presetDeckId={node.id}
+                          name={node.name}
+                        />
+                      </TableTd>
+                    </TableTr>
+                  ))}
+                </TableTbody>
+              </Table>
+            </TableScrollContainer>
           )}
-          <p>
-            <Link href={pageURL(name)}>最初のページへ</Link>
+          <Group gap="md">
+            <TextLink href={pageURL(name)}>最初のページへ</TextLink>
             {decks.pageInfo.hasNextPage && decks.pageInfo.endCursor && (
-              <>
-                {" "}
-                <Link href={pageURL(name, decks.pageInfo.endCursor)}>次へ</Link>
-              </>
+              <TextLink href={pageURL(name, decks.pageInfo.endCursor)}>
+                次へ
+              </TextLink>
             )}
-          </p>
+          </Group>
         </>
       );
   }

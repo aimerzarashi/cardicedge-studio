@@ -1,14 +1,19 @@
 import type { Page } from "@playwright/test";
 import { loginAsOperator, uniqueName } from "./card";
+import { expectClosed, openEditor, statusActions } from "./edit-dialog";
 import { expect, test } from "./fixtures";
 import { createNpcMindset } from "./npc-mindset";
-import { section } from "./preset-deck";
 
 // 前準備の NPC の思考パターンは GraphQL で入れ（tests/npc-mindset.ts）、確かめる画面の操作だけを画面でする。
 // 画面で登録する流れは、1 本目のテストで確かめている。名前は 20 文字までのため、uniqueName の元は短くする
 
 function mindsetRows(page: Page) {
   return page.locator("tbody tr");
+}
+
+// 詳細の重みの表示の 1 つ（ラベルの下に値）
+function weight(page: Page, label: string) {
+  return page.locator("[data-weight]", { hasText: label });
 }
 
 // 詳細の「用語 → 説明」の説明を返す
@@ -56,62 +61,80 @@ test("名前を変えると詳細の見出しと入力欄が新しい名前に�
   page,
 }) => {
   await loginAsOperator(page);
-  await page.goto(await createNpcMindset(page, uniqueName("バランス")));
+  await page.goto(await createNpcMindset(page, uniqueName("のんびり")));
   const renamed = uniqueName("のんびり");
 
-  const rename = section(page, "名前の変更");
+  const rename = await openEditor(page, "名前を編集する", (d) =>
+    d.getByLabel("名前"),
+  );
   await rename.getByLabel("名前").fill(renamed);
   await rename.getByRole("button", { name: "名前を変える" }).click();
 
-  await expect(rename.getByText("名前を変えました")).toBeVisible();
+  // 保存して反映したらダイアログが閉じ、見出しと、開き直した入力欄が新しい名前になる
+  await expectClosed(rename);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(renamed);
-  await expect(rename.getByLabel("名前")).toHaveValue(renamed);
+  const reopened = await openEditor(page, "名前を編集する", (d) =>
+    d.getByLabel("名前"),
+  );
+  await expect(reopened.getByLabel("名前")).toHaveValue(renamed);
 });
 
-test("行動の種類ごとの重みと採点基準ごとの重みを保存すると、読み直しても保存した値が入っている", async ({
+test("行動の種類ごとの重みと採点基準ごとの重みを保存すると、詳細の表示と、開き直した入力欄が保存した値になる", async ({
   page,
 }) => {
   await loginAsOperator(page);
   await page.goto(await createNpcMindset(page, uniqueName("侵略型")));
-  const actions = section(page, "行動の種類ごとの重み");
-  const criteria = section(page, "採点基準ごとの重み");
   await expect(
-    actions.getByText("点を付けない段階（引く・捨てる・振る前）で使います"),
+    page.getByText("点を付けない段階（引く・捨てる・振る前）で使います"),
   ).toBeVisible();
   await expect(
-    criteria.getByText("相手の総魔力（平均）を減らす（奪う）"),
+    page.getByText("相手の総魔力（平均）を減らす（奪う）"),
   ).toBeVisible();
 
+  const actions = await openEditor(
+    page,
+    "行動の種類ごとの重みを編集する",
+    (d) => d.getByLabel("カードを引く", { exact: true }),
+  );
   await actions.getByLabel("カードを引く", { exact: true }).fill("20");
   await actions.getByLabel("サイコロを振る", { exact: true }).fill("0");
   await actions
     .getByRole("button", { name: "行動の種類の重みを保存する" })
     .click();
-  await expect(actions.getByText("重みを保存しました")).toBeVisible();
+  await expectClosed(actions);
+  await expect(weight(page, "カードを引く")).toContainText("20");
+
+  const criteria = await openEditor(page, "採点基準ごとの重みを編集する", (d) =>
+    d.getByLabel("領地の数", { exact: true }),
+  );
   await criteria.getByLabel("領地の数", { exact: true }).fill("70");
   await criteria
     .getByRole("button", { name: "採点基準の重みを保存する" })
     .click();
-  await expect(criteria.getByText("重みを保存しました")).toBeVisible();
+  await expectClosed(criteria);
+  await expect(weight(page, "領地の数")).toContainText("70");
 
-  await page.reload();
-  await expect(actions.getByLabel("カードを引く", { exact: true })).toHaveValue(
-    "20",
+  const reopened = await openEditor(
+    page,
+    "行動の種類ごとの重みを編集する",
+    (d) => d.getByLabel("カードを引く", { exact: true }),
   );
   await expect(
-    actions.getByLabel("サイコロを振る", { exact: true }),
+    reopened.getByLabel("カードを引く", { exact: true }),
+  ).toHaveValue("20");
+  await expect(
+    reopened.getByLabel("サイコロを振る", { exact: true }),
   ).toHaveValue("0");
-  await expect(criteria.getByLabel("領地の数", { exact: true })).toHaveValue(
-    "70",
-  );
 });
 
-test("範囲外の重みを保存しようとすると、その行に範囲が出て、入力した値が残る", async ({
+test("範囲外の重みを保存しようとすると、ダイアログが開いたままその欄に範囲が出て、入力した値が残る", async ({
   page,
 }) => {
   await loginAsOperator(page);
   await page.goto(await createNpcMindset(page, uniqueName("育成型")));
-  const criteria = section(page, "採点基準ごとの重み");
+  const criteria = await openEditor(page, "採点基準ごとの重みを編集する", (d) =>
+    d.getByLabel("領地の数", { exact: true }),
+  );
 
   await criteria.getByLabel("領地の数", { exact: true }).fill("101");
   await criteria
@@ -135,15 +158,16 @@ test("公開すると変更と削除ができなくなり、使用不可にす�
   await loginAsOperator(page);
   await page.goto(await createNpcMindset(page, uniqueName("バランス")));
 
-  const publish = section(page, "公開");
+  const publish = statusActions(page);
   await publish.getByRole("button", { name: "公開する" }).click();
   await expect(publish.getByText("公開しました")).toBeVisible();
   await expect(detail(page, "状態")).toHaveText("公開中");
-  await expect(section(page, "名前の変更")).toHaveCount(0);
-  await expect(section(page, "削除")).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: "行動の種類の重みを保存する" }),
-  ).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /を編集する$/ })).toHaveCount(
+    0,
+  );
+  await expect(publish.getByRole("button", { name: "削除する" })).toHaveCount(
+    0,
+  );
   await expect(
     page.getByText("公開中・使用不可の NPC の思考パターンは変えられません"),
   ).toBeVisible();
@@ -188,7 +212,7 @@ test("削除を確かめてから削除すると一覧の画面に移り、詳�
   const mindsetURL = await createNpcMindset(page, name);
   await page.goto(mindsetURL);
 
-  const del = section(page, "削除");
+  const del = statusActions(page);
   await del.getByRole("button", { name: "削除する" }).click();
   await expect(
     del.getByText(`「${name}」を削除します。よろしいですか？`),

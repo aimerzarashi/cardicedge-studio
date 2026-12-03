@@ -647,7 +647,11 @@ function readEffects(form: FormData):
     }
   | undefined {
   const values = form.getAll("effects").map(String);
-  const kinds = values.filter(isEffectKind);
+  // 効果は並びの順に当たるので、送られた順（まとまりごとのダイアログでは、ほかのまとまりの見えない欄が先に来る）でなく、
+  // 効果の種類の並びにそろえる（まとまりごとに変えても、並びが入れ替わらないように。studio#111）
+  const kinds = values
+    .filter(isEffectKind)
+    .sort((a, b) => EFFECT_KINDS.indexOf(a) - EFFECT_KINDS.indexOf(b));
   if (kinds.length !== values.length) {
     return undefined;
   }

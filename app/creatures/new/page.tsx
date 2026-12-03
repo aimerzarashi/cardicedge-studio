@@ -1,14 +1,13 @@
-import Link from "next/link";
+import { PageShell, TextLink } from "../../ui";
 import { RegisterCreatureForm } from "./register-creature-form";
 
 export default function NewCreaturePage() {
   return (
-    <main>
-      <h1>Creature を登録</h1>
-      <p>
-        <Link href="/cards">カードの一覧へ</Link>
-      </p>
+    <PageShell
+      title="Creature を登録"
+      links={<TextLink href="/cards">カードの一覧へ</TextLink>}
+    >
       <RegisterCreatureForm />
-    </main>
+    </PageShell>
   );
 }

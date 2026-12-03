@@ -3,7 +3,7 @@
 # マイルストーンの途中で、まだリリースしていない core を使うときは、make core-local で作ったイメージを
 # make gen-api CORE_VERSION=local のように引数で渡す（ここを local にしない。コミットした Makefile が、手元にしか無い
 # イメージを指さないようにするため。studio#23）
-CORE_VERSION := v0.20.0
+CORE_VERSION := v0.21.0
 
 # 環境管理
 
@@ -97,14 +97,20 @@ gen-api:
 fmt:
 	docker compose exec studio pnpm format
 
-# biome check（lint + フォーマット違反の検出。ファイルは書き換えない）、型チェック、migrations の検査（origin/main との分岐点からの変更も見る）、
+# biome check（lint + フォーマット違反の検出。ファイルは書き換えない）、型チェック、tokens.css が tokens.json とずれていないかの検査、migrations の検査（origin/main との分岐点からの変更も見る）、
 # better-auth の設定と開発用 DB の差分の検査（新しい migrations は先に make migrate で適用しておく）
 .PHONY: lint
 lint:
 	docker compose exec studio pnpm lint
 	docker compose exec studio pnpm typecheck
+	docker compose exec studio node scripts/gen-tokens.ts --check
 	scripts/check-migrations.sh $$(git merge-base origin/main HEAD)
 	docker compose exec studio scripts/check-auth-schema.sh
+
+# デザインシステムの app/design/tokens.json から app/design/tokens.css を作る（tokens.json を差し替えたら実行し、両方をコミットする）
+.PHONY: gen-tokens
+gen-tokens:
+	docker compose exec studio node scripts/gen-tokens.ts
 
 # テスト
 
@@ -121,9 +127,14 @@ test-unit:
 	status=$$?; \
 	$(TEST_COMPOSE) --profile runner down -v; exit $$status
 
+# SPEC に spec のファイルを渡すと、その E2E だけを流す（例: make test SPEC=tests/boards.spec.ts。空白で区切って複数）。
+# 渡さなければすべて。どの差分で何を流すかは CLAUDE.md の「テスト」。環境の起動を変えず、ランナーが playwright test に
+# そのまま渡すだけにしているのは、絞っても前準備・入口・認証の条件をすべて流すときと同じにするため（studio#107）
+SPEC ?=
+
 .PHONY: test
 test: test-unit
-	$(TEST_COMPOSE) up -d --build --wait && $(TEST_COMPOSE) run --rm --build studio-test-runner; \
+	$(TEST_COMPOSE) up -d --build --wait && $(TEST_COMPOSE) run --rm --build -e SPEC="$(SPEC)" studio-test-runner; \
 	status=$$?; \
 	if [ $$status -ne 0 ]; then CORE_VERSION=$(CORE_VERSION) scripts/save-test-failure.sh docker compose $(TEST_PROJECT); fi; \
 	$(TEST_COMPOSE) --profile runner down -v; exit $$status

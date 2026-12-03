@@ -1,8 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import { Button, Group, Stack, TextInput } from "@mantine/core";
 import { useActionState } from "react";
 import type { RegisterFromPresetDeckState } from "./deck-form";
+import { ErrorText, StatusText, TextLink } from "./ui";
 
 const initialState: RegisterFromPresetDeckState = {};
 
@@ -29,36 +30,36 @@ export function CopyPresetDeckForm({
   return (
     <form action={formAction}>
       <input type="hidden" name="presetDeckId" value={presetDeckId} />
-      {/* 送信の後、React は入力欄を defaultValue に戻すため、誤りのときに入力した値が残るよう state の値を渡す */}
-      <input
-        name="name"
-        required
-        aria-label={`${name}からコピーして作るデッキの名前`}
-        defaultValue={state.value ?? name}
-        aria-invalid={state.nameError ? true : undefined}
-        aria-describedby={state.nameError ? errorId : undefined}
-      />{" "}
-      <button
-        type="submit"
-        disabled={isPending}
-        aria-label={`${name}をコピーして作る`}
-      >
-        コピーして作る
-      </button>
-      {state.nameError && (
-        <span id={errorId} role="alert">
-          {" "}
-          {state.nameError}
-        </span>
-      )}
-      {state.registeredId !== undefined && (
-        <span role="status">
-          {" "}
-          登録しました。詳細に反映されるまで時間がかかっています。{" "}
-          <Link href={`${basePath}/${state.registeredId}`}>詳細へ</Link>
-        </span>
-      )}
-      {state.error && <span role="alert"> {state.error}</span>}
+      <Stack gap="xs">
+        {/* 送信の後、React は入力欄を defaultValue に戻すため、誤りのときに入力した値が残るよう state の値を渡す */}
+        <Group align="flex-start" wrap="nowrap">
+          <TextInput
+            name="name"
+            required
+            aria-label={`${name}からコピーして作るデッキの名前`}
+            defaultValue={state.value ?? name}
+            error={state.nameError}
+            errorProps={{ id: errorId, role: "alert" }}
+          />
+          <Button
+            type="submit"
+            variant="default"
+            loading={isPending}
+            aria-label={`${name}をコピーして作る`}
+          >
+            コピーして作る
+          </Button>
+        </Group>
+        {state.registeredId !== undefined && (
+          <StatusText>
+            登録しました。詳細に反映されるまで時間がかかっています。{" "}
+            <TextLink href={`${basePath}/${state.registeredId}`}>
+              詳細へ
+            </TextLink>
+          </StatusText>
+        )}
+        {state.error && <ErrorText>{state.error}</ErrorText>}
+      </Stack>
     </form>
   );
 }

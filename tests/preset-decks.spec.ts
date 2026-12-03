@@ -6,6 +6,7 @@ import {
   retireCard,
   uniqueName,
 } from "./card";
+import { expectClosed, openEditor, statusActions } from "./edit-dialog";
 import { expect, test } from "./fixtures";
 import {
   createPresetDeck,
@@ -59,17 +60,21 @@ test("名前を変えると詳細の見出しと入力欄が新しい名前に�
   page,
 }) => {
   await loginAsOperator(page);
-  const name = uniqueName("火・地");
-  await page.goto(await createPresetDeck(page, name));
+  await page.goto(await createPresetDeck(page, uniqueName("火・地")));
   const renamed = uniqueName("炎・大地");
 
-  const rename = section(page, "名前の変更");
+  const rename = await openEditor(page, "名前を編集する", (d) =>
+    d.getByLabel("名前"),
+  );
   await rename.getByLabel("名前").fill(renamed);
   await rename.getByRole("button", { name: "名前を変える" }).click();
 
-  await expect(rename.getByText("名前を変えました")).toBeVisible();
+  await expectClosed(rename);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(renamed);
-  await expect(rename.getByLabel("名前")).toHaveValue(renamed);
+  const reopened = await openEditor(page, "名前を編集する", (d) =>
+    d.getByLabel("名前"),
+  );
+  await expect(reopened.getByLabel("名前")).toHaveValue(renamed);
 });
 
 test("カードを探して枚数を保存すると入れたカードに出て、0 にすると外れる", async ({
@@ -82,18 +87,24 @@ test("カードを探して枚数を保存すると入れたカードに出て�
   await searchCards(page, deckURL, id, 2);
 
   const candidates = section(page, "カードを探す");
-  await candidates.getByLabel(`a-${id}の枚数`).fill("3");
+  // 枚数は ＋・− で 1 枚ずつ変えられ、打っても変えられる（studio#111）
+  for (let i = 0; i < 3; i++) {
+    await candidates
+      .getByRole("button", { name: `a-${id}を 1 枚増やす` })
+      .click();
+  }
+  await expect(candidates.getByLabel(`a-${id}の枚数`)).toHaveValue("3");
   await candidates.getByLabel(`b-${id}の枚数`).fill("2");
-  await candidates.getByRole("button", { name: "枚数を保存" }).click();
+  await candidates.getByRole("button", { name: "枚数を保存する" }).click();
 
   await expect(candidates.getByText("枚数を保存しました")).toBeVisible();
-  const deckCards = section(page, "入れたカード");
+  const deckCards = section(page, "デッキの中身");
   await expect(deckCards.getByLabel(`a-${id}の枚数`)).toHaveValue("3");
   await expect(deckCards.getByLabel(`b-${id}の枚数`)).toHaveValue("2");
   await expect(page.getByRole("definition").first()).toHaveText("5");
 
   await deckCards.getByLabel(`a-${id}の枚数`).fill("0");
-  await deckCards.getByRole("button", { name: "枚数を保存" }).click();
+  await deckCards.getByRole("button", { name: "枚数を保存する" }).click();
 
   await expect(deckCards.getByText("枚数を保存しました")).toBeVisible();
   await expect(deckCards.getByLabel(`a-${id}の枚数`)).toHaveCount(0);
@@ -118,7 +129,7 @@ test("枚数が範囲の外だとカードの行に誤りが表示され、入�
 
   const candidates = section(page, "カードを探す");
   await candidates.getByLabel(`${name}の枚数`).fill("5");
-  await candidates.getByRole("button", { name: "枚数を保存" }).click();
+  await candidates.getByRole("button", { name: "枚数を保存する" }).click();
 
   // 範囲は studio に書き写さず、core が返した値を表示する
   await expect(
@@ -138,7 +149,7 @@ test("削除を確かめてから削除すると一覧の画面に移り、詳�
   const deckURL = await createPresetDeck(page, name);
   await page.goto(deckURL);
 
-  const del = section(page, "削除");
+  const del = statusActions(page);
   await del.getByRole("button", { name: "削除する" }).click();
   await expect(
     del.getByText(`「${name}」を削除します。よろしいですか？`),
@@ -170,13 +181,21 @@ test("ほかの画面で先に変えられていると、変えずに最新の�
   await other.goto(deckURL);
   await expect(other.getByRole("heading", { level: 1 })).toHaveText(name);
 
+  // もう 1 つのページは、変わる前の詳細のままダイアログを開いておく（開き直すと読み直して、変わった後の版になる）
+  const stale = other.getByRole("dialog");
+  await expect(async () => {
+    await other.getByRole("button", { name: "名前を編集する" }).click();
+    await expect(stale.getByLabel("名前")).toBeVisible({ timeout: 1000 });
+  }).toPass();
+
   const renamed = uniqueName("炎・大地");
-  const rename = section(page, "名前の変更");
+  const rename = await openEditor(page, "名前を編集する", (d) =>
+    d.getByLabel("名前"),
+  );
   await rename.getByLabel("名前").fill(renamed);
   await rename.getByRole("button", { name: "名前を変える" }).click();
-  await expect(rename.getByText("名前を変えました")).toBeVisible();
+  await expectClosed(rename);
 
-  const stale = section(other, "名前の変更");
   await stale.getByLabel("名前").fill(uniqueName("水・風"));
   await stale.getByRole("button", { name: "名前を変える" }).click();
 
@@ -214,7 +233,7 @@ test("探した後に公開中でなくなったカードを入れようとす�
   const other = await page.context().newPage();
   await retireCard(other, name);
 
-  await candidates.getByRole("button", { name: "枚数を保存" }).click();
+  await candidates.getByRole("button", { name: "枚数を保存する" }).click();
 
   await expect(
     candidates.getByText("このカードは公開中でないため、入れられません"),

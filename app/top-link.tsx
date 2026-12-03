@@ -1,7 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import { Box } from "@mantine/core";
 import { usePathname } from "next/navigation";
+import { TextLink } from "./ui";
 
 // トップと、ログインしていなくても開く画面（proxy.ts の PUBLIC_PATHS と同じ）には出さない。
 // 各画面の見出しの下に 1 つずつ書かないのは、全画面に同じリンクを書き写すと、画面を足したときに書き忘れるため
@@ -23,8 +24,8 @@ export function TopLink() {
     return null;
   }
   return (
-    <nav aria-label="全体">
-      <Link href="/">トップへ</Link>
-    </nav>
+    <Box component="nav" aria-label="全体" px="md" pt="md">
+      <TextLink href="/">トップへ</TextLink>
+    </Box>
   );
 }
