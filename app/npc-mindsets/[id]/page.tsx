@@ -1,18 +1,19 @@
 import {
+  Grid,
+  GridCol,
+  Group,
+  Paper,
+  SimpleGrid,
   Stack,
-  Table,
-  TableScrollContainer,
-  TableTbody,
-  TableTd,
-  TableTh,
-  TableTr,
   Text,
 } from "@mantine/core";
 import { graphql } from "@/graphql";
 import { callCore } from "@/lib/core";
 import { dateTimeFormat } from "@/lib/format";
+import { inlineDl } from "@/lib/inline-dl";
 import { STATUS_LABELS } from "@/lib/status";
 import { DeleteDeck } from "../../delete-deck";
+import { EditDialog } from "../../edit-dialog";
 import { RenameDeckForm } from "../../rename-deck-form";
 import { StatusButton } from "../../status-button";
 import { ErrorText, PageShell, SectionTitle, TextLink } from "../../ui";
@@ -121,14 +122,29 @@ export default async function NpcMindsetPage({
   );
   const isDraft = mindset.status === "DRAFT";
 
+  // 最初は今の設定だけを見せ、変えるのはカテゴリごとの「〜を編集する」から開くダイアログ（2026-11-30 オーナー。game#130 の形を
+  // 広げた。studio#111）。公開・使用不可・削除は状態の行にまとめる
   return (
     <PageShell
       title={mindset.name}
+      titleAside={
+        isDraft && (
+          <EditDialog label="名前を編集する" title="名前">
+            <RenameDeckForm
+              action={renameNpcMindset}
+              id={mindset.id}
+              revision={mindset.revision}
+              name={mindset.name}
+            />
+          </EditDialog>
+        )
+      }
       links={
         <TextLink href="/npc-mindsets">NPC の思考パターンの一覧へ</TextLink>
       }
     >
-      <dl className="ds-dl">
+      {/* 状態・登録日時・更新日時は横 1 行にまとめ、縦のスクロールを出さない（2026-11-30 オーナー。studio#111） */}
+      <dl className="ds-dl" style={inlineDl(3, { noWrap: true })}>
         <dt>状態</dt>
         <dd>{STATUS_LABELS[mindset.status]}</dd>
         <dt>登録日時</dt>
@@ -137,8 +153,7 @@ export default async function NpcMindsetPage({
         <dd>{dateTimeFormat.format(new Date(mindset.updatedAt))}</dd>
       </dl>
 
-      <Stack component="section" gap="sm" aria-labelledby="status-heading">
-        <SectionTitle id="status-heading">公開</SectionTitle>
+      <Group gap="md" align="flex-start" aria-label="状態の操作" role="group">
         {mindset.status === "PUBLISHED" ? (
           <StatusButton
             action={retireNpcMindset}
@@ -155,100 +170,126 @@ export default async function NpcMindsetPage({
             revision={mindset.revision}
           />
         )}
-      </Stack>
-
-      {isDraft && (
-        <Stack component="section" gap="sm" aria-labelledby="rename-heading">
-          <SectionTitle id="rename-heading">名前の変更</SectionTitle>
-          <RenameDeckForm
-            action={renameNpcMindset}
-            id={mindset.id}
-            revision={mindset.revision}
-            name={mindset.name}
-          />
-        </Stack>
-      )}
-
-      <Stack
-        component="section"
-        gap="sm"
-        aria-labelledby="action-weights-heading"
-      >
-        <SectionTitle id="action-weights-heading">
-          行動の種類ごとの重み
-        </SectionTitle>
-        <Text>点を付けない段階（引く・捨てる・振る前）で使います。</Text>
-        {isDraft ? (
-          <WeightsForm
-            action={setNpcMindsetActionWeights}
-            id={mindset.id}
-            revision={mindset.revision}
-            idPrefix="action-weight"
-            rows={actionRows}
-            submitLabel="行動の種類の重みを保存する"
-          />
-        ) : (
-          <WeightTable rows={actionRows} />
-        )}
-      </Stack>
-
-      <Stack
-        component="section"
-        gap="sm"
-        aria-labelledby="criterion-weights-heading"
-      >
-        <SectionTitle id="criterion-weights-heading">
-          採点基準ごとの重み
-        </SectionTitle>
-        {isDraft ? (
-          <WeightsForm
-            action={setNpcMindsetCriterionWeights}
-            id={mindset.id}
-            revision={mindset.revision}
-            idPrefix="criterion-weight"
-            rows={criterionRows}
-            submitLabel="採点基準の重みを保存する"
-          />
-        ) : (
-          <WeightTable rows={criterionRows} />
-        )}
-      </Stack>
-
-      {isDraft ? (
-        <Stack component="section" gap="sm" aria-labelledby="delete-heading">
-          <SectionTitle id="delete-heading">削除</SectionTitle>
+        {isDraft && (
           <DeleteDeck
             action={deleteNpcMindset}
             id={mindset.id}
             revision={mindset.revision}
             name={mindset.name}
           />
-        </Stack>
-      ) : (
+        )}
+      </Group>
+      {!isDraft && (
         <Text>公開中・使用不可の NPC の思考パターンは変えられません</Text>
       )}
+
+      {/* 行動の種類（19）は広い左の列に 4 列で、採点基準（3）は右の細い列に並べる */}
+      <Grid gap="xl" align="flex-start">
+        <GridCol span={{ base: 12, md: 8 }}>
+          <Stack
+            component="section"
+            gap="sm"
+            aria-labelledby="action-weights-heading"
+          >
+            <Group gap="md">
+              <SectionTitle id="action-weights-heading">
+                行動の種類ごとの重み
+              </SectionTitle>
+              {isDraft && (
+                <EditDialog
+                  label="行動の種類ごとの重みを編集する"
+                  title="行動の種類ごとの重み"
+                  size={1100}
+                >
+                  <WeightsForm
+                    action={setNpcMindsetActionWeights}
+                    id={mindset.id}
+                    revision={mindset.revision}
+                    idPrefix="action-weight"
+                    rows={actionRows}
+                    submitLabel="行動の種類の重みを保存する"
+                  />
+                </EditDialog>
+              )}
+            </Group>
+            <Text>点を付けない段階（引く・捨てる・振る前）で使います。</Text>
+            <WeightGrid label="行動の種類ごとの重み" rows={actionRows} />
+          </Stack>
+        </GridCol>
+        <GridCol span={{ base: 12, md: 4 }}>
+          <Stack
+            component="section"
+            gap="sm"
+            aria-labelledby="criterion-weights-heading"
+          >
+            <Group gap="md">
+              <SectionTitle id="criterion-weights-heading">
+                採点基準ごとの重み
+              </SectionTitle>
+              {isDraft && (
+                <EditDialog
+                  label="採点基準ごとの重みを編集する"
+                  title="採点基準ごとの重み"
+                  size={1100}
+                >
+                  <WeightsForm
+                    action={setNpcMindsetCriterionWeights}
+                    id={mindset.id}
+                    revision={mindset.revision}
+                    idPrefix="criterion-weight"
+                    rows={criterionRows}
+                    submitLabel="採点基準の重みを保存する"
+                  />
+                </EditDialog>
+              )}
+            </Group>
+            <WeightGrid
+              label="採点基準ごとの重み"
+              rows={criterionRows}
+              columns={1}
+            />
+          </Stack>
+        </GridCol>
+      </Grid>
     </PageShell>
   );
 }
 
-function WeightTable({
+// 重みの表示。編集のダイアログ（WeightsForm）と同じ 4 列・同じ順に、ラベルの下に値を並べる（2026-11-30 オーナー。studio#111）。
+// ラベルと値の間に空白を置き、文としても「カードを引く 1」と読めるようにする
+function WeightGrid({
+  label,
   rows,
+  columns = 4,
 }: {
+  label: string;
+  columns?: number;
   rows: { key: string; label: string; description?: string; weight: number }[];
 }) {
   return (
-    <TableScrollContainer minWidth={640}>
-      <Table>
-        <TableTbody>
-          {rows.map((row) => (
-            <TableTr key={row.key}>
-              <TableTh scope="row">{row.label}</TableTh>
-              <TableTd>{row.weight}</TableTd>
-              <TableTd>{row.description}</TableTd>
-            </TableTr>
-          ))}
-        </TableTbody>
-      </Table>
-    </TableScrollContainer>
+    <Paper p="md">
+      <SimpleGrid
+        cols={{ base: Math.min(columns, 2), sm: columns }}
+        spacing="sm"
+        verticalSpacing="xs"
+        aria-label={label}
+      >
+        {rows.map((row) => (
+          <div key={row.key} data-weight={row.key}>
+            <Text fz="xs" fw={700} c="dimmed">
+              {row.label}
+            </Text>{" "}
+            <Text fz="sm" fw={700}>
+              {row.weight}
+            </Text>
+            {row.description && (
+              <Text fz="xs" c="dimmed">
+                {row.description}
+              </Text>
+            )}
+          </div>
+        ))}
+      </SimpleGrid>
+    </Paper>
   );
 }

@@ -3,6 +3,7 @@
 import { Button, Group, Paper, Stack, TextInput } from "@mantine/core";
 import { useActionState } from "react";
 import type { RenameDeckState } from "./deck-form";
+import { useCloseOnSaved } from "./edit-dialog";
 import { ErrorText, StatusText } from "./ui";
 
 const initialState: RenameDeckState = {};
@@ -22,6 +23,7 @@ export function RenameDeckForm({
   name: string;
 }) {
   const [state, formAction, isPending] = useActionState(action, initialState);
+  useCloseOnSaved(state, initialState);
   const kept = state.revision === revision ? state : {};
 
   return (

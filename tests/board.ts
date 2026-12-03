@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import {
   boardRevisionQuery,
   changeBoardLayoutMutation,
@@ -11,6 +11,7 @@ import type {
   BoardTilePairInput,
 } from "@/graphql/graphql";
 import { callCore, expectSuccess, untilReached } from "./core";
+import { openEditor } from "./edit-dialog";
 import { expect } from "./fixtures";
 import { section } from "./preset-deck";
 
@@ -73,15 +74,43 @@ export async function setBoardLayout(
   }).toPass();
 }
 
-function layout(page: Page) {
+// レイアウトの編集は「レイアウトを編集する」の画面いっぱいのダイアログの中（studio#111）。詳細の格子（表示だけ）と同じ名前の
+// マス・つながりがあるので、編集の道具はダイアログの中を、表示を確かめる道具（viewTile 等）は詳細の節の中を探す
+export function layoutEditor(page: Page) {
+  return page.getByRole("dialog", { name: "レイアウト" });
+}
+
+export function layoutView(page: Page) {
   return section(page, "レイアウト");
 }
 
-export function tileButton(page: Page, x: number, y: number) {
+export async function openLayoutEditor(page: Page) {
+  return openEditor(page, "レイアウトを編集する", (dialog) =>
+    dialog.getByRole("button", { name: "レイアウトを保存する" }),
+  );
+}
+
+function tileIn(scope: Locator, x: number, y: number) {
   // 置いてあるマスの名前は、種類が付く（「(2, 0) のマス 拠点」。土地は「(1, 0) のマス 火属性の土地」）
-  return layout(page).getByRole("button", {
+  return scope.getByRole("button", {
     name: new RegExp(`^\\(${x}, ${y}\\) のマス`),
   });
+}
+
+function connectionIn(
+  scope: Locator,
+  a: [number, number],
+  b: [number, number],
+) {
+  return scope.getByRole("button", {
+    name: `(${a[0]}, ${a[1]}) と (${b[0]}, ${b[1]}) のつながり`,
+    exact: true,
+  });
+}
+
+// 編集のダイアログの中のマス
+export function tileButton(page: Page, x: number, y: number) {
+  return tileIn(layoutEditor(page), x, y);
 }
 
 export function connectionButton(
@@ -89,28 +118,42 @@ export function connectionButton(
   a: [number, number],
   b: [number, number],
 ) {
-  return layout(page).getByRole("button", {
-    name: `(${a[0]}, ${a[1]}) と (${b[0]}, ${b[1]}) のつながり`,
-    exact: true,
-  });
+  return connectionIn(layoutEditor(page), a, b);
 }
 
-// 道具を選んで、マスを順に押す
+// 詳細の格子（表示だけ）のマス
+export function viewTile(page: Page, x: number, y: number) {
+  return tileIn(layoutView(page), x, y);
+}
+
+export function viewConnection(
+  page: Page,
+  a: [number, number],
+  b: [number, number],
+) {
+  return connectionIn(layoutView(page), a, b);
+}
+
+// 道具を選んで、マスを順に押す。編集のダイアログが開いていなければ開く
 export async function putTiles(
   page: Page,
   tool: Tool,
   positions: [number, number][],
 ) {
-  await layout(page).getByLabel(tool, { exact: true }).check();
+  if (!(await layoutEditor(page).isVisible())) {
+    await openLayoutEditor(page);
+  }
+  await layoutEditor(page).getByLabel(tool, { exact: true }).check();
   for (const [x, y] of positions) {
     await tileButton(page, x, y).click();
   }
 }
 
+// 保存するとダイアログが閉じ、詳細が保存したレイアウトで出し直される
 export async function saveLayout(page: Page) {
-  const editor = layout(page);
+  const editor = layoutEditor(page);
   await editor.getByRole("button", { name: "レイアウトを保存する" }).click();
-  await expect(editor.getByText("レイアウトを保存しました")).toBeVisible();
+  await expect(editor).toHaveCount(0);
 }
 
 // 拠点 1 つ・チェックポイント 1 つが、土地を通ってつながった横一列のレイアウト（公開できる）を画面で作って保存する

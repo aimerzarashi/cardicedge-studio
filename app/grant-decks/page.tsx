@@ -25,7 +25,7 @@ import { type CoreResult, callCore } from "@/lib/core";
 import { dateTimeFormat } from "@/lib/format";
 import { all, first } from "@/lib/search-params";
 import { isStatus, STATUS_LABELS, STATUSES } from "@/lib/status";
-import { ErrorText, PageShell, TextLink } from "../ui";
+import { ErrorText, LinkButton, PageShell, TextLink } from "../ui";
 
 const grantDecksQuery = graphql(`
   query GrantDecks($filter: GrantDeckFilter, $after: String) {
@@ -90,7 +90,11 @@ export default async function GrantDecksPage({
   return (
     <PageShell
       title="配布デッキの一覧"
-      links={<TextLink href="/grant-decks/new">配布デッキを登録</TextLink>}
+      links={
+        <LinkButton href="/grant-decks/new" size="xs">
+          配布デッキを登録
+        </LinkButton>
+      }
     >
       <Paper p="md">
         <Form action="/grant-decks">

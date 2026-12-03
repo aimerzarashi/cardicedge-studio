@@ -21,7 +21,7 @@ import type {
 import { type CoreResult, callCore } from "@/lib/core";
 import { dateTimeFormat } from "@/lib/format";
 import { first } from "@/lib/search-params";
-import { ErrorText, PageShell, TextLink } from "../ui";
+import { ErrorText, LinkButton, PageShell, TextLink } from "../ui";
 
 const presetDecksQuery = graphql(`
   query PresetDecks($filter: PresetDeckFilter, $after: String) {
@@ -79,7 +79,9 @@ export default async function PresetDecksPage({
     <PageShell
       title="プリセットデッキの一覧"
       links={
-        <TextLink href="/preset-decks/new">プリセットデッキを登録</TextLink>
+        <LinkButton href="/preset-decks/new" size="xs">
+          プリセットデッキを登録
+        </LinkButton>
       }
     >
       <Paper p="md">

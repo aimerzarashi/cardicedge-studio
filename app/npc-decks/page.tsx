@@ -25,7 +25,7 @@ import { type CoreResult, callCore } from "@/lib/core";
 import { dateTimeFormat } from "@/lib/format";
 import { all, first } from "@/lib/search-params";
 import { isStatus, STATUS_LABELS, STATUSES } from "@/lib/status";
-import { ErrorText, PageShell, TextLink } from "../ui";
+import { ErrorText, LinkButton, PageShell, TextLink } from "../ui";
 
 const npcDecksQuery = graphql(`
   query NpcDecks($filter: NpcDeckFilter, $after: String) {
@@ -90,7 +90,11 @@ export default async function NpcDecksPage({
   return (
     <PageShell
       title="NPC のデッキの一覧"
-      links={<TextLink href="/npc-decks/new">NPC のデッキを登録</TextLink>}
+      links={
+        <LinkButton href="/npc-decks/new" size="xs">
+          NPC のデッキを登録
+        </LinkButton>
+      }
     >
       <Paper p="md">
         <Form action="/npc-decks">
