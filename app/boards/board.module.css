@@ -12,7 +12,8 @@
 /* 木の卓に、table-edge の木の縁で囲んだ地図の紙を広げる */
 .viewport {
   position: relative;
-  height: 28rem;
+  /* 置く場所ごとに --board-height で変える（詳細・レイアウトの編集のダイアログで、画面の残りの高さに合わせる。studio#111） */
+  height: var(--board-height, 28rem);
   /* はみ出しはスクロールではなく隠す。clip は、フォーカスの移動でも勝手にスクロールされない */
   overflow: clip;
   touch-action: none;

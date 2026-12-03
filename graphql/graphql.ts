@@ -1795,6 +1795,7 @@ export type GrantDeckQuery = { grantDeck:
 
 export type GrantDeckCandidateCardsQueryVariables = Exact<{
   filter?: CardFilter | null | undefined;
+  first?: number | null | undefined;
   after?: string | null | undefined;
 }>;
 
@@ -2058,6 +2059,7 @@ export type NpcAvatarQuery = { npcAvatar:
 
 export type NpcAvatarCandidateDecksQueryVariables = Exact<{
   filter?: NpcDeckFilter | null | undefined;
+  first?: number | null | undefined;
   after?: string | null | undefined;
 }>;
 
@@ -2070,6 +2072,7 @@ export type NpcAvatarCandidateDecksQuery = { npcDecks:
 
 export type NpcAvatarCandidateMindsetsQueryVariables = Exact<{
   filter?: NpcMindsetFilter | null | undefined;
+  first?: number | null | undefined;
   after?: string | null | undefined;
 }>;
 
@@ -2294,6 +2297,7 @@ export type NpcDeckQuery = { npcDeck:
 
 export type NpcDeckCandidateCardsQueryVariables = Exact<{
   filter?: CardFilter | null | undefined;
+  first?: number | null | undefined;
   after?: string | null | undefined;
 }>;
 
@@ -2709,6 +2713,7 @@ export type PresetDeckQuery = { presetDeck:
 
 export type DeckCandidateCardsQueryVariables = Exact<{
   filter?: CardFilter | null | undefined;
+  first?: number | null | undefined;
   after?: string | null | undefined;
 }>;
 
@@ -2931,6 +2936,7 @@ export type StarterSetQuery = { starterSet:
 
 export type StarterSetCandidateGrantDecksQueryVariables = Exact<{
   filter?: GrantDeckFilter | null | undefined;
+  first?: number | null | undefined;
   after?: string | null | undefined;
 }>;
 
@@ -2943,6 +2949,7 @@ export type StarterSetCandidateGrantDecksQuery = { grantDecks:
 
 export type StarterSetCandidateBoardsQueryVariables = Exact<{
   filter?: BoardFilter | null | undefined;
+  first?: number | null | undefined;
   after?: string | null | undefined;
 }>;
 
@@ -2955,6 +2962,7 @@ export type StarterSetCandidateBoardsQuery = { boards:
 
 export type StarterSetCandidateNpcAvatarsQueryVariables = Exact<{
   filter?: NpcAvatarFilter | null | undefined;
+  first?: number | null | undefined;
   after?: string | null | undefined;
 }>;
 
@@ -4043,8 +4051,8 @@ export const GrantDeckDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<GrantDeckQuery, GrantDeckQueryVariables>;
 export const GrantDeckCandidateCardsDocument = new TypedDocumentString(`
-    query GrantDeckCandidateCards($filter: CardFilter, $after: String) {
-  cards(filter: $filter, after: $after) {
+    query GrantDeckCandidateCards($filter: CardFilter, $first: Int, $after: String) {
+  cards(filter: $filter, first: $first, after: $after) {
     __typename
     ... on CardConnection {
       edges {
@@ -4279,8 +4287,8 @@ export const NpcAvatarDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<NpcAvatarQuery, NpcAvatarQueryVariables>;
 export const NpcAvatarCandidateDecksDocument = new TypedDocumentString(`
-    query NpcAvatarCandidateDecks($filter: NpcDeckFilter, $after: String) {
-  npcDecks(filter: $filter, after: $after) {
+    query NpcAvatarCandidateDecks($filter: NpcDeckFilter, $first: Int, $after: String) {
+  npcDecks(filter: $filter, first: $first, after: $after) {
     __typename
     ... on NpcDeckConnection {
       edges {
@@ -4299,8 +4307,8 @@ export const NpcAvatarCandidateDecksDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<NpcAvatarCandidateDecksQuery, NpcAvatarCandidateDecksQueryVariables>;
 export const NpcAvatarCandidateMindsetsDocument = new TypedDocumentString(`
-    query NpcAvatarCandidateMindsets($filter: NpcMindsetFilter, $after: String) {
-  npcMindsets(filter: $filter, after: $after) {
+    query NpcAvatarCandidateMindsets($filter: NpcMindsetFilter, $first: Int, $after: String) {
+  npcMindsets(filter: $filter, first: $first, after: $after) {
     __typename
     ... on NpcMindsetConnection {
       edges {
@@ -4486,8 +4494,8 @@ export const NpcDeckDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<NpcDeckQuery, NpcDeckQueryVariables>;
 export const NpcDeckCandidateCardsDocument = new TypedDocumentString(`
-    query NpcDeckCandidateCards($filter: CardFilter, $after: String) {
-  cards(filter: $filter, after: $after) {
+    query NpcDeckCandidateCards($filter: CardFilter, $first: Int, $after: String) {
+  cards(filter: $filter, first: $first, after: $after) {
     __typename
     ... on CardConnection {
       edges {
@@ -4853,8 +4861,8 @@ export const PresetDeckDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<PresetDeckQuery, PresetDeckQueryVariables>;
 export const DeckCandidateCardsDocument = new TypedDocumentString(`
-    query DeckCandidateCards($filter: CardFilter, $after: String) {
-  cards(filter: $filter, after: $after) {
+    query DeckCandidateCards($filter: CardFilter, $first: Int, $after: String) {
+  cards(filter: $filter, first: $first, after: $after) {
     __typename
     ... on CardConnection {
       edges {
@@ -5054,8 +5062,8 @@ export const StarterSetDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<StarterSetQuery, StarterSetQueryVariables>;
 export const StarterSetCandidateGrantDecksDocument = new TypedDocumentString(`
-    query StarterSetCandidateGrantDecks($filter: GrantDeckFilter, $after: String) {
-  grantDecks(filter: $filter, after: $after) {
+    query StarterSetCandidateGrantDecks($filter: GrantDeckFilter, $first: Int, $after: String) {
+  grantDecks(filter: $filter, first: $first, after: $after) {
     __typename
     ... on GrantDeckConnection {
       edges {
@@ -5073,8 +5081,8 @@ export const StarterSetCandidateGrantDecksDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<StarterSetCandidateGrantDecksQuery, StarterSetCandidateGrantDecksQueryVariables>;
 export const StarterSetCandidateBoardsDocument = new TypedDocumentString(`
-    query StarterSetCandidateBoards($filter: BoardFilter, $after: String) {
-  boards(filter: $filter, after: $after) {
+    query StarterSetCandidateBoards($filter: BoardFilter, $first: Int, $after: String) {
+  boards(filter: $filter, first: $first, after: $after) {
     __typename
     ... on BoardsConnection {
       edges {
@@ -5092,8 +5100,8 @@ export const StarterSetCandidateBoardsDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<StarterSetCandidateBoardsQuery, StarterSetCandidateBoardsQueryVariables>;
 export const StarterSetCandidateNpcAvatarsDocument = new TypedDocumentString(`
-    query StarterSetCandidateNpcAvatars($filter: NpcAvatarFilter, $after: String) {
-  npcAvatars(filter: $filter, after: $after) {
+    query StarterSetCandidateNpcAvatars($filter: NpcAvatarFilter, $first: Int, $after: String) {
+  npcAvatars(filter: $filter, first: $first, after: $after) {
     __typename
     ... on NpcAvatarConnection {
       edges {

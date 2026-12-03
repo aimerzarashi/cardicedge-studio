@@ -2,8 +2,10 @@ import {
   Button,
   Checkbox,
   Fieldset,
+  Grid,
+  GridCol,
   Group,
-  Paper,
+  ScrollAreaAutosize,
   Stack,
   Text,
   TextInput,
@@ -18,9 +20,12 @@ import type {
 import { CARD_TYPE_LABELS, CARD_TYPES, isCardType } from "@/lib/card-type";
 import { type CoreResult, callCore } from "@/lib/core";
 import { dateTimeFormat } from "@/lib/format";
+import { inlineDl } from "@/lib/inline-dl";
 import { all, first } from "@/lib/search-params";
 import { type CardCountRow, CardCountsForm } from "../../card-counts-form";
+import { DeckCardsView } from "../../deck-cards-view";
 import { DeleteDeck } from "../../delete-deck";
+import { EditDialog, UrlEditDialog } from "../../edit-dialog";
 import { RenameDeckForm } from "../../rename-deck-form";
 import { ErrorText, PageShell, SectionTitle, TextLink } from "../../ui";
 import {
@@ -54,8 +59,8 @@ const presetDeckQuery = graphql(`
 `);
 
 const deckCandidateCardsQuery = graphql(`
-  query DeckCandidateCards($filter: CardFilter, $after: String) {
-    cards(filter: $filter, after: $after) {
+  query DeckCandidateCards($filter: CardFilter, $first: Int, $after: String) {
+    cards(filter: $filter, first: $first, after: $after) {
       __typename
       ... on CardConnection {
         edges {
@@ -85,7 +90,8 @@ function pageURL(
   types: CardType[],
   after?: string,
 ): string {
-  const params = new URLSearchParams();
+  // 探す欄とページはダイアログ（?edit=cards）の中にあるので、開いたままにする
+  const params = new URLSearchParams({ edit: "cards" });
   if (name !== "") {
     params.set("name", name);
   }
@@ -95,8 +101,7 @@ function pageURL(
   if (after !== undefined) {
     params.set("after", after);
   }
-  const query = params.toString();
-  return query === "" ? `/preset-decks/${id}` : `/preset-decks/${id}?${query}`;
+  return `/preset-decks/${id}?${params.toString()}`;
 }
 
 function NotFound() {
@@ -123,6 +128,8 @@ export default async function PresetDeckPage({
   // 形だけを確かめる（知らない値を core に渡すと GraphQL の誤りになり、想定外として扱われるため）
   const types = all(search.type).filter(isCardType);
   const after = first(search.after);
+  // 入れたカードのダイアログが開いているか（探す欄とページを URL に持つため、開いていることも URL に持つ）
+  const editing = first(search.edit) === "cards";
 
   const variables: DeckCandidateCardsQueryVariables = {
     filter: {
@@ -133,6 +140,8 @@ export default async function PresetDeckPage({
       // 準備中・使用不可のカードは入れられない（core が誤りにする）ため、選べるのは公開中だけ
       statuses: ["PUBLISHED"],
     },
+    // 1 ページは 3 列 × 4 段（ダイアログを縦にスクロールさせない。見せ方の都合の値。2026-11-30 オーナー。studio#111）
+    first: 12,
     after,
   };
   const [deckResult, candidates] = await Promise.all([
@@ -172,12 +181,24 @@ export default async function PresetDeckPage({
     count,
   }));
 
+  // 最初は今の設定だけを見せ、名前・入れたカードは「〜を編集する」から開くダイアログで変える（2026-11-30 オーナー。game#130 の
+  // 形を広げた。studio#111）。削除は状態の行に置く
   return (
     <PageShell
       title={deck.name}
+      titleAside={
+        <EditDialog label="名前を編集する" title="名前">
+          <RenameDeckForm
+            action={renamePresetDeck}
+            id={deck.id}
+            revision={deck.revision}
+            name={deck.name}
+          />
+        </EditDialog>
+      }
       links={<TextLink href="/preset-decks">プリセットデッキの一覧へ</TextLink>}
     >
-      <dl className="ds-dl">
+      <dl className="ds-dl" style={inlineDl(3, { noWrap: true })}>
         <dt>合計の枚数</dt>
         <dd>{deck.totalCount}</dd>
         <dt>登録日時</dt>
@@ -186,74 +207,100 @@ export default async function PresetDeckPage({
         <dd>{dateTimeFormat.format(new Date(deck.updatedAt))}</dd>
       </dl>
 
-      <Stack component="section" gap="xs" aria-labelledby="rename-heading">
-        <SectionTitle id="rename-heading">名前の変更</SectionTitle>
-        <RenameDeckForm
-          action={renamePresetDeck}
-          id={deck.id}
-          revision={deck.revision}
-          name={deck.name}
-        />
-      </Stack>
-
-      <Stack component="section" gap="xs" aria-labelledby="deck-cards-heading">
-        <SectionTitle id="deck-cards-heading">入れたカード</SectionTitle>
-        {deckRows.length === 0 ? (
-          <Text>
-            カードが入っていません。下の「カードを探す」から入れてください
-          </Text>
-        ) : (
-          <CardCountsForm
-            action={setPresetDeckCardCounts}
-            id={deck.id}
-            revision={deck.revision}
-            rows={deckRows}
-          />
-        )}
-      </Stack>
-
-      <Stack component="section" gap="xs" aria-labelledby="candidates-heading">
-        <SectionTitle id="candidates-heading">カードを探す</SectionTitle>
-        <Paper p="md">
-          <Form action={`/preset-decks/${deck.id}`}>
-            <Stack gap="xs" align="flex-start">
-              <TextInput label="名前" name="name" defaultValue={name} />
-              <Fieldset legend="種類" variant="unstyled">
-                <Group gap="md">
-                  {CARD_TYPES.map((type) => (
-                    <Checkbox
-                      key={type.value}
-                      name="type"
-                      value={type.value}
-                      label={type.label}
-                      defaultChecked={types.includes(type.value)}
-                    />
-                  ))}
-                </Group>
-              </Fieldset>
-              <Button type="submit" variant="default">
-                絞り込む
-              </Button>
-            </Stack>
-          </Form>
-        </Paper>
-        <Candidates
-          result={candidates}
-          deckId={deck.id}
-          revision={deck.revision}
-          counts={counts}
-          name={name}
-          types={types}
-        />
-      </Stack>
-
-      <Stack component="section" gap="xs" aria-labelledby="delete-heading">
-        <SectionTitle id="delete-heading">削除</SectionTitle>
+      <Group gap="md" align="flex-start" role="group" aria-label="状態の操作">
         <DeleteDeck
           action={deletePresetDeck}
           id={deck.id}
           revision={deck.revision}
           name={deck.name}
+        />
+      </Group>
+
+      <Stack component="section" gap="xs" aria-labelledby="deck-cards-heading">
+        <Group gap="md">
+          <SectionTitle id="deck-cards-heading">入れたカード</SectionTitle>
+          <UrlEditDialog
+            name="cards"
+            label="入れたカードを編集する"
+            title="入れたカード"
+            opened={editing}
+          >
+            {/* 左に入れたカード、右にカードを探す欄を並べる。どちらも枚数を変えて保存する（保存はそれぞれ） */}
+            <Grid gap="xl" align="flex-start">
+              <GridCol span={{ base: 12, md: 5 }}>
+                <Stack component="section" gap="xs" aria-label="デッキの中身">
+                  <Text fw={700}>入れたカード（{deck.totalCount} 枚）</Text>
+                  {/* 種類の多いデッキでもダイアログ全体を縦にスクロールさせず、この欄の中だけをスクロールさせる */}
+                  <ScrollAreaAutosize mah="calc(100dvh - 260px)" type="auto">
+                    {deckRows.length === 0 ? (
+                      <Text>
+                        カードが入っていません。右の「カードを探す」から入れてください
+                      </Text>
+                    ) : (
+                      <CardCountsForm
+                        action={setPresetDeckCardCounts}
+                        id={deck.id}
+                        revision={deck.revision}
+                        rows={deckRows}
+                        columns={2}
+                      />
+                    )}
+                  </ScrollAreaAutosize>
+                </Stack>
+              </GridCol>
+              <GridCol span={{ base: 12, md: 7 }}>
+                <Stack
+                  component="section"
+                  gap="xs"
+                  aria-labelledby="candidates-heading"
+                >
+                  <Text id="candidates-heading" fw={700}>
+                    カードを探す
+                  </Text>
+                  <Form action={`/preset-decks/${deck.id}`}>
+                    <input type="hidden" name="edit" value="cards" />
+                    {/* 名前・種類・絞り込むを 1 行に並べ、札の場所を空ける */}
+                    <Group gap="md" align="flex-end" wrap="nowrap">
+                      <TextInput
+                        label="名前"
+                        name="name"
+                        defaultValue={name}
+                        w={200}
+                      />
+                      <Fieldset legend="種類" variant="unstyled">
+                        <Group gap="sm" wrap="nowrap">
+                          {CARD_TYPES.map((type) => (
+                            <Checkbox
+                              key={type.value}
+                              name="type"
+                              value={type.value}
+                              label={type.label}
+                              defaultChecked={types.includes(type.value)}
+                            />
+                          ))}
+                        </Group>
+                      </Fieldset>
+                      <Button type="submit" variant="default">
+                        絞り込む
+                      </Button>
+                    </Group>
+                  </Form>
+                  <Candidates
+                    result={candidates}
+                    deckId={deck.id}
+                    revision={deck.revision}
+                    counts={counts}
+                    name={name}
+                    types={types}
+                  />
+                </Stack>
+              </GridCol>
+            </Grid>
+          </UrlEditDialog>
+        </Group>
+        <DeckCardsView
+          rows={deckRows}
+          empty="カードが入っていません。「入れたカードを編集する」から入れてください"
         />
       </Stack>
     </PageShell>
@@ -304,6 +351,7 @@ function Candidates({
               action={setPresetDeckCardCounts}
               id={deckId}
               revision={revision}
+              columns={3}
               rows={cards.edges.map(({ node }) => ({
                 cardId: node.id,
                 name: node.name,

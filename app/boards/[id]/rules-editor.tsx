@@ -9,6 +9,7 @@ import {
   TextInput,
 } from "@mantine/core";
 import { useActionState } from "react";
+import { useCloseOnSaved } from "../../edit-dialog";
 import { RULE_LABELS, type RuleField, ruleStep } from "../../messages";
 import { ErrorText, StatusText } from "../../ui";
 import type { ChangeRulesState, Rules } from "./rules-form";
@@ -30,6 +31,7 @@ export function RulesEditor({
   rules: Rules;
 }) {
   const [state, formAction, isPending] = useActionState(action, initialState);
+  useCloseOnSaved(state, initialState);
   const kept = state.revision === revision ? state : {};
 
   return (
@@ -48,7 +50,8 @@ export function RulesEditor({
         <input type="hidden" name="id" value={id} />
         <input type="hidden" name="revision" value={revision} />
         <Stack gap="sm">
-          <SimpleGrid cols={{ base: 1, xs: 2, sm: 3 }}>
+          {/* 詳細の表示と同じ 4 列・同じ順に並べ、欄は下の線でそろえる（2026-11-30 オーナー。studio#111） */}
+          <SimpleGrid cols={{ base: 2, sm: 4 }} style={{ alignItems: "end" }}>
             {(Object.keys(RULE_LABELS) as RuleField[]).map((field) => (
               <TextInput
                 key={field}

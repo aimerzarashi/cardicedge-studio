@@ -33,7 +33,7 @@ import { RARITY_LABELS } from "@/lib/rarity";
 import { all, first } from "@/lib/search-params";
 import { isStatus, STATUS_LABELS, STATUSES } from "@/lib/status";
 import { spellEffectLabel } from "../messages";
-import { ErrorText, PageShell, TextLink } from "../ui";
+import { ErrorText, LinkButton, PageShell, TextLink } from "../ui";
 import { publishCard, retireCard } from "./actions";
 import { CardStatusButton } from "./card-status-button";
 
@@ -240,11 +240,17 @@ export default async function CardsPage({ searchParams }: PageProps<"/cards">) {
     <PageShell
       title="カードの一覧"
       links={
-        <>
-          <TextLink href="/creatures/new">Creature を登録</TextLink>
-          <TextLink href="/items/new">Item を登録</TextLink>
-          <TextLink href="/spells/new">Spell を登録</TextLink>
-        </>
+        <Group gap="sm">
+          <LinkButton href="/creatures/new" size="xs">
+            Creature を登録
+          </LinkButton>
+          <LinkButton href="/items/new" size="xs">
+            Item を登録
+          </LinkButton>
+          <LinkButton href="/spells/new" size="xs">
+            Spell を登録
+          </LinkButton>
+        </Group>
       }
     >
       <Paper p="md">

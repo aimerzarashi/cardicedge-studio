@@ -32,10 +32,11 @@ export async function searchCards(
   count: number,
 ) {
   await expect(async () => {
-    await page.goto(`${deckURL}?name=${encodeURIComponent(name)}`);
-    await expect(section(page, "カードを探す").locator("tbody tr")).toHaveCount(
-      count,
-    );
+    // 探す欄は「入れたカードを編集する」のダイアログ（?edit=cards）の中にある（studio#111）
+    await page.goto(`${deckURL}?edit=cards&name=${encodeURIComponent(name)}`);
+    await expect(
+      section(page, "カードを探す").locator("[data-card]"),
+    ).toHaveCount(count);
   }).toPass();
 }
 

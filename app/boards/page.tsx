@@ -28,7 +28,7 @@ import { dateTimeFormat } from "@/lib/format";
 import { all, first } from "@/lib/search-params";
 import { isStatus, STATUS_LABELS, STATUSES } from "@/lib/status";
 import { RULE_LABELS, type RuleField } from "../messages";
-import { ErrorText, PageShell, TextLink } from "../ui";
+import { ErrorText, LinkButton, PageShell, TextLink } from "../ui";
 import styles from "./board.module.css";
 import { tileLabel } from "./board-layout";
 import { LEGEND } from "./board-paint";
@@ -68,7 +68,7 @@ const RULE_GROUPS: {
     ],
   },
   {
-    label: "土地の\n基本の値",
+    label: "土地の\n価値の基準",
     fields: [{ field: "baseLandValue", short: "" }],
   },
 ];
@@ -229,7 +229,11 @@ export default async function BoardsPage({
     <PageShell
       title="ボードの一覧"
       size="xl"
-      links={<TextLink href="/boards/new">ボードを登録</TextLink>}
+      links={
+        <LinkButton href="/boards/new" size="xs">
+          ボードを登録
+        </LinkButton>
+      }
     >
       <Paper p="md">
         <Form action="/boards">

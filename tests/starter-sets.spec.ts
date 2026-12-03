@@ -1,6 +1,12 @@
 import type { Page } from "@playwright/test";
 import { createPublishedBoard } from "./board";
 import { loginAsOperator, uniqueName } from "./card";
+import {
+  closeEditor,
+  expectClosed,
+  openEditor,
+  statusActions,
+} from "./edit-dialog";
 import { expect, test } from "./fixtures";
 import { createPublishedGrantDeck } from "./grant-deck";
 import { createPublishedNpcAvatar } from "./npc-avatar";
@@ -26,7 +32,7 @@ function detail(page: Page, term: string) {
 // 公開中・使用不可にして終えるための後始末
 async function retire(page: Page, setURL: string) {
   await page.goto(setURL);
-  await section(page, "公開")
+  await statusActions(page)
     .getByRole("button", { name: "使用不可にする" })
     .click();
   await expect(detail(page, "状態")).toHaveText("使用不可");
@@ -39,7 +45,9 @@ async function createPublishableStarterSet(page: Page, name: string) {
   const setURL = await createStarterSet(page, name);
   const candidates = section(page, "デッキを探す");
   await expect(async () => {
-    await page.goto(`${setURL}?deckName=${encodeURIComponent(deckName)}`);
+    await page.goto(
+      `${setURL}?edit=deck&deckName=${encodeURIComponent(deckName)}`,
+    );
     await expect(
       candidates.getByRole("button", { name: `${deckName}を割り当てる` }),
     ).toBeVisible({ timeout: 1_000 });
@@ -47,7 +55,10 @@ async function createPublishableStarterSet(page: Page, name: string) {
   await candidates
     .getByRole("button", { name: `${deckName}を割り当てる` })
     .click();
-  await expect(section(page, "配るデッキ").locator("tbody tr")).toHaveCount(1);
+  await expect(
+    section(page, "割り当てたデッキ").locator("tbody tr"),
+  ).toHaveCount(1);
+  await closeEditor(page.getByRole("dialog"));
   return setURL;
 }
 
@@ -92,13 +103,18 @@ test("名前を変えると詳細の見出しと入力欄が新しい名前に�
   await page.goto(await createStarterSet(page, uniqueName("新人向け")));
   const renamed = uniqueName("復帰向け");
 
-  const rename = section(page, "名前の変更");
+  const rename = await openEditor(page, "名前を編集する", (d) =>
+    d.getByLabel("名前"),
+  );
   await rename.getByLabel("名前").fill(renamed);
   await rename.getByRole("button", { name: "名前を変える" }).click();
 
-  await expect(rename.getByText("名前を変えました")).toBeVisible();
+  await expectClosed(rename);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(renamed);
-  await expect(rename.getByLabel("名前")).toHaveValue(renamed);
+  const reopened = await openEditor(page, "名前を編集する", (d) =>
+    d.getByLabel("名前"),
+  );
+  await expect(reopened.getByLabel("名前")).toHaveValue(renamed);
 });
 
 test("配るデッキ・解放するボード・解放する NPC を探して割り当てると表と一覧に出て、外すと消える", async ({
@@ -113,25 +129,43 @@ test("配るデッキ・解放するボード・解放する NPC を探して割
   await createPublishedNpcAvatar(page, npcName);
   const setName = uniqueName("新人向け");
   const setURL = await createStarterSet(page, setName);
-  const search = new URLSearchParams({ deckName, boardName, npcName });
+  // 探して割り当てるのは、種類ごとの「〜を編集する」のダイアログ（?edit=deck・board・npc）の中（studio#111）
   const targets = [
-    { assigned: "配るデッキ", find: "デッキを探す", name: deckName },
-    { assigned: "解放するボード", find: "ボードを探す", name: boardName },
-    { assigned: "解放する NPC", find: "NPC を探す", name: npcName },
+    {
+      kind: "deck",
+      shown: "配るデッキ",
+      assigned: "割り当てたデッキ",
+      find: "デッキを探す",
+      name: deckName,
+    },
+    {
+      kind: "board",
+      shown: "解放するボード",
+      assigned: "割り当てたボード",
+      find: "ボードを探す",
+      name: boardName,
+    },
+    {
+      kind: "npc",
+      shown: "解放する NPC",
+      assigned: "割り当てた NPC",
+      find: "NPC を探す",
+      name: npcName,
+    },
   ];
-  // 一覧は投影から読むため、3 つとも出るまで開き直す
-  await expect(async () => {
-    await page.goto(`${setURL}?${search}`);
-    for (const { find, name } of targets) {
+  const dialogURL = (kind: string, name: string) =>
+    `${setURL}?${new URLSearchParams({ edit: kind, [`${kind}Name`]: name })}`;
+
+  for (const { kind, shown, assigned, find, name } of targets) {
+    // 一覧は投影から読むため、出るまで開き直す
+    await expect(async () => {
+      await page.goto(dialogURL(kind, name));
       await expect(
         section(page, find).getByRole("button", {
           name: `${name}を割り当てる`,
         }),
       ).toBeVisible({ timeout: 1_000 });
-    }
-  }).toPass();
-
-  for (const { assigned, find, name } of targets) {
+    }).toPass();
     await expect(
       section(page, assigned).getByText("割り当てていません"),
     ).toBeVisible();
@@ -144,14 +178,16 @@ test("配るデッキ・解放するボード・解放する NPC を探して割
       name,
     );
     await expect(section(page, find).getByText("割り当て済み")).toBeVisible();
+    await closeEditor(page.getByRole("dialog"));
+    await expect(section(page, shown)).toContainText(name);
   }
   await page.goto(`/starter-sets?name=${encodeURIComponent(setName)}`);
   await expect(setRows(page).first()).toContainText(deckName);
   await expect(setRows(page).first()).toContainText(boardName);
   await expect(setRows(page).first()).toContainText(npcName);
-  await page.goto(`${setURL}?${search}`);
 
-  for (const { assigned, find, name } of targets) {
+  for (const { kind, assigned, find, name } of targets) {
+    await page.goto(dialogURL(kind, name));
     await section(page, assigned)
       .getByRole("button", { name: `${name}を外す` })
       .click();
@@ -173,20 +209,27 @@ test("公開すると変更と削除ができなくなり、使用不可にす�
     uniqueName("新人向け"),
   );
   try {
-    const publish = section(page, "公開");
+    const publish = statusActions(page);
     await publish.getByRole("button", { name: "公開する" }).click();
     await expect(publish.getByText("公開しました")).toBeVisible();
     await expect(detail(page, "状態")).toHaveText("公開中");
-    await expect(section(page, "名前の変更")).toHaveCount(0);
-    await expect(section(page, "削除")).toHaveCount(0);
-    // 公開後は割り当てた中身を見られるだけで、外す・探す欄は無い
+    await expect(
+      page.getByRole("button", { name: "名前を編集する" }),
+    ).toHaveCount(0);
+    await expect(
+      statusActions(page).getByRole("button", { name: "削除する" }),
+    ).toHaveCount(0);
+    // 公開後は割り当てた中身を見られるだけで、編集のダイアログを開くボタンは無い
     await expect(section(page, "配るデッキ").locator("tbody tr")).toHaveCount(
       1,
     );
-    await expect(section(page, "配るデッキ").getByRole("button")).toHaveCount(
-      0,
-    );
-    await expect(section(page, "デッキを探す")).toHaveCount(0);
+    for (const name of [
+      "配るデッキを編集する",
+      "解放するボードを編集する",
+      "解放する NPC を編集する",
+    ]) {
+      await expect(page.getByRole("link", { name })).toHaveCount(0);
+    }
 
     await publish.getByRole("button", { name: "使用不可にする" }).click();
     await expect(publish.getByText("使用不可にしました")).toBeVisible();
@@ -210,12 +253,12 @@ test("ほかに公開中のスターターセットがあると、上限の数�
   );
   try {
     await page.goto(first);
-    const publishFirst = section(page, "公開");
+    const publishFirst = statusActions(page);
     await publishFirst.getByRole("button", { name: "公開する" }).click();
     await expect(publishFirst.getByText("公開しました")).toBeVisible();
 
     await page.goto(second);
-    const publish = section(page, "公開");
+    const publish = statusActions(page);
     await publish.getByRole("button", { name: "公開する" }).click();
     await expect(
       publish.getByText(
@@ -234,12 +277,10 @@ test("配るデッキを割り当てていないスターターセットを公�
   await loginAsOperator(page);
   await page.goto(await createStarterSet(page, uniqueName("新人向け")));
 
-  await section(page, "公開").getByRole("button", { name: "公開する" }).click();
+  await statusActions(page).getByRole("button", { name: "公開する" }).click();
 
   await expect(
-    section(page, "公開").getByText(
-      "配るデッキを割り当ててから公開してください",
-    ),
+    statusActions(page).getByText("配るデッキを割り当ててから公開してください"),
   ).toBeVisible();
   await expect(detail(page, "状態")).toHaveText("準備中");
 });
@@ -276,7 +317,7 @@ test("削除を確かめてから削除すると一覧の画面に移り、詳�
   const setURL = await createStarterSet(page, name);
   await page.goto(setURL);
 
-  const del = section(page, "削除");
+  const del = statusActions(page);
   await del.getByRole("button", { name: "削除する" }).click();
   await expect(
     del.getByText(`「${name}」を削除します。よろしいですか？`),
@@ -303,11 +344,16 @@ test("ほかの画面で先に公開されていると、名前は変わらず�
     const other = await page.context().newPage();
     await other.goto(setURL);
     await expect(other.getByRole("heading", { level: 1 })).toHaveText(name);
-    const publish = section(page, "公開");
+    const stale = other.getByRole("dialog");
+    await expect(async () => {
+      await other.getByRole("button", { name: "名前を編集する" }).click();
+      await expect(stale.getByLabel("名前")).toBeVisible({ timeout: 1000 });
+    }).toPass();
+    const publish = statusActions(page);
     await publish.getByRole("button", { name: "公開する" }).click();
     await expect(publish.getByText("公開しました")).toBeVisible();
 
-    const stale = section(other, "名前の変更");
+    // もう 1 つのページは、変わる前の詳細のままダイアログを開いておいた（開き直すと読み直して、変わった後の版になる）
     await stale.getByLabel("名前").fill(uniqueName("復帰向け"));
     await stale.getByRole("button", { name: "名前を変える" }).click();
 
