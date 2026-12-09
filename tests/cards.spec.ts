@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { login, signUpAndVerify } from "./account";
 import {
+  createCreature,
   loginAsOperator,
   openCardRow,
   publishCard,
@@ -604,7 +605,9 @@ test("コストに 0 未満を入れると入力の誤りが表示され、入�
   await expect(cost.getByLabel("コスト")).toHaveValue("-1");
 });
 
-test("公開中のカードの詳細は性能を表示だけにする", async ({ page }) => {
+test("公開中のカードの詳細は性能を表示だけにし、名前は変えられる", async ({
+  page,
+}) => {
   await loginAsOperator(page);
   const name = uniqueName("ノーム");
   await registerCreature(page, name);
@@ -613,10 +616,47 @@ test("公開中のカードの詳細は性能を表示だけにする", async ({
   await page.getByRole("link", { name }).click();
 
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-  await expect(page.getByRole("button", { name: /を編集する$/ })).toHaveCount(
-    0,
-  );
+  await expect(
+    page.getByRole("button", { name: /^(?!名前を).*を編集する$/ }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "名前を編集する" }),
+  ).toBeVisible();
   await expect(page.getByText("コスト", { exact: true })).toBeVisible();
+});
+
+test("公開中のカードの名前を変えると詳細と一覧に出て、使われている名前では重複が表示され、入力した値が残る", async ({
+  page,
+}) => {
+  await loginAsOperator(page);
+  const name = uniqueName("サラマンダー");
+  const used = uniqueName("ウンディーネ");
+  await createCreature(page, used);
+  await registerCreature(page, name);
+  await expect(page.getByText(`「${name}」を登録しました`)).toBeVisible();
+  await publishCard(page, name);
+  await page.getByRole("link", { name }).click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+
+  const dialog = await openEditor(page, "名前を編集する", (editor) =>
+    editor.getByRole("button", { name: "名前を変える" }),
+  );
+  await dialog.getByLabel("名前").fill(used);
+  await dialog.getByRole("button", { name: "名前を変える" }).click();
+  await expect(
+    dialog.getByText("この名前はすでに使われています"),
+  ).toBeVisible();
+  await expect(dialog.getByLabel("名前")).toHaveValue(used);
+
+  const renamed = uniqueName("イフリート");
+  await dialog.getByLabel("名前").fill(renamed);
+  await dialog.getByRole("button", { name: "名前を変える" }).click();
+  await expectClosed(dialog);
+  await expect(
+    page.getByRole("heading", { level: 1, name: renamed }),
+  ).toBeVisible();
+  const row = await openCardRow(page, renamed);
+  await expect(row).toContainText("公開中");
 });
 
 test("ログインした後の画面からトップへ戻れる", async ({ page }) => {

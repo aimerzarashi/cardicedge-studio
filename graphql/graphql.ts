@@ -787,6 +787,16 @@ export type RenameBoardInput = {
   revision: string;
 };
 
+/** カードの名前を変える入力 */
+export type RenameCardInput = {
+  /** カード（Creature・Item・Spell）の公開用の ID */
+  id: string;
+  /** 変えた後の名前（前後の空白を除いて 1〜50 文字） */
+  name: string;
+  /** 画面が見ていたカードの revision */
+  revision: string;
+};
+
 /** 配布デッキの名前を変える入力 */
 export type RenameGrantDeckInput = {
   /** 配布デッキの公開用の ID */
@@ -1520,6 +1530,38 @@ export type ChangeItemEffectsMutation = { changeItemEffects:
         | { __typename: 'FieldTotalMismatch', field: string }
         | { __typename: 'FieldTotalTooLarge', field: string }
         | { __typename: 'FieldUnavailable', field: string }
+      > }
+   };
+
+export type RenameCardMutationVariables = Exact<{
+  input: RenameCardInput;
+}>;
+
+
+export type RenameCardMutation = { renameCard:
+    | { __typename: 'CardNameAlreadyInUseError' }
+    | { __typename: 'CardNotFoundError' }
+    | { __typename: 'ForbiddenError' }
+    | { __typename: 'RenameCardSuccess', id: string, revision: string }
+    | { __typename: 'RevisionConflictError' }
+    | { __typename: 'ValidationErrors', errors: Array<
+        | { __typename: 'FieldDuplicated' }
+        | { __typename: 'FieldGreaterThan' }
+        | { __typename: 'FieldInvalidFormat' }
+        | { __typename: 'FieldLessThan' }
+        | { __typename: 'FieldNotAdjacent' }
+        | { __typename: 'FieldNotFound' }
+        | { __typename: 'FieldNotGreaterThan' }
+        | { __typename: 'FieldNotPairable' }
+        | { __typename: 'FieldOutOfRange' }
+        | { __typename: 'FieldPairKindMismatch' }
+        | { __typename: 'FieldPairedWithSelf' }
+        | { __typename: 'FieldRequired' }
+        | { __typename: 'FieldTooLong', max: number }
+        | { __typename: 'FieldTooSmall' }
+        | { __typename: 'FieldTotalMismatch' }
+        | { __typename: 'FieldTotalTooLarge' }
+        | { __typename: 'FieldUnavailable' }
       > }
    };
 
@@ -3683,6 +3725,25 @@ export const ChangeItemEffectsDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<ChangeItemEffectsMutation, ChangeItemEffectsMutationVariables>;
+export const RenameCardDocument = new TypedDocumentString(`
+    mutation RenameCard($input: RenameCardInput!) {
+  renameCard(input: $input) {
+    __typename
+    ... on RenameCardSuccess {
+      id
+      revision
+    }
+    ... on ValidationErrors {
+      errors {
+        __typename
+        ... on FieldTooLong {
+          max
+        }
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<RenameCardMutation, RenameCardMutationVariables>;
 export const ChangeSpellEffectDocument = new TypedDocumentString(`
     mutation ChangeSpellEffect($input: ChangeSpellEffectInput!) {
   changeSpellEffect(input: $input) {

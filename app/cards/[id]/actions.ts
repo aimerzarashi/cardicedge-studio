@@ -23,7 +23,7 @@ import {
 } from "@/lib/effect";
 import { isItemCategory } from "@/lib/item-category";
 import { isRarity } from "@/lib/rarity";
-import { type Notice, target } from "../../deck-form";
+import { type Notice, type RenameDeckState, target } from "../../deck-form";
 import {
   CARD_NOT_DRAFT,
   CORE_UNAVAILABLE,
@@ -36,7 +36,9 @@ import {
   FORBIDDEN,
   INVALID_TARGET,
   ITEM_EFFECT_NOT_ALLOWED,
+  NAME_ALREADY_IN_USE,
   NOT_REFLECTED,
+  nameErrorMessage,
   OPPONENT_ELEMENTS_INVALID,
   REVISION_CONFLICT,
   SPELL_EFFECT_KINDS,
@@ -204,6 +206,64 @@ const changeItemEffectsMutation = graphql(`
     }
   }
 `);
+
+const renameCardMutation = graphql(`
+  mutation RenameCard($input: RenameCardInput!) {
+    renameCard(input: $input) {
+      __typename
+      ... on RenameCardSuccess {
+        id
+        revision
+      }
+      ... on ValidationErrors {
+        errors {
+          __typename
+          ... on FieldTooLong {
+            max
+          }
+        }
+      }
+    }
+  }
+`);
+
+// 名前はどの状態のカードでも変えられる（core#223）
+export async function renameCard(
+  _previous: RenameDeckState,
+  form: FormData,
+): Promise<RenameDeckState> {
+  const card = target(form);
+  const name = form.get("name");
+  if (card === undefined || typeof name !== "string") {
+    return { error: INVALID_TARGET };
+  }
+
+  const result = await callCore(renameCardMutation, {
+    input: { id: card.id, revision: card.revision, name },
+  });
+  if (!result.ok) {
+    return { revision: card.revision, value: name, error: CORE_UNAVAILABLE };
+  }
+  const renamed = result.data.renameCard;
+  switch (renamed.__typename) {
+    case "RenameCardSuccess":
+      return showChanged(card.id, renamed.revision);
+    case "ValidationErrors":
+      return {
+        revision: card.revision,
+        value: name,
+        nameError: nameErrorMessage(renamed.errors),
+      };
+    case "CardNameAlreadyInUseError":
+      return {
+        revision: card.revision,
+        value: name,
+        nameError: NAME_ALREADY_IN_USE,
+      };
+    default:
+      return failed(renamed.__typename);
+  }
+}
 
 // 操作の後は、結果の revision が詳細に届くのを待ってから画面を読み直す（投影の遅れで古い値を出さないため）
 async function showChanged(id: string, revision: string): Promise<Notice> {

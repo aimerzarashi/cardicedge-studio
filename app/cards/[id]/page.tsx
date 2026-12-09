@@ -19,6 +19,7 @@ import { RARITY_LABELS } from "@/lib/rarity";
 import { STATUS_LABELS } from "@/lib/status";
 import { EditDialog } from "../../edit-dialog";
 import { spellEffectLabel, spellEffectValue } from "../../messages";
+import { RenameDeckForm } from "../../rename-deck-form";
 import { ErrorText, PageShell, SectionTitle, TextLink } from "../../ui";
 import { publishCard, retireCard } from "../actions";
 import { CardStatusButton } from "../card-status-button";
@@ -33,6 +34,7 @@ import {
   changeItemCategory,
   changeItemEffects,
   changeSpellEffect,
+  renameCard,
 } from "./actions";
 import {
   CategoryForm,
@@ -257,7 +259,21 @@ export default async function CardPage({ params }: PageProps<"/cards/[id]">) {
   const effects =
     card.__typename === "Spell" ? [] : card.effects.map(effectView);
   return (
-    <PageShell title={card.name} links={BACK_LINK}>
+    <PageShell
+      title={card.name}
+      links={BACK_LINK}
+      titleAside={
+        // 名前はどの状態でも変えられる（性能と違い、公開中・使用不可でも。core#223）
+        <EditDialog label="名前を編集する" title="名前">
+          <RenameDeckForm
+            action={renameCard}
+            id={card.id}
+            revision={card.revision}
+            name={card.name}
+          />
+        </EditDialog>
+      }
+    >
       <dl className="ds-dl" style={inlineDl(4, { noWrap: true })}>
         <dt>種類</dt>
         <dd>{CARD_TYPE_LABELS[card.__typename]}</dd>
