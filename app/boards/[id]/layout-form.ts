@@ -26,7 +26,7 @@ export type LayoutError = {
 
 // 誤りは、画面で見た版（revision）に結びつける。編集中のレイアウトは画面の状態（layout-editor.tsx）が持つため、ここには残さない
 export type ChangeLayoutState = Notice & {
-  revision?: number;
+  revision?: string;
   layoutErrors?: LayoutError[];
 };
 

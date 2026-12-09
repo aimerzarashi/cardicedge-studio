@@ -30,7 +30,7 @@ const retireCardMutation = graphql(`
 
 async function showChanged(
   card: { id: string },
-  revision: number,
+  revision: string,
   status: string,
 ): Promise<Notice> {
   const reached = await waitCard(card.id, revision);

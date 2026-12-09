@@ -24,10 +24,10 @@ export function DeleteDeck({
 }: {
   action: (previous: Notice, form: FormData) => Promise<Notice>;
   id: string;
-  revision: number;
+  revision: string;
   name: string;
 }) {
-  const [confirmingAt, setConfirmingAt] = useState<number>();
+  const [confirmingAt, setConfirmingAt] = useState<string>();
   const [state, formAction, isPending] = useActionState(action, initialState);
   const confirming = confirmingAt === revision;
 

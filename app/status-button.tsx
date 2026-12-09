@@ -19,7 +19,7 @@ export function StatusButton({
   action: (previous: PublishState, form: FormData) => Promise<PublishState>;
   label: string;
   id: string;
-  revision: number;
+  revision: string;
   tone?: ButtonTone;
 }) {
   const [state, formAction, isPending] = useActionState(action, initialState);

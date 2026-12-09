@@ -412,7 +412,7 @@ function ItemsSection({
   candidates,
 }: {
   setId: string;
-  revision: number;
+  revision: string;
   draft: boolean;
   search: SearchState;
   edit: string | undefined;

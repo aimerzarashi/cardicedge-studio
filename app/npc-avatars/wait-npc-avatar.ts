@@ -1,5 +1,6 @@
 import "server-only";
 import { npcAvatarRevisionQuery } from "@/app/npc-avatars/operations";
+import { revisionReached } from "@/app/revision";
 import { callCore } from "@/lib/core";
 
 // app/preset-decks/wait-preset-deck.ts と同じ。投影の遅れは数 ms のため、ふつうは 1〜2 回で届く。届かないのは投影が止まっているときなので、長くは待たない
@@ -11,7 +12,7 @@ const INTERVAL_MS = 50;
 // 登録の直後は、届くまで詳細が「見つからない」になる
 export async function waitNpcAvatar(
   id: string,
-  revision: number,
+  revision: string,
 ): Promise<"reached" | "timeout"> {
   const deadline = Date.now() + TIMEOUT_MS;
   while (Date.now() < deadline) {
@@ -19,7 +20,7 @@ export async function waitNpcAvatar(
     if (
       result.ok &&
       result.data.npcAvatar.__typename === "NpcAvatar" &&
-      result.data.npcAvatar.revision >= revision
+      revisionReached(result.data.npcAvatar.revision, revision)
     ) {
       return "reached";
     }

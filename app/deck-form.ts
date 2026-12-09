@@ -1,3 +1,4 @@
+import { readRevision } from "@/app/revision";
 import type { PublishProblem } from "./boards/publish-problem";
 import { cardErrorMessage, formErrorMessage } from "./messages";
 
@@ -8,7 +9,7 @@ export type Notice = { status?: string; error?: string };
 
 // 公開・使用不可にするボタンの結果。公開できなかったボードは、理由の一覧を、画面で見た版（revision）に結びつけて返す
 export type PublishState = Notice & {
-  revision?: number;
+  revision?: string;
   problems?: PublishProblem[];
 };
 
@@ -25,7 +26,7 @@ export type RegisterFromPresetDeckState = {
 };
 
 // 入力した値と誤りは、画面で見た版（revision）に結びつける。ほかの操作で版が変わった後は、古い版で入力した値を残さない
-export type Kept = { revision?: number };
+export type Kept = { revision?: string };
 
 export type RenameDeckState = Notice &
   Kept & {
@@ -45,10 +46,10 @@ export type SetCardCountsState = Notice &
 // 操作の対象（どのデッキの、画面で見たどの版か）は、画面が隠し項目で送る
 export function target(
   form: FormData,
-): { id: string; revision: number } | undefined {
+): { id: string; revision: string } | undefined {
   const id = form.get("id");
-  const revision = Number(form.get("revision"));
-  if (typeof id !== "string" || !Number.isInteger(revision)) {
+  const revision = readRevision(form.get("revision"));
+  if (typeof id !== "string" || revision === undefined) {
     return undefined;
   }
   return { id, revision };
@@ -69,7 +70,7 @@ type ParsedCounts =
 
 export function parseCardCounts(
   form: FormData,
-  revision: number,
+  revision: string,
 ): ParsedCounts {
   const counts: Record<string, string> = {};
   const cardErrors: Record<string, string> = {};

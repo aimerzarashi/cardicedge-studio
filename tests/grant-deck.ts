@@ -5,6 +5,7 @@ import {
   registerGrantDeckMutation,
   setGrantDeckCardCountsMutation,
 } from "@/app/grant-decks/operations";
+import { revisionReached } from "@/app/revision";
 import { createPublishedCreatures } from "./card";
 import { callCore, expectSuccess, untilReached } from "./core";
 import { expect } from "./fixtures";
@@ -21,12 +22,12 @@ export async function registerGrantDeck(page: Page, name: string) {
 
 // ここから下は、確かめたいことの前準備として配布デッキを入れる道具。画面で空から登録する流れは grant-decks.spec.ts で確かめている。
 // ログインしてから呼ぶ。投影に届くまで待つため、返した URL をすぐ開ける
-async function untilGrantDeckReached(page: Page, id: string, revision: number) {
+async function untilGrantDeckReached(page: Page, id: string, revision: string) {
   await untilReached(`配布デッキ ${id} が詳細に届く`, async () => {
     const data = await callCore(page, grantDeckRevisionQuery, { id });
     return (
       data.grantDeck.__typename === "GrantDeck" &&
-      data.grantDeck.revision >= revision
+      revisionReached(data.grantDeck.revision, revision)
     );
   });
 }

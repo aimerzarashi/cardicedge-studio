@@ -38,7 +38,7 @@ export function CardCountsForm({
     form: FormData,
   ) => Promise<SetCardCountsState>;
   id: string;
-  revision: number;
+  revision: string;
   rows: CardCountRow[];
   // 1 行に並べる札の数
   columns?: number;

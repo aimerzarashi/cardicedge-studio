@@ -101,7 +101,7 @@ export function CostForm({
 }: {
   action: Action;
   id: string;
-  revision: number;
+  revision: string;
   cost: number;
 }) {
   const [state, formAction, isPending] = useActionState(action, initialState);
@@ -145,7 +145,7 @@ export function RarityForm({
 }: {
   action: Action;
   id: string;
-  revision: number;
+  revision: string;
   rarity: CardRarity;
 }) {
   const [state, formAction, isPending] = useActionState(action, initialState);
@@ -185,7 +185,7 @@ export function ElementsForm({
 }: {
   action: (previous: ElementsState, form: FormData) => Promise<ElementsState>;
   id: string;
-  revision: number;
+  revision: string;
   elements: CreatureElement[];
 }) {
   const [state, formAction, isPending] = useActionState(action, initialState);
@@ -241,7 +241,7 @@ export function PlacementRestrictionsForm({
 }: {
   action: (previous: Notice, form: FormData) => Promise<Notice>;
   id: string;
-  revision: number;
+  revision: string;
   placementRestrictions: BoardTileElement[];
 }) {
   const [state, formAction, isPending] = useActionState(action, initialState);
@@ -288,7 +288,7 @@ export function ItemRestrictionsForm({
 }: {
   action: (previous: Notice, form: FormData) => Promise<Notice>;
   id: string;
-  revision: number;
+  revision: string;
   itemRestrictions: ItemCategory[];
 }) {
   const [state, formAction, isPending] = useActionState(action, initialState);
@@ -335,7 +335,7 @@ export function StatsForm({
 }: {
   action: (previous: StatsState, form: FormData) => Promise<StatsState>;
   id: string;
-  revision: number;
+  revision: string;
   attack: number;
   hitPoints: number;
 }) {
@@ -390,7 +390,7 @@ export function EffectForm({
 }: {
   action: (previous: EffectState, form: FormData) => Promise<EffectState>;
   id: string;
-  revision: number;
+  revision: string;
   // 今の効果の種類と値（効果なしは kind が none。ターン数はターンをまたいで効き続ける効果だけ）
   effect: { kind: string; value: number | null; turns: number | null };
 }) {
@@ -452,7 +452,7 @@ export function CategoryForm({
 }: {
   action: Action;
   id: string;
-  revision: number;
+  revision: string;
   category: ItemCategory;
 }) {
   const [state, formAction, isPending] = useActionState(action, initialState);
@@ -497,7 +497,7 @@ export function EffectsForm({
 }: {
   action: (previous: EffectsState, form: FormData) => Promise<EffectsState>;
   id: string;
-  revision: number;
+  revision: string;
   allowedKinds: EffectKind[];
   effects: EffectView[];
   // 編集するまとまり（lib/effect-categories.ts の label）。ほかのまとまりの今の効果は、見えない欄でそのまま送る（core は効果の

@@ -27,7 +27,7 @@ export function RulesEditor({
     form: FormData,
   ) => Promise<ChangeRulesState>;
   id: string;
-  revision: number;
+  revision: string;
   rules: Rules;
 }) {
   const [state, formAction, isPending] = useActionState(action, initialState);

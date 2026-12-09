@@ -576,7 +576,7 @@ function Candidates({
 }: {
   result: CoreResult<NpcAvatarCandidateDecksQuery>;
   avatarId: string;
-  revision: number;
+  revision: string;
   assigned: string[];
   name: string;
 }) {
@@ -670,7 +670,7 @@ function MindsetCandidates({
 }: {
   result: CoreResult<NpcAvatarCandidateMindsetsQuery>;
   avatarId: string;
-  revision: number;
+  revision: string;
   assigned: string[];
   name: string;
 }) {

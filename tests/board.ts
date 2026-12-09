@@ -5,6 +5,7 @@ import {
   publishBoardMutation,
   registerBoardMutation,
 } from "@/app/boards/operations";
+import { revisionReached } from "@/app/revision";
 import type {
   BoardConnectionInput,
   BoardTileInput,
@@ -66,7 +67,8 @@ export async function setBoardLayout(
   await untilReached(`ボード ${id} のレイアウトが詳細に届く`, async () => {
     const reached = await callCore(page, boardRevisionQuery, { id });
     return (
-      reached.board.__typename === "Board" && reached.board.revision >= revision
+      reached.board.__typename === "Board" &&
+      revisionReached(reached.board.revision, revision)
     );
   });
   await page.reload();
@@ -176,11 +178,12 @@ export async function createPublishedBoard(
   });
   expectSuccess(registered.registerBoard, "RegisterBoardSuccess");
   const { id } = registered.registerBoard;
-  const reached = (revision: number) =>
+  const reached = (revision: string) =>
     untilReached(`ボード ${id} が詳細に届く`, async () => {
       const read = await callCore(page, boardRevisionQuery, { id });
       return (
-        read.board.__typename === "Board" && read.board.revision >= revision
+        read.board.__typename === "Board" &&
+        revisionReached(read.board.revision, revision)
       );
     });
   await reached(registered.registerBoard.revision);

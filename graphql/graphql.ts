@@ -143,7 +143,7 @@ export type ChangeBoardDefaultRulesInput = {
   /** 周回のボーナスに足す、自分の領地 1 つあたりの魔力（0 以上。拠点に戻ったときの自分の領地の数だけ足す） */
   lapBonusPerTerritory: number;
   /** 画面が見ていたボードの revision */
-  revision: number;
+  revision: string;
   /** ラウンドの上限（1 以上） */
   roundLimit: number;
   /** 開始時の魔力（0 以上） */
@@ -163,7 +163,7 @@ export type ChangeBoardLayoutInput = {
   /** 対の全体（転送円どうし・橋どうし。端にマスが置いてあり、同じ種類で、別の座標であること。同じマスを 2 つの対に入れる、同じ対を 2 回入れると入力の誤り。相手のいない転送円・橋は保存できる）。対が無ければ空のリスト */
   pairs: Array<BoardTilePairInput>;
   /** 画面が見ていたボードの revision */
-  revision: number;
+  revision: string;
   /** 置くマスの全体（同じ座標を 2 回入れると入力の誤り） */
   tiles: Array<BoardTileInput>;
   /** 幅（studioRules.board の範囲の中。外なら入力の誤り） */
@@ -177,7 +177,7 @@ export type ChangeCardCostInput = {
   /** カード（Creature・Item・Spell）の公開用の ID */
   id: string;
   /** 画面が見ていたカードの revision */
-  revision: number;
+  revision: string;
 };
 
 /** カードの希少度を変える入力 */
@@ -187,7 +187,7 @@ export type ChangeCardRarityInput = {
   /** 変えた後の希少度 */
   rarity: CardRarity;
   /** 画面が見ていたカードの revision */
-  revision: number;
+  revision: string;
 };
 
 /** クリーチャーの効果の並びを変える入力 */
@@ -197,7 +197,7 @@ export type ChangeCreatureEffectsInput = {
   /** クリーチャーの公開用の ID */
   id: string;
   /** 画面が見ていたクリーチャーの revision */
-  revision: number;
+  revision: string;
 };
 
 /** クリーチャーの属性を変える入力 */
@@ -207,7 +207,7 @@ export type ChangeCreatureElementsInput = {
   /** クリーチャーの公開用の ID */
   id: string;
   /** 画面が見ていたクリーチャーの revision */
-  revision: number;
+  revision: string;
 };
 
 /** クリーチャーのアイテム制限を変える入力 */
@@ -217,7 +217,7 @@ export type ChangeCreatureItemRestrictionsInput = {
   /** 変えた後のアイテム制限（持てないアイテムの分類。重複なし。無しは空） */
   itemRestrictions: Array<ItemCategory>;
   /** 画面が見ていたクリーチャーの revision */
-  revision: number;
+  revision: string;
 };
 
 /** クリーチャーの配置制限を変える入力 */
@@ -227,7 +227,7 @@ export type ChangeCreaturePlacementRestrictionsInput = {
   /** 変えた後の配置制限（置けない土地の属性。火・地・水・風で重複なし。無しは空） */
   placementRestrictions: Array<BoardTileElement>;
   /** 画面が見ていたクリーチャーの revision */
-  revision: number;
+  revision: string;
 };
 
 /** クリーチャーの攻撃力と体力を変える入力 */
@@ -239,7 +239,7 @@ export type ChangeCreatureStatsInput = {
   /** クリーチャーの公開用の ID */
   id: string;
   /** 画面が見ていたクリーチャーの revision */
-  revision: number;
+  revision: string;
 };
 
 /** アイテムの分類を変える入力 */
@@ -249,7 +249,7 @@ export type ChangeItemCategoryInput = {
   /** 変えるアイテムの公開用の ID */
   id: string;
   /** 画面が見ていたカードの更新の番号 */
-  revision: number;
+  revision: string;
 };
 
 /** アイテムの効果の並びを変える入力 */
@@ -259,7 +259,7 @@ export type ChangeItemEffectsInput = {
   /** 変えるアイテムの公開用の ID */
   id: string;
   /** 画面が見ていたカードの更新の番号 */
-  revision: number;
+  revision: string;
 };
 
 /** スペルの効果を変える入力 */
@@ -269,7 +269,7 @@ export type ChangeSpellEffectInput = {
   /** スペルの公開用の ID */
   id: string;
   /** 画面が見ていたスペルの revision */
-  revision: number;
+  revision: string;
 };
 
 /** ボードのレイアウトを保存せずに判定する入力（変えた後の全体。changeBoardLayout の入力から、ボードの id と revision を除いたもの） */
@@ -318,7 +318,7 @@ export type DeleteBoardInput = {
   /** ボードの公開用の ID */
   id: string;
   /** 画面が見ていたボードの revision */
-  revision: number;
+  revision: string;
 };
 
 /** 配布デッキを削除する入力 */
@@ -326,7 +326,7 @@ export type DeleteGrantDeckInput = {
   /** 配布デッキの公開用の ID */
   id: string;
   /** 画面が見ていた配布デッキの revision */
-  revision: number;
+  revision: string;
 };
 
 /** NPC のアバターを削除する入力 */
@@ -334,7 +334,7 @@ export type DeleteNpcAvatarInput = {
   /** NPC のアバターの公開用の ID */
   id: string;
   /** 画面が見ていた NPC のアバターの revision */
-  revision: number;
+  revision: string;
 };
 
 /** NPC のデッキを削除する入力 */
@@ -342,7 +342,7 @@ export type DeleteNpcDeckInput = {
   /** NPC のデッキの公開用の ID */
   id: string;
   /** 画面が見ていた NPC のデッキの revision */
-  revision: number;
+  revision: string;
 };
 
 /** NPC の思考パターンを削除する入力 */
@@ -350,7 +350,7 @@ export type DeleteNpcMindsetInput = {
   /** NPC の思考パターンの公開用の ID */
   id: string;
   /** 画面が見ていた NPC の思考パターンの revision */
-  revision: number;
+  revision: string;
 };
 
 /** プリセットデッキを削除する入力 */
@@ -358,7 +358,7 @@ export type DeletePresetDeckInput = {
   /** プリセットデッキの公開用の ID */
   id: string;
   /** 画面が見ていたプリセットデッキの revision */
-  revision: number;
+  revision: string;
 };
 
 /** スターターセットを削除する入力 */
@@ -366,7 +366,7 @@ export type DeleteStarterSetInput = {
   /** スターターセットの公開用の ID */
   id: string;
   /** 画面が見ていたスターターセットの revision */
-  revision: number;
+  revision: string;
 };
 
 /** カードを引く効果の入力 */
@@ -650,7 +650,7 @@ export type PublishBoardInput = {
   /** ボードの公開用の ID */
   id: string;
   /** 画面が見ていたボードの revision */
-  revision: number;
+  revision: string;
 };
 
 /** カードを公開中にする入力 */
@@ -658,7 +658,7 @@ export type PublishCardInput = {
   /** カード（Creature・Item・Spell）の公開用の ID */
   id: string;
   /** 画面が見ていたカードの revision */
-  revision: number;
+  revision: string;
 };
 
 /** 配布デッキを公開する入力 */
@@ -666,7 +666,7 @@ export type PublishGrantDeckInput = {
   /** 配布デッキの公開用の ID */
   id: string;
   /** 画面が見ていた配布デッキの revision */
-  revision: number;
+  revision: string;
 };
 
 /** NPC のアバターを公開する入力 */
@@ -674,7 +674,7 @@ export type PublishNpcAvatarInput = {
   /** NPC のアバターの公開用の ID */
   id: string;
   /** 画面が見ていた NPC のアバターの revision */
-  revision: number;
+  revision: string;
 };
 
 /** NPC のデッキを公開する入力 */
@@ -682,7 +682,7 @@ export type PublishNpcDeckInput = {
   /** NPC のデッキの公開用の ID */
   id: string;
   /** 画面が見ていた NPC のデッキの revision */
-  revision: number;
+  revision: string;
 };
 
 /** NPC の思考パターンを公開する入力 */
@@ -690,7 +690,7 @@ export type PublishNpcMindsetInput = {
   /** NPC の思考パターンの公開用の ID */
   id: string;
   /** 画面が見ていた NPC の思考パターンの revision */
-  revision: number;
+  revision: string;
 };
 
 /** スターターセットを公開する入力 */
@@ -698,7 +698,7 @@ export type PublishStarterSetInput = {
   /** スターターセットの公開用の ID */
   id: string;
   /** 画面が見ていたスターターセットの revision */
-  revision: number;
+  revision: string;
 };
 
 /** ボードを登録する入力 */
@@ -784,7 +784,7 @@ export type RenameBoardInput = {
   /** 新しい名前（1〜50 文字。前後の空白は除いて保存する） */
   name: string;
   /** 画面が見ていたボードの revision */
-  revision: number;
+  revision: string;
 };
 
 /** 配布デッキの名前を変える入力 */
@@ -794,7 +794,7 @@ export type RenameGrantDeckInput = {
   /** 新しい名前（1〜50 文字。前後の空白は除いて保存する） */
   name: string;
   /** 画面が見ていた配布デッキの revision */
-  revision: number;
+  revision: string;
 };
 
 /** NPC のアバターの名前を変える入力 */
@@ -804,7 +804,7 @@ export type RenameNpcAvatarInput = {
   /** 新しい名前（1〜20 文字。前後の空白は除いて保存する） */
   name: string;
   /** 画面が見ていた NPC のアバターの revision */
-  revision: number;
+  revision: string;
 };
 
 /** NPC のデッキの名前を変える入力 */
@@ -814,7 +814,7 @@ export type RenameNpcDeckInput = {
   /** 新しい名前（1〜50 文字。前後の空白は除いて保存する） */
   name: string;
   /** 画面が見ていた NPC のデッキの revision */
-  revision: number;
+  revision: string;
 };
 
 /** NPC の思考パターンの名前を変える入力 */
@@ -824,7 +824,7 @@ export type RenameNpcMindsetInput = {
   /** 新しい名前（1〜20 文字。前後の空白は除いて保存する） */
   name: string;
   /** 画面が見ていた NPC の思考パターンの revision */
-  revision: number;
+  revision: string;
 };
 
 /** プリセットデッキの名前を変える入力 */
@@ -834,7 +834,7 @@ export type RenamePresetDeckInput = {
   /** 新しい名前（1〜50 文字。前後の空白は除いて保存する） */
   name: string;
   /** 画面が見ていたプリセットデッキの revision */
-  revision: number;
+  revision: string;
 };
 
 /** スターターセットの名前を変える入力 */
@@ -844,7 +844,7 @@ export type RenameStarterSetInput = {
   /** 新しい名前（1〜20 文字。前後の空白は除いて保存する） */
   name: string;
   /** 画面が見ていたスターターセットの revision */
-  revision: number;
+  revision: string;
 };
 
 /** ボードを使用不可にする入力 */
@@ -852,7 +852,7 @@ export type RetireBoardInput = {
   /** ボードの公開用の ID */
   id: string;
   /** 画面が見ていたボードの revision */
-  revision: number;
+  revision: string;
 };
 
 /** カードを使用不可にする入力 */
@@ -860,7 +860,7 @@ export type RetireCardInput = {
   /** カード（Creature・Item・Spell）の公開用の ID */
   id: string;
   /** 画面が見ていたカードの revision */
-  revision: number;
+  revision: string;
 };
 
 /** 配布デッキを使用不可にする入力 */
@@ -868,7 +868,7 @@ export type RetireGrantDeckInput = {
   /** 配布デッキの公開用の ID */
   id: string;
   /** 画面が見ていた配布デッキの revision */
-  revision: number;
+  revision: string;
 };
 
 /** NPC のアバターを使用不可にする入力 */
@@ -876,7 +876,7 @@ export type RetireNpcAvatarInput = {
   /** NPC のアバターの公開用の ID */
   id: string;
   /** 画面が見ていた NPC のアバターの revision */
-  revision: number;
+  revision: string;
 };
 
 /** NPC のデッキを使用不可にする入力 */
@@ -884,7 +884,7 @@ export type RetireNpcDeckInput = {
   /** NPC のデッキの公開用の ID */
   id: string;
   /** 画面が見ていた NPC のデッキの revision */
-  revision: number;
+  revision: string;
 };
 
 /** NPC の思考パターンを使用不可にする入力 */
@@ -892,7 +892,7 @@ export type RetireNpcMindsetInput = {
   /** NPC の思考パターンの公開用の ID */
   id: string;
   /** 画面が見ていた NPC の思考パターンの revision */
-  revision: number;
+  revision: string;
 };
 
 /** スターターセットを使用不可にする入力 */
@@ -900,7 +900,7 @@ export type RetireStarterSetInput = {
   /** スターターセットの公開用の ID */
   id: string;
   /** 画面が見ていたスターターセットの revision */
-  revision: number;
+  revision: string;
 };
 
 /** 配布デッキのカードの枚数を変える入力 */
@@ -910,7 +910,7 @@ export type SetGrantDeckCardCountsInput = {
   /** 配布デッキの公開用の ID */
   id: string;
   /** 画面が見ていた配布デッキの revision */
-  revision: number;
+  revision: string;
 };
 
 /** NPC のアバターに使うデッキを割り当てる入力 */
@@ -920,7 +920,7 @@ export type SetNpcAvatarDecksInput = {
   /** NPC のアバターの公開用の ID */
   id: string;
   /** 画面が見ていた NPC のアバターの revision */
-  revision: number;
+  revision: string;
 };
 
 /** NPC のアバターに使う思考パターンを割り当てる入力 */
@@ -930,7 +930,7 @@ export type SetNpcAvatarMindsetsInput = {
   /** 使う NPC の思考パターンの公開用の ID（今の一覧をこの一覧に置き換える。今の一覧に無いものは後ろに足し、この一覧に無いものは外す。並べ替えだけでは変わらない。0 件でもよい。同じ思考パターンは 2 回入れられない。新しく入れる思考パターンは公開中のものだけ） */
   mindsetIds: Array<string>;
   /** 画面が見ていた NPC のアバターの revision */
-  revision: number;
+  revision: string;
 };
 
 /** NPC のデッキのカードの枚数を変える入力 */
@@ -940,7 +940,7 @@ export type SetNpcDeckCardCountsInput = {
   /** NPC のデッキの公開用の ID */
   id: string;
   /** 画面が見ていた NPC のデッキの revision */
-  revision: number;
+  revision: string;
 };
 
 /** 行動の種類ごとの重みを変える入力 */
@@ -948,7 +948,7 @@ export type SetNpcMindsetActionWeightsInput = {
   /** NPC の思考パターンの公開用の ID */
   id: string;
   /** 画面が見ていた NPC の思考パターンの revision */
-  revision: number;
+  revision: string;
   /** 行動の種類ごとの重み（今の重みをこの一覧に置き換える。種類のすべてを 1 回ずつ入れる） */
   weights: Array<NpcMindsetActionWeightInput>;
 };
@@ -958,7 +958,7 @@ export type SetNpcMindsetCriterionWeightsInput = {
   /** NPC の思考パターンの公開用の ID */
   id: string;
   /** 画面が見ていた NPC の思考パターンの revision */
-  revision: number;
+  revision: string;
   /** 採点基準ごとの重み（今の重みをこの一覧に置き換える。基準のすべてを 1 回ずつ入れる） */
   weights: Array<NpcMindsetCriterionWeightInput>;
 };
@@ -970,7 +970,7 @@ export type SetPresetDeckCardCountsInput = {
   /** プリセットデッキの公開用の ID */
   id: string;
   /** 画面が見ていたプリセットデッキの revision */
-  revision: number;
+  revision: string;
 };
 
 /** スターターセットの配るデッキを指定する入力 */
@@ -980,7 +980,7 @@ export type SetStarterSetGrantDecksInput = {
   /** スターターセットの公開用の ID */
   id: string;
   /** 画面が見ていたスターターセットの revision */
-  revision: number;
+  revision: string;
 };
 
 /** スターターセットの解放するボードを指定する入力 */
@@ -988,7 +988,7 @@ export type SetStarterSetUnlockBoardsInput = {
   /** スターターセットの公開用の ID */
   id: string;
   /** 画面が見ていたスターターセットの revision */
-  revision: number;
+  revision: string;
   /** 解放するボードの公開用の ID（今の一覧をこの一覧に置き換える。今の一覧に無いものは後ろに足し、この一覧に無いものは外す。並べ替えだけでは変わらない。0 件でもよい。同じボードは 2 回入れられない。新しく入れるボードは公開中のものだけ） */
   unlockBoardIds: Array<string>;
 };
@@ -998,7 +998,7 @@ export type SetStarterSetUnlockNpcAvatarsInput = {
   /** スターターセットの公開用の ID */
   id: string;
   /** 画面が見ていたスターターセットの revision */
-  revision: number;
+  revision: string;
   /** 解放する NPC のアバターの公開用の ID（今の一覧をこの一覧に置き換える。今の一覧に無いものは後ろに足し、この一覧に無いものは外す。並べ替えだけでは変わらない。0 件でもよい。同じアバターは 2 回入れられない。新しく入れるアバターは公開中のものだけ） */
   unlockNpcAvatarIds: Array<string>;
 };
@@ -1054,11 +1054,13 @@ export type RenameBoardMutation = { renameBoard:
     | { __typename: 'BoardNotDraftError' }
     | { __typename: 'BoardNotFoundError' }
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'RenameBoardSuccess', id: string, revision: number }
+    | { __typename: 'RenameBoardSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated' }
+        | { __typename: 'FieldGreaterThan' }
         | { __typename: 'FieldInvalidFormat' }
+        | { __typename: 'FieldLessThan' }
         | { __typename: 'FieldNotAdjacent' }
         | { __typename: 'FieldNotFound' }
         | { __typename: 'FieldNotGreaterThan' }
@@ -1083,12 +1085,14 @@ export type ChangeBoardDefaultRulesMutationVariables = Exact<{
 export type ChangeBoardDefaultRulesMutation = { changeBoardDefaultRules:
     | { __typename: 'BoardNotDraftError' }
     | { __typename: 'BoardNotFoundError' }
-    | { __typename: 'ChangeBoardDefaultRulesSuccess', id: string, revision: number }
+    | { __typename: 'ChangeBoardDefaultRulesSuccess', id: string, revision: string }
     | { __typename: 'ForbiddenError' }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated', field: string }
+        | { __typename: 'FieldGreaterThan', field: string }
         | { __typename: 'FieldInvalidFormat', field: string }
+        | { __typename: 'FieldLessThan', field: string }
         | { __typename: 'FieldNotAdjacent', field: string }
         | { __typename: 'FieldNotFound', field: string }
         | { __typename: 'FieldNotGreaterThan', than: string, field: string }
@@ -1120,7 +1124,9 @@ export type CheckBoardLayoutQuery = { checkBoardLayout:
     | { __typename: 'ForbiddenError' }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated', field: string }
+        | { __typename: 'FieldGreaterThan', field: string }
         | { __typename: 'FieldInvalidFormat', field: string }
+        | { __typename: 'FieldLessThan', field: string }
         | { __typename: 'FieldNotAdjacent', field: string }
         | { __typename: 'FieldNotFound', field: string }
         | { __typename: 'FieldNotGreaterThan', field: string }
@@ -1159,7 +1165,7 @@ export type RetireBoardMutation = { retireBoard:
     | { __typename: 'BoardNotFoundError' }
     | { __typename: 'ForbiddenError' }
     | { __typename: 'InvalidBoardStatusTransitionError' }
-    | { __typename: 'RetireBoardSuccess', id: string, revision: number }
+    | { __typename: 'RetireBoardSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
    };
 
@@ -1169,7 +1175,7 @@ export type BoardQueryVariables = Exact<{
 
 
 export type BoardQuery = { board:
-    | { __typename: 'Board', id: string, name: string, status: BoardStatus, width: number, height: number, revision: number, registeredAt: string, updatedAt: string, tiles: Array<
+    | { __typename: 'Board', id: string, name: string, status: BoardStatus, width: number, height: number, revision: string, registeredAt: string, updatedAt: string, tiles: Array<
         | { __typename: 'BaseTile', x: number, y: number }
         | { __typename: 'BridgeTile', x: number, y: number }
         | { __typename: 'CardShopTile', x: number, y: number }
@@ -1198,7 +1204,7 @@ export type BoardRevisionQueryVariables = Exact<{
 
 
 export type BoardRevisionQuery = { board:
-    | { __typename: 'Board', revision: number }
+    | { __typename: 'Board', revision: string }
     | { __typename: 'BoardNotFoundError' }
     | { __typename: 'ForbiddenError' }
    };
@@ -1211,12 +1217,14 @@ export type ChangeBoardLayoutMutationVariables = Exact<{
 export type ChangeBoardLayoutMutation = { changeBoardLayout:
     | { __typename: 'BoardNotDraftError' }
     | { __typename: 'BoardNotFoundError' }
-    | { __typename: 'ChangeBoardLayoutSuccess', id: string, revision: number }
+    | { __typename: 'ChangeBoardLayoutSuccess', id: string, revision: string }
     | { __typename: 'ForbiddenError' }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated', field: string }
+        | { __typename: 'FieldGreaterThan', field: string }
         | { __typename: 'FieldInvalidFormat', field: string }
+        | { __typename: 'FieldLessThan', field: string }
         | { __typename: 'FieldNotAdjacent', field: string }
         | { __typename: 'FieldNotFound', field: string }
         | { __typename: 'FieldNotGreaterThan', field: string }
@@ -1247,7 +1255,7 @@ export type PublishBoardMutation = { publishBoard:
         | { __typename: 'UnreachableTilesProblem', positions: Array<{ x: number, y: number }> }
       > }
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'PublishBoardSuccess', id: string, revision: number }
+    | { __typename: 'PublishBoardSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
    };
 
@@ -1259,10 +1267,12 @@ export type RegisterBoardMutationVariables = Exact<{
 export type RegisterBoardMutation = { registerBoard:
     | { __typename: 'BoardNameAlreadyInUseError' }
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'RegisterBoardSuccess', id: string, revision: number }
+    | { __typename: 'RegisterBoardSuccess', id: string, revision: string }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated' }
+        | { __typename: 'FieldGreaterThan' }
         | { __typename: 'FieldInvalidFormat' }
+        | { __typename: 'FieldLessThan' }
         | { __typename: 'FieldNotAdjacent' }
         | { __typename: 'FieldNotFound' }
         | { __typename: 'FieldNotGreaterThan' }
@@ -1304,12 +1314,14 @@ export type ChangeCardCostMutationVariables = Exact<{
 export type ChangeCardCostMutation = { changeCardCost:
     | { __typename: 'CardNotDraftError' }
     | { __typename: 'CardNotFoundError' }
-    | { __typename: 'ChangeCardCostSuccess', id: string, revision: number }
+    | { __typename: 'ChangeCardCostSuccess', id: string, revision: string }
     | { __typename: 'ForbiddenError' }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated', field: string }
+        | { __typename: 'FieldGreaterThan', field: string }
         | { __typename: 'FieldInvalidFormat', field: string }
+        | { __typename: 'FieldLessThan', field: string }
         | { __typename: 'FieldNotAdjacent', field: string }
         | { __typename: 'FieldNotFound', field: string }
         | { __typename: 'FieldNotGreaterThan', field: string }
@@ -1334,7 +1346,7 @@ export type ChangeCardRarityMutationVariables = Exact<{
 export type ChangeCardRarityMutation = { changeCardRarity:
     | { __typename: 'CardNotDraftError' }
     | { __typename: 'CardNotFoundError' }
-    | { __typename: 'ChangeCardRaritySuccess', id: string, revision: number }
+    | { __typename: 'ChangeCardRaritySuccess', id: string, revision: string }
     | { __typename: 'ForbiddenError' }
     | { __typename: 'RevisionConflictError' }
    };
@@ -1347,7 +1359,7 @@ export type ChangeCreatureItemRestrictionsMutationVariables = Exact<{
 export type ChangeCreatureItemRestrictionsMutation = { changeCreatureItemRestrictions:
     | { __typename: 'CardNotDraftError' }
     | { __typename: 'CardNotFoundError' }
-    | { __typename: 'ChangeCreatureItemRestrictionsSuccess', id: string, revision: number }
+    | { __typename: 'ChangeCreatureItemRestrictionsSuccess', id: string, revision: string }
     | { __typename: 'ForbiddenError' }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'ValidationErrors' }
@@ -1361,7 +1373,7 @@ export type ChangeCreaturePlacementRestrictionsMutationVariables = Exact<{
 export type ChangeCreaturePlacementRestrictionsMutation = { changeCreaturePlacementRestrictions:
     | { __typename: 'CardNotDraftError' }
     | { __typename: 'CardNotFoundError' }
-    | { __typename: 'ChangeCreaturePlacementRestrictionsSuccess', id: string, revision: number }
+    | { __typename: 'ChangeCreaturePlacementRestrictionsSuccess', id: string, revision: string }
     | { __typename: 'ForbiddenError' }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'ValidationErrors' }
@@ -1375,12 +1387,14 @@ export type ChangeCreatureElementsMutationVariables = Exact<{
 export type ChangeCreatureElementsMutation = { changeCreatureElements:
     | { __typename: 'CardNotDraftError' }
     | { __typename: 'CardNotFoundError' }
-    | { __typename: 'ChangeCreatureElementsSuccess', id: string, revision: number }
+    | { __typename: 'ChangeCreatureElementsSuccess', id: string, revision: string }
     | { __typename: 'ForbiddenError' }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated', field: string }
+        | { __typename: 'FieldGreaterThan', field: string }
         | { __typename: 'FieldInvalidFormat', field: string }
+        | { __typename: 'FieldLessThan', field: string }
         | { __typename: 'FieldNotAdjacent', field: string }
         | { __typename: 'FieldNotFound', field: string }
         | { __typename: 'FieldNotGreaterThan', field: string }
@@ -1405,12 +1419,14 @@ export type ChangeCreatureEffectsMutationVariables = Exact<{
 export type ChangeCreatureEffectsMutation = { changeCreatureEffects:
     | { __typename: 'CardNotDraftError' }
     | { __typename: 'CardNotFoundError' }
-    | { __typename: 'ChangeCreatureEffectsSuccess', id: string, revision: number }
+    | { __typename: 'ChangeCreatureEffectsSuccess', id: string, revision: string }
     | { __typename: 'ForbiddenError' }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated', field: string }
+        | { __typename: 'FieldGreaterThan', field: string }
         | { __typename: 'FieldInvalidFormat', field: string }
+        | { __typename: 'FieldLessThan', field: string }
         | { __typename: 'FieldNotAdjacent', field: string }
         | { __typename: 'FieldNotFound', field: string }
         | { __typename: 'FieldNotGreaterThan', field: string }
@@ -1435,12 +1451,14 @@ export type ChangeCreatureStatsMutationVariables = Exact<{
 export type ChangeCreatureStatsMutation = { changeCreatureStats:
     | { __typename: 'CardNotDraftError' }
     | { __typename: 'CardNotFoundError' }
-    | { __typename: 'ChangeCreatureStatsSuccess', id: string, revision: number }
+    | { __typename: 'ChangeCreatureStatsSuccess', id: string, revision: string }
     | { __typename: 'ForbiddenError' }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated', field: string }
+        | { __typename: 'FieldGreaterThan', field: string }
         | { __typename: 'FieldInvalidFormat', field: string }
+        | { __typename: 'FieldLessThan', field: string }
         | { __typename: 'FieldNotAdjacent', field: string }
         | { __typename: 'FieldNotFound', field: string }
         | { __typename: 'FieldNotGreaterThan', field: string }
@@ -1465,7 +1483,7 @@ export type ChangeItemCategoryMutationVariables = Exact<{
 export type ChangeItemCategoryMutation = { changeItemCategory:
     | { __typename: 'CardNotDraftError' }
     | { __typename: 'CardNotFoundError' }
-    | { __typename: 'ChangeItemCategorySuccess', id: string, revision: number }
+    | { __typename: 'ChangeItemCategorySuccess', id: string, revision: string }
     | { __typename: 'ForbiddenError' }
     | { __typename: 'ItemEffectNotAllowedError' }
     | { __typename: 'RevisionConflictError' }
@@ -1480,13 +1498,15 @@ export type ChangeItemEffectsMutationVariables = Exact<{
 export type ChangeItemEffectsMutation = { changeItemEffects:
     | { __typename: 'CardNotDraftError' }
     | { __typename: 'CardNotFoundError' }
-    | { __typename: 'ChangeItemEffectsSuccess', id: string, revision: number }
+    | { __typename: 'ChangeItemEffectsSuccess', id: string, revision: string }
     | { __typename: 'ForbiddenError' }
     | { __typename: 'ItemEffectNotAllowedError' }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated', field: string }
+        | { __typename: 'FieldGreaterThan', field: string }
         | { __typename: 'FieldInvalidFormat', field: string }
+        | { __typename: 'FieldLessThan', field: string }
         | { __typename: 'FieldNotAdjacent', field: string }
         | { __typename: 'FieldNotFound', field: string }
         | { __typename: 'FieldNotGreaterThan', field: string }
@@ -1511,12 +1531,14 @@ export type ChangeSpellEffectMutationVariables = Exact<{
 export type ChangeSpellEffectMutation = { changeSpellEffect:
     | { __typename: 'CardNotDraftError' }
     | { __typename: 'CardNotFoundError' }
-    | { __typename: 'ChangeSpellEffectSuccess', id: string, revision: number }
+    | { __typename: 'ChangeSpellEffectSuccess', id: string, revision: string }
     | { __typename: 'ForbiddenError' }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated', field: string }
+        | { __typename: 'FieldGreaterThan', field: string }
         | { __typename: 'FieldInvalidFormat', field: string }
+        | { __typename: 'FieldLessThan', field: string }
         | { __typename: 'FieldNotAdjacent', field: string }
         | { __typename: 'FieldNotFound', field: string }
         | { __typename: 'FieldNotGreaterThan', field: string }
@@ -1540,7 +1562,7 @@ export type CardQueryVariables = Exact<{
 
 export type CardQuery = { card:
     | { __typename: 'CardNotFoundError' }
-    | { __typename: 'Creature', id: string, name: string, status: CardStatus, cost: number, rarity: CardRarity, revision: number, registeredAt: string, updatedAt: string, elements: Array<CreatureElement>, attack: number, hitPoints: number, itemRestrictions: Array<ItemCategory>, placementRestrictions: Array<BoardTileElement>, allowedEffectKinds: Array<EffectKind>, effects: Array<
+    | { __typename: 'Creature', id: string, name: string, status: CardStatus, cost: number, rarity: CardRarity, revision: string, registeredAt: string, updatedAt: string, elements: Array<CreatureElement>, attack: number, hitPoints: number, itemRestrictions: Array<ItemCategory>, placementRestrictions: Array<BoardTileElement>, allowedEffectKinds: Array<EffectKind>, effects: Array<
         | { __typename: 'AttackModifierEffect', value: number, kind: EffectKind }
         | { __typename: 'AttackMultiplierEffect', percent: number, kind: EffectKind, constraints: Array<{ elements: Array<CreatureElement>, kind: EffectConstraintKind }> }
         | { __typename: 'AttackOverrideEffect', minimum: number, maximum: number, kind: EffectKind }
@@ -1558,7 +1580,7 @@ export type CardQuery = { card:
         | { __typename: 'UseCreatureAsItemEffect', elements: Array<CreatureElement>, kind: EffectKind }
       > }
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'Item', id: string, name: string, status: CardStatus, cost: number, rarity: CardRarity, revision: number, registeredAt: string, updatedAt: string, category: ItemCategory, allowedEffectKinds: Array<EffectKind>, effects: Array<
+    | { __typename: 'Item', id: string, name: string, status: CardStatus, cost: number, rarity: CardRarity, revision: string, registeredAt: string, updatedAt: string, category: ItemCategory, allowedEffectKinds: Array<EffectKind>, effects: Array<
         | { __typename: 'AttackModifierEffect', value: number, kind: EffectKind }
         | { __typename: 'AttackMultiplierEffect', percent: number, kind: EffectKind, constraints: Array<{ elements: Array<CreatureElement>, kind: EffectConstraintKind }> }
         | { __typename: 'AttackOverrideEffect', minimum: number, maximum: number, kind: EffectKind }
@@ -1575,7 +1597,7 @@ export type CardQuery = { card:
         | { __typename: 'TollMultiplierEffect', percent: number, kind: EffectKind }
         | { __typename: 'UseCreatureAsItemEffect', elements: Array<CreatureElement>, kind: EffectKind }
       > }
-    | { __typename: 'Spell', id: string, name: string, status: CardStatus, cost: number, rarity: CardRarity, revision: number, registeredAt: string, updatedAt: string, effect:
+    | { __typename: 'Spell', id: string, name: string, status: CardStatus, cost: number, rarity: CardRarity, revision: string, registeredAt: string, updatedAt: string, effect:
         | { __typename: 'DamageSpellEffect', amount: number }
         | { __typename: 'DrawCardsSpellEffect', count: number }
         | { __typename: 'FixedDiceSpellEffect', value: number, turns: number }
@@ -1593,7 +1615,7 @@ export type RetireCardMutation = { retireCard:
     | { __typename: 'CardNotFoundError' }
     | { __typename: 'ForbiddenError' }
     | { __typename: 'InvalidCardStatusTransitionError' }
-    | { __typename: 'RetireCardSuccess', id: string, revision: number }
+    | { __typename: 'RetireCardSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
    };
 
@@ -1604,10 +1626,10 @@ export type CardRevisionQueryVariables = Exact<{
 
 export type CardRevisionQuery = { card:
     | { __typename: 'CardNotFoundError' }
-    | { __typename: 'Creature', revision: number }
+    | { __typename: 'Creature', revision: string }
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'Item', revision: number }
-    | { __typename: 'Spell', revision: number }
+    | { __typename: 'Item', revision: string }
+    | { __typename: 'Spell', revision: string }
    };
 
 export type CardsRevisionQueryVariables = Exact<{
@@ -1617,9 +1639,9 @@ export type CardsRevisionQueryVariables = Exact<{
 
 export type CardsRevisionQuery = { cards:
     | { __typename: 'CardConnection', edges: Array<{ node:
-          | { id: string, revision: number }
-          | { id: string, revision: number }
-          | { id: string, revision: number }
+          | { id: string, revision: string }
+          | { id: string, revision: string }
+          | { id: string, revision: string }
          }> }
     | { __typename: 'ForbiddenError' }
     | { __typename: 'ValidationErrors' }
@@ -1634,7 +1656,7 @@ export type PublishCardMutation = { publishCard:
     | { __typename: 'CardNotFoundError' }
     | { __typename: 'ForbiddenError' }
     | { __typename: 'InvalidCardStatusTransitionError' }
-    | { __typename: 'PublishCardSuccess', id: string, revision: number }
+    | { __typename: 'PublishCardSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'SpellEffectRequiredError' }
    };
@@ -1647,10 +1669,12 @@ export type RegisterCreatureMutationVariables = Exact<{
 export type RegisterCreatureMutation = { registerCreature:
     | { __typename: 'CardNameAlreadyInUseError' }
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'RegisterCreatureSuccess', creature: { id: string, revision: number, name: string } }
+    | { __typename: 'RegisterCreatureSuccess', creature: { id: string, revision: string, name: string } }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated' }
+        | { __typename: 'FieldGreaterThan' }
         | { __typename: 'FieldInvalidFormat' }
+        | { __typename: 'FieldLessThan' }
         | { __typename: 'FieldNotAdjacent' }
         | { __typename: 'FieldNotFound' }
         | { __typename: 'FieldNotGreaterThan' }
@@ -1675,7 +1699,7 @@ export type CardsQueryVariables = Exact<{
 
 export type CardsQuery = { cards:
     | { __typename: 'CardConnection', edges: Array<{ node:
-          | { __typename: 'Creature', elements: Array<CreatureElement>, attack: number, hitPoints: number, itemRestrictions: Array<ItemCategory>, placementRestrictions: Array<BoardTileElement>, id: string, name: string, status: CardStatus, cost: number, rarity: CardRarity, revision: number, registeredAt: string, updatedAt: string, effects: Array<
+          | { __typename: 'Creature', elements: Array<CreatureElement>, attack: number, hitPoints: number, itemRestrictions: Array<ItemCategory>, placementRestrictions: Array<BoardTileElement>, id: string, name: string, status: CardStatus, cost: number, rarity: CardRarity, revision: string, registeredAt: string, updatedAt: string, effects: Array<
               | { __typename: 'AttackModifierEffect', value: number, kind: EffectKind }
               | { __typename: 'AttackMultiplierEffect', percent: number, kind: EffectKind, constraints: Array<{ elements: Array<CreatureElement>, kind: EffectConstraintKind }> }
               | { __typename: 'AttackOverrideEffect', minimum: number, maximum: number, kind: EffectKind }
@@ -1692,7 +1716,7 @@ export type CardsQuery = { cards:
               | { __typename: 'TollMultiplierEffect', percent: number, kind: EffectKind }
               | { __typename: 'UseCreatureAsItemEffect', elements: Array<CreatureElement>, kind: EffectKind }
             > }
-          | { __typename: 'Item', category: ItemCategory, id: string, name: string, status: CardStatus, cost: number, rarity: CardRarity, revision: number, registeredAt: string, updatedAt: string, effects: Array<
+          | { __typename: 'Item', category: ItemCategory, id: string, name: string, status: CardStatus, cost: number, rarity: CardRarity, revision: string, registeredAt: string, updatedAt: string, effects: Array<
               | { __typename: 'AttackModifierEffect', value: number, kind: EffectKind }
               | { __typename: 'AttackMultiplierEffect', percent: number, kind: EffectKind, constraints: Array<{ elements: Array<CreatureElement>, kind: EffectConstraintKind }> }
               | { __typename: 'AttackOverrideEffect', minimum: number, maximum: number, kind: EffectKind }
@@ -1709,7 +1733,7 @@ export type CardsQuery = { cards:
               | { __typename: 'TollMultiplierEffect', percent: number, kind: EffectKind }
               | { __typename: 'UseCreatureAsItemEffect', elements: Array<CreatureElement>, kind: EffectKind }
             > }
-          | { __typename: 'Spell', id: string, name: string, status: CardStatus, cost: number, rarity: CardRarity, revision: number, registeredAt: string, updatedAt: string, effect:
+          | { __typename: 'Spell', id: string, name: string, status: CardStatus, cost: number, rarity: CardRarity, revision: string, registeredAt: string, updatedAt: string, effect:
               | { __typename: 'DamageSpellEffect', amount: number }
               | { __typename: 'DrawCardsSpellEffect', count: number }
               | { __typename: 'FixedDiceSpellEffect', value: number, turns: number }
@@ -1731,11 +1755,13 @@ export type RenameGrantDeckMutation = { renameGrantDeck:
     | { __typename: 'GrantDeckNameAlreadyInUseError' }
     | { __typename: 'GrantDeckNotDraftError' }
     | { __typename: 'GrantDeckNotFoundError' }
-    | { __typename: 'RenameGrantDeckSuccess', id: string, revision: number }
+    | { __typename: 'RenameGrantDeckSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated' }
+        | { __typename: 'FieldGreaterThan' }
         | { __typename: 'FieldInvalidFormat' }
+        | { __typename: 'FieldLessThan' }
         | { __typename: 'FieldNotAdjacent' }
         | { __typename: 'FieldNotFound' }
         | { __typename: 'FieldNotGreaterThan' }
@@ -1774,7 +1800,7 @@ export type RetireGrantDeckMutation = { retireGrantDeck:
     | { __typename: 'ForbiddenError' }
     | { __typename: 'GrantDeckNotFoundError' }
     | { __typename: 'InvalidGrantDeckStatusTransitionError' }
-    | { __typename: 'RetireGrantDeckSuccess', id: string, revision: number }
+    | { __typename: 'RetireGrantDeckSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
    };
 
@@ -1785,7 +1811,7 @@ export type GrantDeckQueryVariables = Exact<{
 
 export type GrantDeckQuery = { grantDeck:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'GrantDeck', id: string, name: string, status: GrantDeckStatus, totalCount: number, revision: number, registeredAt: string, updatedAt: string, cards: Array<{ count: number, card:
+    | { __typename: 'GrantDeck', id: string, name: string, status: GrantDeckStatus, totalCount: number, revision: string, registeredAt: string, updatedAt: string, cards: Array<{ count: number, card:
           | { __typename: 'Creature', id: string, name: string }
           | { __typename: 'Item', id: string, name: string }
           | { __typename: 'Spell', id: string, name: string }
@@ -1819,10 +1845,12 @@ export type RegisterGrantDeckFromPresetDeckMutation = { registerGrantDeckFromPre
     | { __typename: 'ForbiddenError' }
     | { __typename: 'GrantDeckNameAlreadyInUseError' }
     | { __typename: 'PresetDeckNotFoundError' }
-    | { __typename: 'RegisterGrantDeckFromPresetDeckSuccess', id: string, revision: number }
+    | { __typename: 'RegisterGrantDeckFromPresetDeckSuccess', id: string, revision: string }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated' }
+        | { __typename: 'FieldGreaterThan' }
         | { __typename: 'FieldInvalidFormat' }
+        | { __typename: 'FieldLessThan' }
         | { __typename: 'FieldNotAdjacent' }
         | { __typename: 'FieldNotFound' }
         | { __typename: 'FieldNotGreaterThan' }
@@ -1858,7 +1886,7 @@ export type GrantDeckRevisionQueryVariables = Exact<{
 
 export type GrantDeckRevisionQuery = { grantDeck:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'GrantDeck', revision: number }
+    | { __typename: 'GrantDeck', revision: string }
     | { __typename: 'GrantDeckNotFoundError' }
    };
 
@@ -1870,10 +1898,12 @@ export type RegisterGrantDeckMutationVariables = Exact<{
 export type RegisterGrantDeckMutation = { registerGrantDeck:
     | { __typename: 'ForbiddenError' }
     | { __typename: 'GrantDeckNameAlreadyInUseError' }
-    | { __typename: 'RegisterGrantDeckSuccess', id: string, revision: number }
+    | { __typename: 'RegisterGrantDeckSuccess', id: string, revision: string }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated' }
+        | { __typename: 'FieldGreaterThan' }
         | { __typename: 'FieldInvalidFormat' }
+        | { __typename: 'FieldLessThan' }
         | { __typename: 'FieldNotAdjacent' }
         | { __typename: 'FieldNotFound' }
         | { __typename: 'FieldNotGreaterThan' }
@@ -1900,10 +1930,12 @@ export type SetGrantDeckCardCountsMutation = { setGrantDeckCardCounts:
     | { __typename: 'GrantDeckNotDraftError' }
     | { __typename: 'GrantDeckNotFoundError' }
     | { __typename: 'RevisionConflictError' }
-    | { __typename: 'SetGrantDeckCardCountsSuccess', id: string, revision: number }
+    | { __typename: 'SetGrantDeckCardCountsSuccess', id: string, revision: string }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated', field: string }
+        | { __typename: 'FieldGreaterThan', field: string }
         | { __typename: 'FieldInvalidFormat', field: string }
+        | { __typename: 'FieldLessThan', field: string }
         | { __typename: 'FieldNotAdjacent', field: string }
         | { __typename: 'FieldNotFound', field: string }
         | { __typename: 'FieldNotGreaterThan', field: string }
@@ -1928,11 +1960,13 @@ export type PublishGrantDeckMutationVariables = Exact<{
 export type PublishGrantDeckMutation = { publishGrantDeck:
     | { __typename: 'ForbiddenError' }
     | { __typename: 'GrantDeckNotFoundError' }
-    | { __typename: 'PublishGrantDeckSuccess', id: string, revision: number }
+    | { __typename: 'PublishGrantDeckSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated' }
+        | { __typename: 'FieldGreaterThan' }
         | { __typename: 'FieldInvalidFormat' }
+        | { __typename: 'FieldLessThan' }
         | { __typename: 'FieldNotAdjacent' }
         | { __typename: 'FieldNotFound' }
         | { __typename: 'FieldNotGreaterThan' }
@@ -1972,7 +2006,9 @@ export type RegisterItemMutation = { registerItem:
     | { __typename: 'RegisterItemSuccess', item: { name: string } }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated' }
+        | { __typename: 'FieldGreaterThan' }
         | { __typename: 'FieldInvalidFormat' }
+        | { __typename: 'FieldLessThan' }
         | { __typename: 'FieldNotAdjacent' }
         | { __typename: 'FieldNotFound' }
         | { __typename: 'FieldNotGreaterThan' }
@@ -1999,11 +2035,13 @@ export type RenameNpcAvatarMutation = { renameNpcAvatar:
     | { __typename: 'NpcAvatarNameAlreadyInUseError' }
     | { __typename: 'NpcAvatarNotDraftError' }
     | { __typename: 'NpcAvatarNotFoundError' }
-    | { __typename: 'RenameNpcAvatarSuccess', id: string, revision: number }
+    | { __typename: 'RenameNpcAvatarSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated' }
+        | { __typename: 'FieldGreaterThan' }
         | { __typename: 'FieldInvalidFormat' }
+        | { __typename: 'FieldLessThan' }
         | { __typename: 'FieldNotAdjacent' }
         | { __typename: 'FieldNotFound' }
         | { __typename: 'FieldNotGreaterThan' }
@@ -2042,7 +2080,7 @@ export type RetireNpcAvatarMutation = { retireNpcAvatar:
     | { __typename: 'ForbiddenError' }
     | { __typename: 'InvalidNpcAvatarStatusTransitionError' }
     | { __typename: 'NpcAvatarNotFoundError' }
-    | { __typename: 'RetireNpcAvatarSuccess', id: string, revision: number }
+    | { __typename: 'RetireNpcAvatarSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
    };
 
@@ -2053,7 +2091,7 @@ export type NpcAvatarQueryVariables = Exact<{
 
 export type NpcAvatarQuery = { npcAvatar:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'NpcAvatar', id: string, name: string, status: NpcAvatarStatus, revision: number, registeredAt: string, updatedAt: string, decks: Array<{ id: string, name: string, status: NpcDeckStatus }>, mindsets: Array<{ id: string, name: string, status: NpcMindsetStatus }> }
+    | { __typename: 'NpcAvatar', id: string, name: string, status: NpcAvatarStatus, revision: string, registeredAt: string, updatedAt: string, decks: Array<{ id: string, name: string, status: NpcDeckStatus }>, mindsets: Array<{ id: string, name: string, status: NpcMindsetStatus }> }
     | { __typename: 'NpcAvatarNotFoundError' }
    };
 
@@ -2090,7 +2128,7 @@ export type NpcAvatarRevisionQueryVariables = Exact<{
 
 export type NpcAvatarRevisionQuery = { npcAvatar:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'NpcAvatar', revision: number }
+    | { __typename: 'NpcAvatar', revision: string }
     | { __typename: 'NpcAvatarNotFoundError' }
    };
 
@@ -2102,10 +2140,12 @@ export type RegisterNpcAvatarMutationVariables = Exact<{
 export type RegisterNpcAvatarMutation = { registerNpcAvatar:
     | { __typename: 'ForbiddenError' }
     | { __typename: 'NpcAvatarNameAlreadyInUseError' }
-    | { __typename: 'RegisterNpcAvatarSuccess', id: string, revision: number }
+    | { __typename: 'RegisterNpcAvatarSuccess', id: string, revision: string }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated' }
+        | { __typename: 'FieldGreaterThan' }
         | { __typename: 'FieldInvalidFormat' }
+        | { __typename: 'FieldLessThan' }
         | { __typename: 'FieldNotAdjacent' }
         | { __typename: 'FieldNotFound' }
         | { __typename: 'FieldNotGreaterThan' }
@@ -2132,10 +2172,12 @@ export type SetNpcAvatarDecksMutation = { setNpcAvatarDecks:
     | { __typename: 'NpcAvatarNotDraftError' }
     | { __typename: 'NpcAvatarNotFoundError' }
     | { __typename: 'RevisionConflictError' }
-    | { __typename: 'SetNpcAvatarDecksSuccess', id: string, revision: number }
+    | { __typename: 'SetNpcAvatarDecksSuccess', id: string, revision: string }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated' }
+        | { __typename: 'FieldGreaterThan' }
         | { __typename: 'FieldInvalidFormat' }
+        | { __typename: 'FieldLessThan' }
         | { __typename: 'FieldNotAdjacent' }
         | { __typename: 'FieldNotFound' }
         | { __typename: 'FieldNotGreaterThan' }
@@ -2162,10 +2204,12 @@ export type SetNpcAvatarMindsetsMutation = { setNpcAvatarMindsets:
     | { __typename: 'NpcAvatarNotDraftError' }
     | { __typename: 'NpcAvatarNotFoundError' }
     | { __typename: 'RevisionConflictError' }
-    | { __typename: 'SetNpcAvatarMindsetsSuccess', id: string, revision: number }
+    | { __typename: 'SetNpcAvatarMindsetsSuccess', id: string, revision: string }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated' }
+        | { __typename: 'FieldGreaterThan' }
         | { __typename: 'FieldInvalidFormat' }
+        | { __typename: 'FieldLessThan' }
         | { __typename: 'FieldNotAdjacent' }
         | { __typename: 'FieldNotFound' }
         | { __typename: 'FieldNotGreaterThan' }
@@ -2190,11 +2234,13 @@ export type PublishNpcAvatarMutationVariables = Exact<{
 export type PublishNpcAvatarMutation = { publishNpcAvatar:
     | { __typename: 'ForbiddenError' }
     | { __typename: 'NpcAvatarNotFoundError' }
-    | { __typename: 'PublishNpcAvatarSuccess', id: string, revision: number }
+    | { __typename: 'PublishNpcAvatarSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated' }
+        | { __typename: 'FieldGreaterThan' }
         | { __typename: 'FieldInvalidFormat' }
+        | { __typename: 'FieldLessThan' }
         | { __typename: 'FieldNotAdjacent' }
         | { __typename: 'FieldNotFound' }
         | { __typename: 'FieldNotGreaterThan' }
@@ -2233,11 +2279,13 @@ export type RenameNpcDeckMutation = { renameNpcDeck:
     | { __typename: 'NpcDeckNameAlreadyInUseError' }
     | { __typename: 'NpcDeckNotDraftError' }
     | { __typename: 'NpcDeckNotFoundError' }
-    | { __typename: 'RenameNpcDeckSuccess', id: string, revision: number }
+    | { __typename: 'RenameNpcDeckSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated' }
+        | { __typename: 'FieldGreaterThan' }
         | { __typename: 'FieldInvalidFormat' }
+        | { __typename: 'FieldLessThan' }
         | { __typename: 'FieldNotAdjacent' }
         | { __typename: 'FieldNotFound' }
         | { __typename: 'FieldNotGreaterThan' }
@@ -2276,7 +2324,7 @@ export type RetireNpcDeckMutation = { retireNpcDeck:
     | { __typename: 'ForbiddenError' }
     | { __typename: 'InvalidNpcDeckStatusTransitionError' }
     | { __typename: 'NpcDeckNotFoundError' }
-    | { __typename: 'RetireNpcDeckSuccess', id: string, revision: number }
+    | { __typename: 'RetireNpcDeckSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
    };
 
@@ -2287,7 +2335,7 @@ export type NpcDeckQueryVariables = Exact<{
 
 export type NpcDeckQuery = { npcDeck:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'NpcDeck', id: string, name: string, status: NpcDeckStatus, totalCount: number, revision: number, registeredAt: string, updatedAt: string, cards: Array<{ count: number, card:
+    | { __typename: 'NpcDeck', id: string, name: string, status: NpcDeckStatus, totalCount: number, revision: string, registeredAt: string, updatedAt: string, cards: Array<{ count: number, card:
           | { __typename: 'Creature', id: string, name: string }
           | { __typename: 'Item', id: string, name: string }
           | { __typename: 'Spell', id: string, name: string }
@@ -2321,10 +2369,12 @@ export type RegisterNpcDeckFromPresetDeckMutation = { registerNpcDeckFromPresetD
     | { __typename: 'ForbiddenError' }
     | { __typename: 'NpcDeckNameAlreadyInUseError' }
     | { __typename: 'PresetDeckNotFoundError' }
-    | { __typename: 'RegisterNpcDeckFromPresetDeckSuccess', id: string, revision: number }
+    | { __typename: 'RegisterNpcDeckFromPresetDeckSuccess', id: string, revision: string }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated' }
+        | { __typename: 'FieldGreaterThan' }
         | { __typename: 'FieldInvalidFormat' }
+        | { __typename: 'FieldLessThan' }
         | { __typename: 'FieldNotAdjacent' }
         | { __typename: 'FieldNotFound' }
         | { __typename: 'FieldNotGreaterThan' }
@@ -2360,7 +2410,7 @@ export type NpcDeckRevisionQueryVariables = Exact<{
 
 export type NpcDeckRevisionQuery = { npcDeck:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'NpcDeck', revision: number }
+    | { __typename: 'NpcDeck', revision: string }
     | { __typename: 'NpcDeckNotFoundError' }
    };
 
@@ -2372,10 +2422,12 @@ export type RegisterNpcDeckMutationVariables = Exact<{
 export type RegisterNpcDeckMutation = { registerNpcDeck:
     | { __typename: 'ForbiddenError' }
     | { __typename: 'NpcDeckNameAlreadyInUseError' }
-    | { __typename: 'RegisterNpcDeckSuccess', id: string, revision: number }
+    | { __typename: 'RegisterNpcDeckSuccess', id: string, revision: string }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated' }
+        | { __typename: 'FieldGreaterThan' }
         | { __typename: 'FieldInvalidFormat' }
+        | { __typename: 'FieldLessThan' }
         | { __typename: 'FieldNotAdjacent' }
         | { __typename: 'FieldNotFound' }
         | { __typename: 'FieldNotGreaterThan' }
@@ -2402,10 +2454,12 @@ export type SetNpcDeckCardCountsMutation = { setNpcDeckCardCounts:
     | { __typename: 'NpcDeckNotDraftError' }
     | { __typename: 'NpcDeckNotFoundError' }
     | { __typename: 'RevisionConflictError' }
-    | { __typename: 'SetNpcDeckCardCountsSuccess', id: string, revision: number }
+    | { __typename: 'SetNpcDeckCardCountsSuccess', id: string, revision: string }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated', field: string }
+        | { __typename: 'FieldGreaterThan', field: string }
         | { __typename: 'FieldInvalidFormat', field: string }
+        | { __typename: 'FieldLessThan', field: string }
         | { __typename: 'FieldNotAdjacent', field: string }
         | { __typename: 'FieldNotFound', field: string }
         | { __typename: 'FieldNotGreaterThan', field: string }
@@ -2430,11 +2484,13 @@ export type PublishNpcDeckMutationVariables = Exact<{
 export type PublishNpcDeckMutation = { publishNpcDeck:
     | { __typename: 'ForbiddenError' }
     | { __typename: 'NpcDeckNotFoundError' }
-    | { __typename: 'PublishNpcDeckSuccess', id: string, revision: number }
+    | { __typename: 'PublishNpcDeckSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated' }
+        | { __typename: 'FieldGreaterThan' }
         | { __typename: 'FieldInvalidFormat' }
+        | { __typename: 'FieldLessThan' }
         | { __typename: 'FieldNotAdjacent' }
         | { __typename: 'FieldNotFound' }
         | { __typename: 'FieldNotGreaterThan' }
@@ -2473,11 +2529,13 @@ export type RenameNpcMindsetMutation = { renameNpcMindset:
     | { __typename: 'NpcMindsetNameAlreadyInUseError' }
     | { __typename: 'NpcMindsetNotDraftError' }
     | { __typename: 'NpcMindsetNotFoundError' }
-    | { __typename: 'RenameNpcMindsetSuccess', id: string, revision: number }
+    | { __typename: 'RenameNpcMindsetSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated' }
+        | { __typename: 'FieldGreaterThan' }
         | { __typename: 'FieldInvalidFormat' }
+        | { __typename: 'FieldLessThan' }
         | { __typename: 'FieldNotAdjacent' }
         | { __typename: 'FieldNotFound' }
         | { __typename: 'FieldNotGreaterThan' }
@@ -2516,7 +2574,7 @@ export type RetireNpcMindsetMutation = { retireNpcMindset:
     | { __typename: 'ForbiddenError' }
     | { __typename: 'InvalidNpcMindsetStatusTransitionError' }
     | { __typename: 'NpcMindsetNotFoundError' }
-    | { __typename: 'RetireNpcMindsetSuccess', id: string, revision: number }
+    | { __typename: 'RetireNpcMindsetSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
    };
 
@@ -2527,7 +2585,7 @@ export type NpcMindsetQueryVariables = Exact<{
 
 export type NpcMindsetQuery = { npcMindset:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'NpcMindset', id: string, name: string, status: NpcMindsetStatus, revision: number, registeredAt: string, updatedAt: string, actionWeights: Array<{ action: MatchAction, weight: number }>, criterionWeights: Array<{ criterion: NpcMindsetCriterion, weight: number }> }
+    | { __typename: 'NpcMindset', id: string, name: string, status: NpcMindsetStatus, revision: string, registeredAt: string, updatedAt: string, actionWeights: Array<{ action: MatchAction, weight: number }>, criterionWeights: Array<{ criterion: NpcMindsetCriterion, weight: number }> }
     | { __typename: 'NpcMindsetNotFoundError' }
    };
 
@@ -2538,7 +2596,7 @@ export type NpcMindsetRevisionQueryVariables = Exact<{
 
 export type NpcMindsetRevisionQuery = { npcMindset:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'NpcMindset', revision: number }
+    | { __typename: 'NpcMindset', revision: string }
     | { __typename: 'NpcMindsetNotFoundError' }
    };
 
@@ -2550,10 +2608,12 @@ export type RegisterNpcMindsetMutationVariables = Exact<{
 export type RegisterNpcMindsetMutation = { registerNpcMindset:
     | { __typename: 'ForbiddenError' }
     | { __typename: 'NpcMindsetNameAlreadyInUseError' }
-    | { __typename: 'RegisterNpcMindsetSuccess', id: string, revision: number }
+    | { __typename: 'RegisterNpcMindsetSuccess', id: string, revision: string }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated' }
+        | { __typename: 'FieldGreaterThan' }
         | { __typename: 'FieldInvalidFormat' }
+        | { __typename: 'FieldLessThan' }
         | { __typename: 'FieldNotAdjacent' }
         | { __typename: 'FieldNotFound' }
         | { __typename: 'FieldNotGreaterThan' }
@@ -2580,10 +2640,12 @@ export type SetNpcMindsetActionWeightsMutation = { setNpcMindsetActionWeights:
     | { __typename: 'NpcMindsetNotDraftError' }
     | { __typename: 'NpcMindsetNotFoundError' }
     | { __typename: 'RevisionConflictError' }
-    | { __typename: 'SetNpcMindsetActionWeightsSuccess', id: string, revision: number }
+    | { __typename: 'SetNpcMindsetActionWeightsSuccess', id: string, revision: string }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated', field: string }
+        | { __typename: 'FieldGreaterThan', field: string }
         | { __typename: 'FieldInvalidFormat', field: string }
+        | { __typename: 'FieldLessThan', field: string }
         | { __typename: 'FieldNotAdjacent', field: string }
         | { __typename: 'FieldNotFound', field: string }
         | { __typename: 'FieldNotGreaterThan', field: string }
@@ -2610,10 +2672,12 @@ export type SetNpcMindsetCriterionWeightsMutation = { setNpcMindsetCriterionWeig
     | { __typename: 'NpcMindsetNotDraftError' }
     | { __typename: 'NpcMindsetNotFoundError' }
     | { __typename: 'RevisionConflictError' }
-    | { __typename: 'SetNpcMindsetCriterionWeightsSuccess', id: string, revision: number }
+    | { __typename: 'SetNpcMindsetCriterionWeightsSuccess', id: string, revision: string }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated', field: string }
+        | { __typename: 'FieldGreaterThan', field: string }
         | { __typename: 'FieldInvalidFormat', field: string }
+        | { __typename: 'FieldLessThan', field: string }
         | { __typename: 'FieldNotAdjacent', field: string }
         | { __typename: 'FieldNotFound', field: string }
         | { __typename: 'FieldNotGreaterThan', field: string }
@@ -2638,7 +2702,7 @@ export type PublishNpcMindsetMutationVariables = Exact<{
 export type PublishNpcMindsetMutation = { publishNpcMindset:
     | { __typename: 'ForbiddenError' }
     | { __typename: 'NpcMindsetNotFoundError' }
-    | { __typename: 'PublishNpcMindsetSuccess', id: string, revision: number }
+    | { __typename: 'PublishNpcMindsetSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
    };
 
@@ -2663,11 +2727,13 @@ export type RenamePresetDeckMutation = { renamePresetDeck:
     | { __typename: 'ForbiddenError' }
     | { __typename: 'PresetDeckNameAlreadyInUseError' }
     | { __typename: 'PresetDeckNotFoundError' }
-    | { __typename: 'RenamePresetDeckSuccess', id: string, revision: number }
+    | { __typename: 'RenamePresetDeckSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated' }
+        | { __typename: 'FieldGreaterThan' }
         | { __typename: 'FieldInvalidFormat' }
+        | { __typename: 'FieldLessThan' }
         | { __typename: 'FieldNotAdjacent' }
         | { __typename: 'FieldNotFound' }
         | { __typename: 'FieldNotGreaterThan' }
@@ -2703,7 +2769,7 @@ export type PresetDeckQueryVariables = Exact<{
 
 export type PresetDeckQuery = { presetDeck:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'PresetDeck', id: string, name: string, totalCount: number, revision: number, registeredAt: string, updatedAt: string, cards: Array<{ count: number, card:
+    | { __typename: 'PresetDeck', id: string, name: string, totalCount: number, revision: string, registeredAt: string, updatedAt: string, cards: Array<{ count: number, card:
           | { __typename: 'Creature', id: string, name: string }
           | { __typename: 'Item', id: string, name: string }
           | { __typename: 'Spell', id: string, name: string }
@@ -2735,7 +2801,7 @@ export type PresetDeckRevisionQueryVariables = Exact<{
 
 export type PresetDeckRevisionQuery = { presetDeck:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'PresetDeck', revision: number }
+    | { __typename: 'PresetDeck', revision: string }
     | { __typename: 'PresetDeckNotFoundError' }
    };
 
@@ -2747,10 +2813,12 @@ export type RegisterPresetDeckMutationVariables = Exact<{
 export type RegisterPresetDeckMutation = { registerPresetDeck:
     | { __typename: 'ForbiddenError' }
     | { __typename: 'PresetDeckNameAlreadyInUseError' }
-    | { __typename: 'RegisterPresetDeckSuccess', id: string, revision: number }
+    | { __typename: 'RegisterPresetDeckSuccess', id: string, revision: string }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated' }
+        | { __typename: 'FieldGreaterThan' }
         | { __typename: 'FieldInvalidFormat' }
+        | { __typename: 'FieldLessThan' }
         | { __typename: 'FieldNotAdjacent' }
         | { __typename: 'FieldNotFound' }
         | { __typename: 'FieldNotGreaterThan' }
@@ -2776,10 +2844,12 @@ export type SetPresetDeckCardCountsMutation = { setPresetDeckCardCounts:
     | { __typename: 'ForbiddenError' }
     | { __typename: 'PresetDeckNotFoundError' }
     | { __typename: 'RevisionConflictError' }
-    | { __typename: 'SetPresetDeckCardCountsSuccess', id: string, revision: number }
+    | { __typename: 'SetPresetDeckCardCountsSuccess', id: string, revision: string }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated', field: string }
+        | { __typename: 'FieldGreaterThan', field: string }
         | { __typename: 'FieldInvalidFormat', field: string }
+        | { __typename: 'FieldLessThan', field: string }
         | { __typename: 'FieldNotAdjacent', field: string }
         | { __typename: 'FieldNotFound', field: string }
         | { __typename: 'FieldNotGreaterThan', field: string }
@@ -2819,7 +2889,9 @@ export type RegisterSpellMutation = { registerSpell:
     | { __typename: 'RegisterSpellSuccess', spell: { name: string } }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated' }
+        | { __typename: 'FieldGreaterThan' }
         | { __typename: 'FieldInvalidFormat' }
+        | { __typename: 'FieldLessThan' }
         | { __typename: 'FieldNotAdjacent' }
         | { __typename: 'FieldNotFound' }
         | { __typename: 'FieldNotGreaterThan' }
@@ -2843,14 +2915,16 @@ export type RenameStarterSetMutationVariables = Exact<{
 
 export type RenameStarterSetMutation = { renameStarterSet:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'RenameStarterSetSuccess', id: string, revision: number }
+    | { __typename: 'RenameStarterSetSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'StarterSetNameAlreadyInUseError' }
     | { __typename: 'StarterSetNotDraftError' }
     | { __typename: 'StarterSetNotFoundError' }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated' }
+        | { __typename: 'FieldGreaterThan' }
         | { __typename: 'FieldInvalidFormat' }
+        | { __typename: 'FieldLessThan' }
         | { __typename: 'FieldNotAdjacent' }
         | { __typename: 'FieldNotFound' }
         | { __typename: 'FieldNotGreaterThan' }
@@ -2887,13 +2961,15 @@ export type PublishStarterSetMutationVariables = Exact<{
 
 export type PublishStarterSetMutation = { publishStarterSet:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'PublishStarterSetSuccess', id: string, revision: number }
+    | { __typename: 'PublishStarterSetSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'StarterSetLimitReachedError', max: number }
     | { __typename: 'StarterSetNotFoundError' }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated' }
+        | { __typename: 'FieldGreaterThan' }
         | { __typename: 'FieldInvalidFormat' }
+        | { __typename: 'FieldLessThan' }
         | { __typename: 'FieldNotAdjacent' }
         | { __typename: 'FieldNotFound' }
         | { __typename: 'FieldNotGreaterThan' }
@@ -2918,7 +2994,7 @@ export type RetireStarterSetMutationVariables = Exact<{
 export type RetireStarterSetMutation = { retireStarterSet:
     | { __typename: 'ForbiddenError' }
     | { __typename: 'InvalidStarterSetStatusTransitionError' }
-    | { __typename: 'RetireStarterSetSuccess', id: string, revision: number }
+    | { __typename: 'RetireStarterSetSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'StarterSetNotFoundError' }
    };
@@ -2930,7 +3006,7 @@ export type StarterSetQueryVariables = Exact<{
 
 export type StarterSetQuery = { starterSet:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'StarterSet', id: string, name: string, status: StarterSetStatus, revision: number, registeredAt: string, updatedAt: string, grantDecks: Array<{ id: string, name: string, status: GrantDeckStatus }>, unlockBoards: Array<{ id: string, name: string, status: BoardStatus }>, unlockNpcAvatars: Array<{ id: string, name: string, status: NpcAvatarStatus }> }
+    | { __typename: 'StarterSet', id: string, name: string, status: StarterSetStatus, revision: string, registeredAt: string, updatedAt: string, grantDecks: Array<{ id: string, name: string, status: GrantDeckStatus }>, unlockBoards: Array<{ id: string, name: string, status: BoardStatus }>, unlockNpcAvatars: Array<{ id: string, name: string, status: NpcAvatarStatus }> }
     | { __typename: 'StarterSetNotFoundError' }
    };
 
@@ -2980,7 +3056,7 @@ export type StarterSetRevisionQueryVariables = Exact<{
 
 export type StarterSetRevisionQuery = { starterSet:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'StarterSet', revision: number }
+    | { __typename: 'StarterSet', revision: string }
     | { __typename: 'StarterSetNotFoundError' }
    };
 
@@ -2991,11 +3067,13 @@ export type RegisterStarterSetMutationVariables = Exact<{
 
 export type RegisterStarterSetMutation = { registerStarterSet:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'RegisterStarterSetSuccess', id: string, revision: number }
+    | { __typename: 'RegisterStarterSetSuccess', id: string, revision: string }
     | { __typename: 'StarterSetNameAlreadyInUseError' }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated' }
+        | { __typename: 'FieldGreaterThan' }
         | { __typename: 'FieldInvalidFormat' }
+        | { __typename: 'FieldLessThan' }
         | { __typename: 'FieldNotAdjacent' }
         | { __typename: 'FieldNotFound' }
         | { __typename: 'FieldNotGreaterThan' }
@@ -3020,12 +3098,14 @@ export type SetStarterSetGrantDecksMutationVariables = Exact<{
 export type SetStarterSetGrantDecksMutation = { setStarterSetGrantDecks:
     | { __typename: 'ForbiddenError' }
     | { __typename: 'RevisionConflictError' }
-    | { __typename: 'SetStarterSetGrantDecksSuccess', id: string, revision: number }
+    | { __typename: 'SetStarterSetGrantDecksSuccess', id: string, revision: string }
     | { __typename: 'StarterSetNotDraftError' }
     | { __typename: 'StarterSetNotFoundError' }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated' }
+        | { __typename: 'FieldGreaterThan' }
         | { __typename: 'FieldInvalidFormat' }
+        | { __typename: 'FieldLessThan' }
         | { __typename: 'FieldNotAdjacent' }
         | { __typename: 'FieldNotFound' }
         | { __typename: 'FieldNotGreaterThan' }
@@ -3050,12 +3130,14 @@ export type SetStarterSetUnlockBoardsMutationVariables = Exact<{
 export type SetStarterSetUnlockBoardsMutation = { setStarterSetUnlockBoards:
     | { __typename: 'ForbiddenError' }
     | { __typename: 'RevisionConflictError' }
-    | { __typename: 'SetStarterSetUnlockBoardsSuccess', id: string, revision: number }
+    | { __typename: 'SetStarterSetUnlockBoardsSuccess', id: string, revision: string }
     | { __typename: 'StarterSetNotDraftError' }
     | { __typename: 'StarterSetNotFoundError' }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated' }
+        | { __typename: 'FieldGreaterThan' }
         | { __typename: 'FieldInvalidFormat' }
+        | { __typename: 'FieldLessThan' }
         | { __typename: 'FieldNotAdjacent' }
         | { __typename: 'FieldNotFound' }
         | { __typename: 'FieldNotGreaterThan' }
@@ -3080,12 +3162,14 @@ export type SetStarterSetUnlockNpcAvatarsMutationVariables = Exact<{
 export type SetStarterSetUnlockNpcAvatarsMutation = { setStarterSetUnlockNpcAvatars:
     | { __typename: 'ForbiddenError' }
     | { __typename: 'RevisionConflictError' }
-    | { __typename: 'SetStarterSetUnlockNpcAvatarsSuccess', id: string, revision: number }
+    | { __typename: 'SetStarterSetUnlockNpcAvatarsSuccess', id: string, revision: string }
     | { __typename: 'StarterSetNotDraftError' }
     | { __typename: 'StarterSetNotFoundError' }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated' }
+        | { __typename: 'FieldGreaterThan' }
         | { __typename: 'FieldInvalidFormat' }
+        | { __typename: 'FieldLessThan' }
         | { __typename: 'FieldNotAdjacent' }
         | { __typename: 'FieldNotFound' }
         | { __typename: 'FieldNotGreaterThan' }

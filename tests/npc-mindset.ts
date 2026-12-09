@@ -4,6 +4,7 @@ import {
   publishNpcMindsetMutation,
   registerNpcMindsetMutation,
 } from "@/app/npc-mindsets/operations";
+import { revisionReached } from "@/app/revision";
 import { callCore, expectSuccess, untilReached } from "./core";
 
 // 確かめたいことの前準備として NPC の思考パターンを入れる道具。画面で登録する流れは npc-mindsets.spec.ts で確かめている。
@@ -11,13 +12,13 @@ import { callCore, expectSuccess, untilReached } from "./core";
 async function untilNpcMindsetReached(
   page: Page,
   id: string,
-  revision: number,
+  revision: string,
 ) {
   await untilReached(`NPC の思考パターン ${id} が詳細に届く`, async () => {
     const data = await callCore(page, npcMindsetRevisionQuery, { id });
     return (
       data.npcMindset.__typename === "NpcMindset" &&
-      data.npcMindset.revision >= revision
+      revisionReached(data.npcMindset.revision, revision)
     );
   });
 }

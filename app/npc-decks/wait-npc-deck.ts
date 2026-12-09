@@ -1,5 +1,6 @@
 import "server-only";
 import { npcDeckRevisionQuery } from "@/app/npc-decks/operations";
+import { revisionReached } from "@/app/revision";
 import { callCore } from "@/lib/core";
 
 // app/preset-decks/wait-preset-deck.ts と同じ。投影の遅れは数 ms のため、ふつうは 1〜2 回で届く。届かないのは投影が止まっているときなので、長くは待たない
@@ -11,7 +12,7 @@ const INTERVAL_MS = 50;
 // 登録の直後は、届くまで詳細が「見つからない」になる
 export async function waitNpcDeck(
   id: string,
-  revision: number,
+  revision: string,
 ): Promise<"reached" | "timeout"> {
   const deadline = Date.now() + TIMEOUT_MS;
   while (Date.now() < deadline) {
@@ -19,7 +20,7 @@ export async function waitNpcDeck(
     if (
       result.ok &&
       result.data.npcDeck.__typename === "NpcDeck" &&
-      result.data.npcDeck.revision >= revision
+      revisionReached(result.data.npcDeck.revision, revision)
     ) {
       return "reached";
     }

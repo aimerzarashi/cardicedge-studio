@@ -206,7 +206,7 @@ const changeItemEffectsMutation = graphql(`
 `);
 
 // 操作の後は、結果の revision が詳細に届くのを待ってから画面を読み直す（投影の遅れで古い値を出さないため）
-async function showChanged(id: string, revision: number): Promise<Notice> {
+async function showChanged(id: string, revision: string): Promise<Notice> {
   const reached = await waitCard(id, revision);
   refresh();
   return reached === "reached"

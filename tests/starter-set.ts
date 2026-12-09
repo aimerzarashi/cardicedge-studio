@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { revisionReached } from "@/app/revision";
 import {
   registerStarterSetMutation,
   starterSetRevisionQuery,
@@ -22,7 +23,7 @@ export async function createStarterSet(
     const reached = await callCore(page, starterSetRevisionQuery, { id });
     return (
       reached.starterSet.__typename === "StarterSet" &&
-      reached.starterSet.revision >= revision
+      revisionReached(reached.starterSet.revision, revision)
     );
   });
   return `/starter-sets/${id}`;

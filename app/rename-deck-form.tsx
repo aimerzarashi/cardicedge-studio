@@ -19,7 +19,7 @@ export function RenameDeckForm({
     form: FormData,
   ) => Promise<RenameDeckState>;
   id: string;
-  revision: number;
+  revision: string;
   name: string;
 }) {
   const [state, formAction, isPending] = useActionState(action, initialState);

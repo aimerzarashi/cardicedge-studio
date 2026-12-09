@@ -29,7 +29,7 @@ export function WeightsForm({
     form: FormData,
   ) => Promise<SetWeightsState>;
   id: string;
-  revision: number;
+  revision: string;
   // 入力欄の id の頭（同じ画面に重みのフォームが 2 つあるため、行の key だけでは重なる）
   idPrefix: string;
   rows: WeightRow[];

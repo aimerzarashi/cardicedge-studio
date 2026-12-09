@@ -92,7 +92,7 @@ export function LayoutEditor({
     form: FormData,
   ) => Promise<ChangeLayoutState>;
   id: string;
-  revision: number;
+  revision: string;
   width: number;
   height: number;
   // 幅・高さの範囲は core の studioRules.board から受け取った値（studio に書き写さない）
@@ -145,7 +145,7 @@ function LayoutForm({
   formAction: (form: FormData) => void;
   isPending: boolean;
   id: string;
-  revision: number;
+  revision: string;
   sizeRange: { min: number; max: number };
   initial: Cells & { width: number; height: number };
   problems: PublishProblem[];

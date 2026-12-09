@@ -352,7 +352,7 @@ function Candidates({
 }: {
   result: CoreResult<GrantDeckCandidateCardsQuery>;
   deckId: string;
-  revision: number;
+  revision: string;
   counts: Map<string, number>;
   name: string;
   types: CardType[];

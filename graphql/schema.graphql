@@ -72,6 +72,10 @@ type BaseTile implements BoardTile {
 	y: Int!
 }
 """
+64 ビットの整数（10 進の文字列。例: "9007199254740993"）。入力も文字列で受け取る
+"""
+scalar BigInt
+"""
 ボード
 """
 type Board {
@@ -122,7 +126,7 @@ type Board {
 	"""
 	更新の番号（画面が見ていた版。変える・消す操作の入力にそのまま渡す。利用者には見せない）
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	登録した日時
 	"""
@@ -570,7 +574,7 @@ interface Card {
 	"""
 	更新の番号（画面が見ていた版。公開する・使用不可にする操作の入力にそのまま渡す。利用者には見せない）
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	登録した日時
 	"""
@@ -729,7 +733,7 @@ input ChangeBoardDefaultRulesInput {
 	"""
 	画面が見ていたボードの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	目標の魔力（1 以上。開始時の魔力より大きくなければ入力の誤り）
 	"""
@@ -782,7 +786,7 @@ type ChangeBoardDefaultRulesSuccess {
 	"""
 	変えたボードの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 ボードのレイアウトを変える入力（変えた後の全体。前の内容は引き継がれず、ここに無いマス・つながりは消える）
@@ -795,7 +799,7 @@ input ChangeBoardLayoutInput {
 	"""
 	画面が見ていたボードの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	幅（studioRules.board の範囲の中。外なら入力の誤り）
 	"""
@@ -832,7 +836,7 @@ type ChangeBoardLayoutSuccess {
 	"""
 	変えたボードの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 カードのコストを変える入力
@@ -845,7 +849,7 @@ input ChangeCardCostInput {
 	"""
 	画面が見ていたカードの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	変えた後のコスト（0 以上。上限は無い）
 	"""
@@ -866,7 +870,7 @@ type ChangeCardCostSuccess {
 	"""
 	変えたカードの revision（内容は返さない。画面はカードを読み直し、その revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 カードの希少度を変える入力
@@ -879,7 +883,7 @@ input ChangeCardRarityInput {
 	"""
 	画面が見ていたカードの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	変えた後の希少度
 	"""
@@ -900,7 +904,7 @@ type ChangeCardRaritySuccess {
 	"""
 	変えたカードの revision（内容は返さない。画面はカードを読み直し、その revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 クリーチャーの効果の並びを変える入力
@@ -913,7 +917,7 @@ input ChangeCreatureEffectsInput {
 	"""
 	画面が見ていたクリーチャーの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	変えた後の効果の並び（全体。並びの順に当てる。同じ種類を重ねてよい。クリーチャーが持てない種類は FieldInvalidFormat（effects.N）、先に攻撃すると後に攻撃するを一緒に持つのは FieldInvalidFormat（effects）。無しは空）
 	"""
@@ -934,7 +938,7 @@ type ChangeCreatureEffectsSuccess {
 	"""
 	変えたクリーチャーの revision（内容は返さない。画面はカードを読み直し、その revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 クリーチャーの属性を変える入力
@@ -947,7 +951,7 @@ input ChangeCreatureElementsInput {
 	"""
 	画面が見ていたクリーチャーの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	変えた後の属性（1〜4 つ。重複は入力の誤り。無は単独。並びは問わず、保存は火・地・水・風の順にそろえる）
 	"""
@@ -968,7 +972,7 @@ type ChangeCreatureElementsSuccess {
 	"""
 	変えたクリーチャーの revision（内容は返さない。画面はカードを読み直し、その revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 クリーチャーのアイテム制限を変える入力
@@ -981,7 +985,7 @@ input ChangeCreatureItemRestrictionsInput {
 	"""
 	画面が見ていたクリーチャーの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	変えた後のアイテム制限（持てないアイテムの分類。重複なし。無しは空）
 	"""
@@ -1002,7 +1006,7 @@ type ChangeCreatureItemRestrictionsSuccess {
 	"""
 	変えたクリーチャーの revision（内容は返さない。画面はカードを読み直し、その revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 クリーチャーの配置制限を変える入力
@@ -1015,7 +1019,7 @@ input ChangeCreaturePlacementRestrictionsInput {
 	"""
 	画面が見ていたクリーチャーの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	変えた後の配置制限（置けない土地の属性。火・地・水・風で重複なし。無しは空）
 	"""
@@ -1036,7 +1040,7 @@ type ChangeCreaturePlacementRestrictionsSuccess {
 	"""
 	変えたクリーチャーの revision（内容は返さない。画面はカードを読み直し、その revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 クリーチャーの攻撃力と体力を変える入力
@@ -1049,7 +1053,7 @@ input ChangeCreatureStatsInput {
 	"""
 	画面が見ていたクリーチャーの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	変えた後の攻撃力（AT。0 以上。上限は無い）
 	"""
@@ -1074,7 +1078,7 @@ type ChangeCreatureStatsSuccess {
 	"""
 	変えたクリーチャーの revision（内容は返さない。画面はカードを読み直し、その revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 アイテムの分類を変える入力
@@ -1087,7 +1091,7 @@ input ChangeItemCategoryInput {
 	"""
 	画面が見ていたカードの更新の番号
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	変えた後の分類
 	"""
@@ -1108,7 +1112,7 @@ type ChangeItemCategorySuccess {
 	"""
 	操作した後の更新の番号
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 アイテムの効果の並びを変える入力
@@ -1121,7 +1125,7 @@ input ChangeItemEffectsInput {
 	"""
 	画面が見ていたカードの更新の番号
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	変えた後の効果の並び（全体。並びの順に当てる）
 	"""
@@ -1142,7 +1146,7 @@ type ChangeItemEffectsSuccess {
 	"""
 	操作した後の更新の番号
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 スペルの効果を変える入力
@@ -1155,7 +1159,7 @@ input ChangeSpellEffectInput {
 	"""
 	画面が見ていたスペルの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	変えた後の効果（null なら効果なし）
 	"""
@@ -1176,7 +1180,7 @@ type ChangeSpellEffectSuccess {
 	"""
 	変えたスペルの revision（内容は返さない。画面はカードを読み直し、その revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 ボードのレイアウトを保存せずに判定する入力（変えた後の全体。changeBoardLayout の入力から、ボードの id と revision を除いたもの）
@@ -1284,7 +1288,7 @@ type Creature implements Card {
 	"""
 	更新の番号（画面が見ていた版。公開する・使用不可にする操作の入力にそのまま渡す。利用者には見せない）
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	登録した日時
 	"""
@@ -1378,7 +1382,7 @@ input DeleteBoardInput {
 	"""
 	画面が見ていたボードの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 ボードの削除の結果（準備中のものだけ消せる）
@@ -1404,7 +1408,7 @@ input DeleteGrantDeckInput {
 	"""
 	画面が見ていた配布デッキの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 配布デッキの削除の結果（準備中のものだけ消せる）
@@ -1430,7 +1434,7 @@ input DeleteNpcAvatarInput {
 	"""
 	画面が見ていた NPC のアバターの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 NPC のアバターの削除の結果（準備中のものだけ消せる）
@@ -1456,7 +1460,7 @@ input DeleteNpcDeckInput {
 	"""
 	画面が見ていた NPC のデッキの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 NPC のデッキの削除の結果（準備中のものだけ消せる）
@@ -1482,7 +1486,7 @@ input DeleteNpcMindsetInput {
 	"""
 	画面が見ていた NPC の思考パターンの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 NPC の思考パターンの削除の結果（準備中のものだけ消せる）
@@ -1508,7 +1512,7 @@ input DeletePresetDeckInput {
 	"""
 	画面が見ていたプリセットデッキの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 プリセットデッキの削除の結果
@@ -1534,7 +1538,7 @@ input DeleteStarterSetInput {
 	"""
 	画面が見ていたスターターセットの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 スターターセットの削除の結果（準備中のものだけ消せる）
@@ -1749,6 +1753,19 @@ interface FieldError {
 	field: String!
 }
 """
+入力が、別の入力の項目の値より大きい（その値以下でなければならない。例: 配る手札の枚数が手札の上限より多い）
+"""
+type FieldGreaterThan implements FieldError {
+	"""
+	誤りのある入力の項目
+	"""
+	field: String!
+	"""
+	それ以下でなければならない相手の入力の項目（例: match.maxHandCards）
+	"""
+	than: String!
+}
+"""
 入力の形が正しくない（メールアドレスとして読めない、ページの位置（カーソル）が読めない等）
 """
 type FieldInvalidFormat implements FieldError {
@@ -1756,6 +1773,19 @@ type FieldInvalidFormat implements FieldError {
 	誤りのある入力の項目
 	"""
 	field: String!
+}
+"""
+入力が、別の入力の項目の値より小さい（その値以上でなければならない。例: 参加人数の上限が下限より小さい）
+"""
+type FieldLessThan implements FieldError {
+	"""
+	誤りのある入力の項目
+	"""
+	field: String!
+	"""
+	それ以上でなければならない相手の入力の項目（例: match.minPlayers）
+	"""
+	than: String!
 }
 """
 つながりの両端が隣どうし（上下左右に 1 マス）でない（同じ座標を指すものを含む）
@@ -2000,6 +2030,102 @@ type GameRules {
 	match: MatchRules!
 }
 """
+デッキに共通の決まりの入力（どれも 1 以上）
+"""
+input GameRulesDeckInput {
+	"""
+	デッキのカードの合計の枚数（デッキはちょうどこの枚数にする）
+	"""
+	totalCardCount: Int!
+	"""
+	同じカードを入れられる枚数の上限
+	"""
+	maxCardDuplicates: Int!
+}
+"""
+対戦の決まりの入力（どの値も 1 以上。一覧は 1 つ以上で、どの要素も 1 以上）
+"""
+input GameRulesMatchInput {
+	"""
+	対戦に参加できる人数の下限（この値を含む）
+	"""
+	minPlayers: Int!
+	"""
+	対戦に参加できる人数の上限（この値を含む。下限以上）
+	"""
+	maxPlayers: Int!
+	"""
+	手札の上限の枚数
+	"""
+	maxHandCards: Int!
+	"""
+	対戦の始めに配る手札の枚数（手札の上限以下、デッキのカードの合計の枚数以下）
+	"""
+	startingHandCards: Int!
+	"""
+	順位（1 位から）ごとの戦利品のカードの枚数。順位より少なければ、下の順位は最後の値を使う
+	"""
+	rewardCardsByRank: [Int!]!
+	"""
+	土地のレベルごとの倍率（レベル 1 から）
+	"""
+	landLevelMultipliers: [Int!]!
+	"""
+	連鎖の数ごとの倍率（百分率。1 つから）。数が一覧より多ければ最後の値を使う
+	"""
+	chainMultipliers: [Int!]!
+	"""
+	土地の価値のうち、止まった人が払う割合（百分率）
+	"""
+	tollPercentage: Int!
+	"""
+	土地の価値のうち、手放したときに受け取る割合（百分率）
+	"""
+	relinquishPercentage: Int!
+	"""
+	地形効果で、土地のレベル 1 あたりに守る側の HP へ足す値
+	"""
+	terrainBonusPerLevel: Int!
+	"""
+	支援効果で、侵略先の隣の領地 1 つあたりに攻める側の AT へ足す値
+	"""
+	adjacentTerritoryBonus: Int!
+	"""
+	周回回復の量（周回を終えたときに、その人の領地のクリーチャーの HP が回復する量）
+	"""
+	lapHitPointsRecovery: Int!
+	"""
+	土地の属性を変える費用の、基本の値に掛ける倍率
+	"""
+	landElementChangeMultiplier: Int!
+	"""
+	複属性の土地から変えるときの倍率
+	"""
+	multiLandElementChangeMultiplier: Int!
+}
+"""
+名前が、ほかのゲーム全体のルールですでに使われている。カード名と同じ比べ方（前後の空白を除き、全角・半角、大文字・小文字の違いを同じとみなす）
+"""
+type GameRulesNameAlreadyInUseError {
+	"""
+	開発者向けの説明（画面にそのまま出す文言ではない）
+	"""
+	message: String!
+}
+"""
+プレイヤーの決まりの入力（どれも 1 以上）
+"""
+input GameRulesPlayerInput {
+	"""
+	プレイヤー 1 人が持てるデッキの数
+	"""
+	maxDecks: Int!
+	"""
+	プレイヤー 1 人が持てるアバターの数
+	"""
+	maxAvatars: Int!
+}
+"""
 ゲーム全体のルールの結果
 """
 union GameRulesResult = GameRules | ForbiddenError
@@ -2030,7 +2156,7 @@ type GrantDeck {
 	"""
 	更新の番号（画面が見ていた版。変える・消す操作の入力にそのまま渡す。利用者には見せない）
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	登録した日時
 	"""
@@ -2264,7 +2390,7 @@ type Item implements Card {
 	"""
 	更新の番号（画面が見ていた版。公開する・使用不可にする操作の入力にそのまま渡す。利用者には見せない）
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	登録した日時
 	"""
@@ -2436,6 +2562,10 @@ type MatchRules {
 	"""
 	startingHandCards: Int!
 }
+"""
+ログイン中のオペレーターの結果
+"""
+union MeResult = Operator | ForbiddenError
 """
 サイコロを複数振る効果（対象のプレイヤーが振るとき、count 個を同時に振り、合計の分だけ進む。turns ターン効き続ける）
 """
@@ -2616,6 +2746,15 @@ type Mutation {
 		"""
 		input: RegisterCreatureInput!
 	): RegisterCreatureResult!
+	"""
+	ゲーム全体のルールを登録する（紐づいたオペレーターだけ）
+	"""
+	registerGameRules(
+		"""
+		登録するルール
+		"""
+		input: RegisterGameRulesInput!
+	): RegisterGameRulesResult!
 	"""
 	配布デッキを空から登録する（準備中。紐づいたオペレーターだけ）
 	"""
@@ -3021,6 +3160,15 @@ type Mutation {
 		"""
 		input: RetireStarterSetInput!
 	): RetireStarterSetResult!
+	"""
+	studio でマスタを作るときの決まりを登録する（紐づいたオペレーターだけ）
+	"""
+	registerStudioRules(
+		"""
+		登録するルール
+		"""
+		input: RegisterStudioRulesInput!
+	): RegisterStudioRulesResult!
 }
 """
 チェックポイントが 1 つも無い（公開するボードのチェックポイントは 1 つ以上）
@@ -3058,7 +3206,7 @@ type NpcAvatar {
 	"""
 	更新の番号（画面が見ていた版。変える・消す操作の入力にそのまま渡す。利用者には見せない）
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	登録した日時
 	"""
@@ -3187,7 +3335,7 @@ type NpcDeck {
 	"""
 	更新の番号（画面が見ていた版。変える・消す操作の入力にそのまま渡す。利用者には見せない）
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	登録した日時
 	"""
@@ -3316,7 +3464,7 @@ type NpcMindset {
 	"""
 	更新の番号（画面が見ていた版。変える・消す操作の入力にそのまま渡す。利用者には見せない）
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	登録した日時
 	"""
@@ -3510,6 +3658,95 @@ type NullifyReceivedDamageEffect implements Effect {
 	constraints: [EffectConstraint!]!
 }
 """
+studio を操作する人
+"""
+type Operator {
+	"""
+	公開用の ID
+	"""
+	id: UUID!
+	"""
+	登録した日時
+	"""
+	registeredAt: DateTime!
+	"""
+	最後に変わった日時（アドレスの登録・ログインの紐づけを含む）
+	"""
+	updatedAt: DateTime!
+	"""
+	登録したメールアドレス（新しい順。先頭が今のアドレス）
+	"""
+	emails: [OperatorEmail!]!
+	"""
+	ログインに紐づけた発行元のアカウント（新しい順）
+	"""
+	subjects: [OperatorSubject!]!
+}
+"""
+オペレーターの一覧の 1 ページ（最後に変わった日時の新しい順）
+"""
+type OperatorConnection {
+	"""
+	このページのオペレーター
+	"""
+	edges: [OperatorEdge!]!
+	"""
+	ページの情報
+	"""
+	pageInfo: PageInfo!
+}
+"""
+オペレーターの一覧の 1 件と、その位置
+"""
+type OperatorEdge {
+	"""
+	この 1 件の位置（次のページを取るときに after に渡す）
+	"""
+	cursor: String!
+	"""
+	オペレーター
+	"""
+	node: Operator!
+}
+"""
+オペレーターに登録したメールアドレス
+"""
+type OperatorEmail {
+	"""
+	メールアドレス
+	"""
+	email: String!
+	"""
+	登録した日時
+	"""
+	registeredAt: DateTime!
+}
+"""
+オペレーターに紐づけた発行元のアカウント
+"""
+type OperatorSubject {
+	"""
+	紐づけたときのメールアドレス
+	"""
+	email: String!
+	"""
+	発行元（JWT の iss）
+	"""
+	issuer: String!
+	"""
+	発行元の中のアカウント（JWT の sub）
+	"""
+	subject: String!
+	"""
+	紐づけた日時
+	"""
+	linkedAt: DateTime!
+}
+"""
+オペレーターの一覧の結果
+"""
+union OperatorsResult = OperatorConnection | ValidationErrors | ForbiddenError
+"""
 相手のクリーチャーの属性の制約
 """
 type OpponentCreatureElementConstraint implements EffectConstraint {
@@ -3566,7 +3803,7 @@ type PresetDeck {
 	"""
 	更新の番号（画面が見ていた版。変える・消す操作の入力にそのまま渡す。利用者には見せない）
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	登録した日時
 	"""
@@ -3661,7 +3898,7 @@ input PublishBoardInput {
 	"""
 	画面が見ていたボードの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 ボードの公開の結果（準備中・使用不可から公開中にできる。公開の条件を満たさなければ公開できない）
@@ -3678,7 +3915,7 @@ type PublishBoardSuccess {
 	"""
 	公開したボードの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 カードを公開中にする入力
@@ -3691,7 +3928,7 @@ input PublishCardInput {
 	"""
 	画面が見ていたカードの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 カードを公開中にする操作の結果
@@ -3708,7 +3945,7 @@ type PublishCardSuccess {
 	"""
 	公開したカードの revision（内容は返さない。画面はカードを読み直し、その revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 配布デッキを公開する入力
@@ -3721,7 +3958,7 @@ input PublishGrantDeckInput {
 	"""
 	画面が見ていた配布デッキの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 配布デッキの公開の結果（準備中・使用不可から公開中にできる。公開中の数に上限は無い。どれを配るかはスターターセットが決める）
@@ -3738,7 +3975,7 @@ type PublishGrantDeckSuccess {
 	"""
 	公開した配布デッキの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 NPC のアバターを公開する入力
@@ -3751,7 +3988,7 @@ input PublishNpcAvatarInput {
 	"""
 	画面が見ていた NPC のアバターの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 NPC のアバターの公開の結果（準備中・使用不可から公開中にできる）。
@@ -3770,7 +4007,7 @@ type PublishNpcAvatarSuccess {
 	"""
 	公開した NPC のアバターの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 NPC のデッキを公開する入力
@@ -3783,7 +4020,7 @@ input PublishNpcDeckInput {
 	"""
 	画面が見ていた NPC のデッキの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 NPC のデッキの公開の結果（準備中・使用不可から公開中にできる）
@@ -3800,7 +4037,7 @@ type PublishNpcDeckSuccess {
 	"""
 	公開した NPC のデッキの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 NPC の思考パターンを公開する入力
@@ -3813,7 +4050,7 @@ input PublishNpcMindsetInput {
 	"""
 	画面が見ていた NPC の思考パターンの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 NPC の思考パターンの公開の結果（準備中・使用不可から公開中にできる。満たす条件は無い）
@@ -3830,7 +4067,7 @@ type PublishNpcMindsetSuccess {
 	"""
 	公開した NPC の思考パターンの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 スターターセットを公開する入力
@@ -3843,7 +4080,7 @@ input PublishStarterSetInput {
 	"""
 	画面が見ていたスターターセットの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 スターターセットの公開の結果（準備中・使用不可から公開中にできる）。
@@ -3863,7 +4100,7 @@ type PublishStarterSetSuccess {
 	"""
 	公開したスターターセットの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 type Query {
 	"""
@@ -3932,7 +4169,7 @@ type Query {
 		after: String
 	): CardsResult!
 	"""
-	ゲーム全体のルール（紐づいたオペレーターだけ）
+	起動時に登録した既定（名前が「デフォルト」）のゲーム全体のルール（紐づいたオペレーターだけ）
 	"""
 	gameRules: GameRulesResult!
 	"""
@@ -4048,6 +4285,24 @@ type Query {
 		id: UUID!
 	): NpcMindsetResult!
 	"""
+	ログイン中のオペレーター（紐づいたオペレーターだけ）
+	"""
+	me: MeResult!
+	"""
+	オペレーターの一覧（紐づいたオペレーターだけ）
+	"""
+	operators(
+		"""
+		1 ページの件数（1〜100。指定が無ければ 50）
+		"""
+		first: Int
+
+		"""
+		前のページの pageInfo.endCursor（指定が無ければ最初のページ）
+		"""
+		after: String
+	): OperatorsResult!
+	"""
 	プリセットデッキの一覧（紐づいたオペレーターだけ）
 	"""
 	presetDecks(
@@ -4104,7 +4359,7 @@ type Query {
 		id: UUID!
 	): StarterSetResult!
 	"""
-	studio でマスタを作るときの決まり（紐づいたオペレーターだけ）
+	起動時に登録した既定（名前が「デフォルト」）の、studio でマスタを作るときの決まり（紐づいたオペレーターだけ）
 	"""
 	studioRules: StudioRulesResult!
 }
@@ -4132,7 +4387,7 @@ type RegisterBoardSuccess {
 	"""
 	登録したボードの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 クリーチャーを登録する入力
@@ -4155,6 +4410,40 @@ type RegisterCreatureSuccess {
 	登録したクリーチャー
 	"""
 	creature: Creature!
+}
+"""
+ゲーム全体のルールを登録する入力
+"""
+input RegisterGameRulesInput {
+	"""
+	名前（1〜20 文字。前後の空白は除いて保存する）
+	"""
+	name: String!
+	"""
+	プレイヤーの決まり
+	"""
+	player: GameRulesPlayerInput!
+	"""
+	デッキに共通の決まり
+	"""
+	deck: GameRulesDeckInput!
+	"""
+	対戦の決まり
+	"""
+	match: GameRulesMatchInput!
+}
+"""
+ゲーム全体のルールの登録の結果
+"""
+union RegisterGameRulesResult = RegisterGameRulesSuccess | ValidationErrors | GameRulesNameAlreadyInUseError | ForbiddenError
+"""
+ゲーム全体のルールを登録した
+"""
+type RegisterGameRulesSuccess {
+	"""
+	登録したルールの公開用の ID
+	"""
+	id: UUID!
 }
 """
 配布デッキをプリセットデッキから写して登録する入力
@@ -4184,7 +4473,7 @@ type RegisterGrantDeckFromPresetDeckSuccess {
 	"""
 	登録した配布デッキの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 配布デッキを空から登録する入力
@@ -4210,7 +4499,7 @@ type RegisterGrantDeckSuccess {
 	"""
 	登録した配布デッキの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 アイテムを登録する入力
@@ -4258,7 +4547,7 @@ type RegisterNpcAvatarSuccess {
 	"""
 	登録した NPC のアバターの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 NPC のデッキをプリセットデッキから写して登録する入力
@@ -4288,7 +4577,7 @@ type RegisterNpcDeckFromPresetDeckSuccess {
 	"""
 	登録した NPC のデッキの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 NPC のデッキを空から登録する入力
@@ -4314,7 +4603,7 @@ type RegisterNpcDeckSuccess {
 	"""
 	登録した NPC のデッキの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 NPC の思考パターンを登録する入力
@@ -4340,7 +4629,7 @@ type RegisterNpcMindsetSuccess {
 	"""
 	登録した NPC の思考パターンの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 プリセットデッキを登録する入力
@@ -4366,7 +4655,7 @@ type RegisterPresetDeckSuccess {
 	"""
 	登録したプリセットデッキの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 スペルを登録する入力
@@ -4414,7 +4703,33 @@ type RegisterStarterSetSuccess {
 	"""
 	登録したスターターセットの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
+}
+"""
+studio でマスタを作るときの決まりを登録する入力
+"""
+input RegisterStudioRulesInput {
+	"""
+	名前（1〜20 文字。前後の空白は除いて保存する）
+	"""
+	name: String!
+	"""
+	ボードの決まり
+	"""
+	board: StudioRulesBoardInput!
+}
+"""
+studio でマスタを作るときの決まりの登録の結果
+"""
+union RegisterStudioRulesResult = RegisterStudioRulesSuccess | ValidationErrors | StudioRulesNameAlreadyInUseError | ForbiddenError
+"""
+studio でマスタを作るときの決まりを登録した
+"""
+type RegisterStudioRulesSuccess {
+	"""
+	登録したルールの公開用の ID
+	"""
+	id: UUID!
 }
 """
 ボードの名前を変える入力
@@ -4427,7 +4742,7 @@ input RenameBoardInput {
 	"""
 	画面が見ていたボードの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	新しい名前（1〜50 文字。前後の空白は除いて保存する）
 	"""
@@ -4448,7 +4763,7 @@ type RenameBoardSuccess {
 	"""
 	変えたボードの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 配布デッキの名前を変える入力
@@ -4461,7 +4776,7 @@ input RenameGrantDeckInput {
 	"""
 	画面が見ていた配布デッキの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	新しい名前（1〜50 文字。前後の空白は除いて保存する）
 	"""
@@ -4482,7 +4797,7 @@ type RenameGrantDeckSuccess {
 	"""
 	変えた配布デッキの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 NPC のアバターの名前を変える入力
@@ -4495,7 +4810,7 @@ input RenameNpcAvatarInput {
 	"""
 	画面が見ていた NPC のアバターの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	新しい名前（1〜20 文字。前後の空白は除いて保存する）
 	"""
@@ -4516,7 +4831,7 @@ type RenameNpcAvatarSuccess {
 	"""
 	変えた NPC のアバターの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 NPC のデッキの名前を変える入力
@@ -4529,7 +4844,7 @@ input RenameNpcDeckInput {
 	"""
 	画面が見ていた NPC のデッキの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	新しい名前（1〜50 文字。前後の空白は除いて保存する）
 	"""
@@ -4550,7 +4865,7 @@ type RenameNpcDeckSuccess {
 	"""
 	変えた NPC のデッキの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 NPC の思考パターンの名前を変える入力
@@ -4563,7 +4878,7 @@ input RenameNpcMindsetInput {
 	"""
 	画面が見ていた NPC の思考パターンの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	新しい名前（1〜20 文字。前後の空白は除いて保存する）
 	"""
@@ -4584,7 +4899,7 @@ type RenameNpcMindsetSuccess {
 	"""
 	変えた NPC の思考パターンの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 プリセットデッキの名前を変える入力
@@ -4597,7 +4912,7 @@ input RenamePresetDeckInput {
 	"""
 	画面が見ていたプリセットデッキの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	新しい名前（1〜50 文字。前後の空白は除いて保存する）
 	"""
@@ -4618,7 +4933,7 @@ type RenamePresetDeckSuccess {
 	"""
 	変えたプリセットデッキの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 スターターセットの名前を変える入力
@@ -4631,7 +4946,7 @@ input RenameStarterSetInput {
 	"""
 	画面が見ていたスターターセットの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	新しい名前（1〜20 文字。前後の空白は除いて保存する）
 	"""
@@ -4652,7 +4967,7 @@ type RenameStarterSetSuccess {
 	"""
 	変えたスターターセットの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 ボードを使用不可にする入力
@@ -4665,7 +4980,7 @@ input RetireBoardInput {
 	"""
 	画面が見ていたボードの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 ボードの使用不可の結果
@@ -4682,7 +4997,7 @@ type RetireBoardSuccess {
 	"""
 	使用不可にしたボードの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 カードを使用不可にする入力
@@ -4695,7 +5010,7 @@ input RetireCardInput {
 	"""
 	画面が見ていたカードの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 カードを使用不可にする操作の結果
@@ -4712,7 +5027,7 @@ type RetireCardSuccess {
 	"""
 	使用不可にしたカードの revision（内容は返さない。画面はカードを読み直し、その revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 配布デッキを使用不可にする入力
@@ -4725,7 +5040,7 @@ input RetireGrantDeckInput {
 	"""
 	画面が見ていた配布デッキの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 配布デッキの使用不可の結果
@@ -4742,7 +5057,7 @@ type RetireGrantDeckSuccess {
 	"""
 	使用不可にした配布デッキの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 NPC のアバターを使用不可にする入力
@@ -4755,7 +5070,7 @@ input RetireNpcAvatarInput {
 	"""
 	画面が見ていた NPC のアバターの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 NPC のアバターの使用不可の結果
@@ -4772,7 +5087,7 @@ type RetireNpcAvatarSuccess {
 	"""
 	使用不可にした NPC のアバターの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 NPC のデッキを使用不可にする入力
@@ -4785,7 +5100,7 @@ input RetireNpcDeckInput {
 	"""
 	画面が見ていた NPC のデッキの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 NPC のデッキの使用不可の結果
@@ -4802,7 +5117,7 @@ type RetireNpcDeckSuccess {
 	"""
 	使用不可にした NPC のデッキの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 NPC の思考パターンを使用不可にする入力
@@ -4815,7 +5130,7 @@ input RetireNpcMindsetInput {
 	"""
 	画面が見ていた NPC の思考パターンの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 NPC の思考パターンの使用不可の結果
@@ -4832,7 +5147,7 @@ type RetireNpcMindsetSuccess {
 	"""
 	使用不可にした NPC の思考パターンの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 スターターセットを使用不可にする入力
@@ -4845,7 +5160,7 @@ input RetireStarterSetInput {
 	"""
 	画面が見ていたスターターセットの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 スターターセットの使用不可の結果
@@ -4862,7 +5177,7 @@ type RetireStarterSetSuccess {
 	"""
 	使用不可にしたスターターセットの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 破壊されたら手札に戻る
@@ -4910,7 +5225,7 @@ input SetGrantDeckCardCountsInput {
 	"""
 	画面が見ていた配布デッキの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	変えるカードだけの一覧（40 件まで。変えないカードは含めなくてよい。同じカードを 2 回入れると入力の誤り。空なら何も変えない。変えた後の枚数の合計が 40 を超えると入力の誤り。新しく入れる・増やすカードは公開中だけ）
 	"""
@@ -4931,7 +5246,7 @@ type SetGrantDeckCardCountsSuccess {
 	"""
 	変えた配布デッキの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 NPC のアバターに使うデッキを割り当てる入力
@@ -4944,7 +5259,7 @@ input SetNpcAvatarDecksInput {
 	"""
 	画面が見ていた NPC のアバターの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	使う NPC のデッキの公開用の ID（今の一覧をこの一覧に置き換える。今の一覧に無いものは後ろに足し、この一覧に無いものは外す。並べ替えだけでは変わらない。0 件でもよい。同じデッキは 2 回入れられない。新しく入れるデッキは公開中のものだけ）
 	"""
@@ -4967,7 +5282,7 @@ type SetNpcAvatarDecksSuccess {
 	"""
 	変えた NPC のアバターの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 NPC のアバターに使う思考パターンを割り当てる入力
@@ -4980,7 +5295,7 @@ input SetNpcAvatarMindsetsInput {
 	"""
 	画面が見ていた NPC のアバターの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	使う NPC の思考パターンの公開用の ID（今の一覧をこの一覧に置き換える。今の一覧に無いものは後ろに足し、この一覧に無いものは外す。並べ替えだけでは変わらない。0 件でもよい。同じ思考パターンは 2 回入れられない。新しく入れる思考パターンは公開中のものだけ）
 	"""
@@ -5003,7 +5318,7 @@ type SetNpcAvatarMindsetsSuccess {
 	"""
 	変えた NPC のアバターの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 NPC のデッキのカードの枚数を変える入力
@@ -5016,7 +5331,7 @@ input SetNpcDeckCardCountsInput {
 	"""
 	画面が見ていた NPC のデッキの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	変えるカードだけの一覧（40 件まで。変えないカードは含めなくてよい。同じカードを 2 回入れると入力の誤り。空なら何も変えない。変えた後の枚数の合計が 40 を超えると入力の誤り。新しく入れる・増やすカードは公開中だけ）
 	"""
@@ -5037,7 +5352,7 @@ type SetNpcDeckCardCountsSuccess {
 	"""
 	変えた NPC のデッキの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 行動の種類ごとの重みを変える入力
@@ -5050,7 +5365,7 @@ input SetNpcMindsetActionWeightsInput {
 	"""
 	画面が見ていた NPC の思考パターンの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	行動の種類ごとの重み（今の重みをこの一覧に置き換える。種類のすべてを 1 回ずつ入れる）
 	"""
@@ -5073,7 +5388,7 @@ type SetNpcMindsetActionWeightsSuccess {
 	"""
 	変えた NPC の思考パターンの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 採点基準ごとの重みを変える入力
@@ -5086,7 +5401,7 @@ input SetNpcMindsetCriterionWeightsInput {
 	"""
 	画面が見ていた NPC の思考パターンの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	採点基準ごとの重み（今の重みをこの一覧に置き換える。基準のすべてを 1 回ずつ入れる）
 	"""
@@ -5107,7 +5422,7 @@ type SetNpcMindsetCriterionWeightsSuccess {
 	"""
 	変えた NPC の思考パターンの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 プリセットデッキのカードの枚数を変える入力
@@ -5120,7 +5435,7 @@ input SetPresetDeckCardCountsInput {
 	"""
 	画面が見ていたプリセットデッキの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	変えるカードだけの一覧（40 件まで。変えないカードは含めなくてよい。同じカードを 2 回入れると入力の誤り。空なら何も変えない。変えた後の枚数の合計が 40 を超えると入力の誤り）
 	"""
@@ -5141,7 +5456,7 @@ type SetPresetDeckCardCountsSuccess {
 	"""
 	変えたプリセットデッキの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 スターターセットの配るデッキを指定する入力
@@ -5154,7 +5469,7 @@ input SetStarterSetGrantDecksInput {
 	"""
 	画面が見ていたスターターセットの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	配るデッキ（配布デッキ）の公開用の ID（今の一覧をこの一覧に置き換える。今の一覧に無いものは後ろに足し、この一覧に無いものは外す。並べ替えだけでは変わらない。0 件でもよい。同じデッキは 2 回入れられない。新しく入れるデッキは公開中のものだけ）
 	"""
@@ -5177,7 +5492,7 @@ type SetStarterSetGrantDecksSuccess {
 	"""
 	変えたスターターセットの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 スターターセットの解放するボードを指定する入力
@@ -5190,7 +5505,7 @@ input SetStarterSetUnlockBoardsInput {
 	"""
 	画面が見ていたスターターセットの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	解放するボードの公開用の ID（今の一覧をこの一覧に置き換える。今の一覧に無いものは後ろに足し、この一覧に無いものは外す。並べ替えだけでは変わらない。0 件でもよい。同じボードは 2 回入れられない。新しく入れるボードは公開中のものだけ）
 	"""
@@ -5213,7 +5528,7 @@ type SetStarterSetUnlockBoardsSuccess {
 	"""
 	変えたスターターセットの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 スターターセットの解放する NPC のアバターを指定する入力
@@ -5226,7 +5541,7 @@ input SetStarterSetUnlockNpcAvatarsInput {
 	"""
 	画面が見ていたスターターセットの revision
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	解放する NPC のアバターの公開用の ID（今の一覧をこの一覧に置き換える。今の一覧に無いものは後ろに足し、この一覧に無いものは外す。並べ替えだけでは変わらない。0 件でもよい。同じアバターは 2 回入れられない。新しく入れるアバターは公開中のものだけ）
 	"""
@@ -5249,7 +5564,7 @@ type SetStarterSetUnlockNpcAvatarsSuccess {
 	"""
 	変えたスターターセットの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
-	revision: Int!
+	revision: BigInt!
 }
 """
 ほこら（止まると、ランダムで特別なことが起きる）。属性は持たない
@@ -5295,7 +5610,7 @@ type Spell implements Card {
 	"""
 	更新の番号（画面が見ていた版。公開する・使用不可にする操作の入力にそのまま渡す。利用者には見せない）
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	登録した日時
 	"""
@@ -5374,7 +5689,7 @@ type StarterSet {
 	"""
 	更新の番号（画面が見ていた版。変える・消す操作の入力にそのまま渡す。利用者には見せない）
 	"""
-	revision: Int!
+	revision: BigInt!
 	"""
 	登録した日時
 	"""
@@ -5515,6 +5830,28 @@ type StudioRules {
 	ボードの決まり
 	"""
 	board: BoardRules!
+}
+"""
+ボードの決まりの入力（どれも 1 以上）
+"""
+input StudioRulesBoardInput {
+	"""
+	幅・高さの下限（この値を含む。幅・高さに共通）
+	"""
+	minSize: Int!
+	"""
+	幅・高さの上限（この値を含む。幅・高さに共通。下限以上）
+	"""
+	maxSize: Int!
+}
+"""
+名前が、ほかの studio の決まりですでに使われている。カード名と同じ比べ方（前後の空白を除き、全角・半角、大文字・小文字の違いを同じとみなす）
+"""
+type StudioRulesNameAlreadyInUseError {
+	"""
+	開発者向けの説明（画面にそのまま出す文言ではない）
+	"""
+	message: String!
 }
 """
 studio の決まりの結果

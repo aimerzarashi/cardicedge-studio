@@ -19,7 +19,7 @@ export function SetDecksButton({
   accessibleName,
 }: {
   id: string;
-  revision: number;
+  revision: string;
   deckIds: string[];
   kind: "assign" | "unassign";
   label: string;

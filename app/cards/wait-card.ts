@@ -1,5 +1,6 @@
 import "server-only";
 import { cardRevisionQuery } from "@/app/cards/operations";
+import { revisionReached } from "@/app/revision";
 import { callCore } from "@/lib/core";
 
 // 投影の遅れは数 ms のため、ふつうは 1〜2 回で届く。届かないのは投影が止まっているときなので、長くは待たない
@@ -9,7 +10,7 @@ const INTERVAL_MS = 50;
 // app/preset-decks/wait-preset-deck.ts と同じ考え方。操作の結果の revision が詳細（一覧と同じ read model）に届くまで読み直す
 export async function waitCard(
   id: string,
-  revision: number,
+  revision: string,
 ): Promise<"reached" | "timeout"> {
   const deadline = Date.now() + TIMEOUT_MS;
   while (Date.now() < deadline) {
@@ -17,7 +18,7 @@ export async function waitCard(
     if (
       result.ok &&
       "revision" in result.data.card &&
-      result.data.card.revision >= revision
+      revisionReached(result.data.card.revision, revision)
     ) {
       return "reached";
     }

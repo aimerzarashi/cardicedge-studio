@@ -85,7 +85,7 @@ game と同じデザインシステム（絵本の卓上ゲーム。紙と木の
 - 更新の間: 絞り込み・ページの移動は Transition の中で行い、前の表示を残したまま次を待つ。素早い入力（名前の検索等）には `useDeferredValue` を使う
 - 先に見せる: 変更の結果を先に見せるときは `useOptimistic` を使う
 - 誤り: 想定内の誤り（入力の誤り・名前の重複・権限なし）は core の結果の型として表示し、想定外の誤りはエラーの境界（`error.tsx`）で受ける
-- 版（revision）: 変える・消す操作は、画面で見た版を隠し項目で送る（利用者には見せない）。core の操作の結果は id と revision だけで、詳細は投影から読むため、Server Action は詳細が結果の revision に届くまで読み直してから `refresh`・`redirect` で出し直す（届く前に出し直すと、古い版のまま次の操作をして「先に変えられた」になる。例: app/preset-decks/wait-preset-deck.ts。studio#20）。「先に変えられた」は、変えずに `refresh` で最新を出し直して知らせる。入力した値・確認の表示は、入力したときの版に結びつけ、版が変わったら残さない
+- 版（revision）: 変える・消す操作は、画面で見た版を隠し項目で送る（利用者には見せない）。core の操作の結果は id と revision だけで、詳細は投影から読むため、Server Action は詳細が結果の revision に届くまで読み直してから `refresh`・`redirect` で出し直す（届く前に出し直すと、古い版のまま次の操作をして「先に変えられた」になる。例: app/preset-decks/wait-preset-deck.ts。studio#20）。「先に変えられた」は、変えずに `refresh` で最新を出し直して知らせる。入力した値・確認の表示は、入力したときの版に結びつけ、版が変わったら残さない。revision は core の `BigInt`（対象の最後のイベントの位置。10 進の文字列。core#222）で、codegen で `string` にし、number に直さない（2^53 を超えると丸まるため）。届いたかの比べと隠し項目の読み取りは app/revision.ts の `revisionReached`・`readRevision` だけで行う（studio#114）
 - React Compiler に任せ、手動のメモ化（`useMemo`・`useCallback`・`React.memo`）を書かない。`forwardRef` を使わない（`ref` は普通の prop）。非推奨の警告が出たら、今の推奨の書き方に直す
 - better-auth のクライアントを呼ぶ認証の画面（ログイン等）は、ブラウザで Cookie を受け取る形のため、今の形（`authClient` と `useState`）のままにする
 

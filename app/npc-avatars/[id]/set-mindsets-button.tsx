@@ -19,7 +19,7 @@ export function SetMindsetsButton({
   accessibleName,
 }: {
   id: string;
-  revision: number;
+  revision: string;
   mindsetIds: string[];
   kind: "assign" | "unassign";
   label: string;

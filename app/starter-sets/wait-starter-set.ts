@@ -1,4 +1,5 @@
 import "server-only";
+import { revisionReached } from "@/app/revision";
 import { starterSetRevisionQuery } from "@/app/starter-sets/operations";
 import { callCore } from "@/lib/core";
 
@@ -11,7 +12,7 @@ const INTERVAL_MS = 50;
 // 登録の直後は、届くまで詳細が「見つからない」になる
 export async function waitStarterSet(
   id: string,
-  revision: number,
+  revision: string,
 ): Promise<"reached" | "timeout"> {
   const deadline = Date.now() + TIMEOUT_MS;
   while (Date.now() < deadline) {
@@ -19,7 +20,7 @@ export async function waitStarterSet(
     if (
       result.ok &&
       result.data.starterSet.__typename === "StarterSet" &&
-      result.data.starterSet.revision >= revision
+      revisionReached(result.data.starterSet.revision, revision)
     ) {
       return "reached";
     }

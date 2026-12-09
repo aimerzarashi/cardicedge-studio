@@ -24,7 +24,7 @@ type ParsedWeights =
     };
 
 // core は置き換える操作で、すべての行を 1 回ずつ入れさせるため、変えていない行も含めて送る
-export function parseWeights(form: FormData, revision: number): ParsedWeights {
+export function parseWeights(form: FormData, revision: string): ParsedWeights {
   const values: Record<string, string> = {};
   const rowErrors: Record<string, string> = {};
   const weights: { key: string; weight: number }[] = [];

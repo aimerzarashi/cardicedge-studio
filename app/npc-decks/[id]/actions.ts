@@ -73,7 +73,7 @@ const retireNpcDeckMutation = graphql(`
 // 操作の結果の revision が詳細に届いてから出し直す（届く前に出し直すと、古い revision のまま次の操作をしてしまう）
 async function showChanged(
   id: string,
-  revision: number,
+  revision: string,
   status: string,
 ): Promise<Notice> {
   const reached = await waitNpcDeck(id, revision);

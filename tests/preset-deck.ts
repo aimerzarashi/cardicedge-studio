@@ -4,6 +4,7 @@ import {
   registerPresetDeckMutation,
   setPresetDeckCardCountsMutation,
 } from "@/app/preset-decks/operations";
+import { revisionReached } from "@/app/revision";
 import { createPublishedCreatures } from "./card";
 import { callCore, expectSuccess, untilReached } from "./core";
 import { expect } from "./fixtures";
@@ -45,13 +46,13 @@ export async function searchCards(
 async function untilPresetDeckReached(
   page: Page,
   id: string,
-  revision: number,
+  revision: string,
 ) {
   await untilReached(`プリセットデッキ ${id} が詳細に届く`, async () => {
     const data = await callCore(page, presetDeckRevisionQuery, { id });
     return (
       data.presetDeck.__typename === "PresetDeck" &&
-      data.presetDeck.revision >= revision
+      revisionReached(data.presetDeck.revision, revision)
     );
   });
 }

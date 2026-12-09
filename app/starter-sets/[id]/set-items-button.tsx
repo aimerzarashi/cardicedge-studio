@@ -22,7 +22,7 @@ export function SetItemsButton({
   action: (previous: Notice, form: FormData) => Promise<Notice>;
   field: string;
   id: string;
-  revision: number;
+  revision: string;
   ids: string[];
   kind: "assign" | "unassign";
   label: string;
