@@ -92,11 +92,11 @@ type Board {
 	"""
 	status: BoardStatus!
 	"""
-	幅（列の数。範囲は studioRules.board。登録した直後は 8 を範囲に収めた値）
+	幅（列の数。範囲は studioRule.board。登録した直後は 8 を範囲に収めた値）
 	"""
 	width: Int!
 	"""
-	高さ（行の数。範囲は studioRules.board。登録した直後は 8 を範囲に収めた値）
+	高さ（行の数。範囲は studioRule.board。登録した直後は 8 を範囲に収めた値）
 	"""
 	height: Int!
 	"""
@@ -297,19 +297,6 @@ interface BoardPublishProblem {
 ボードの詳細の結果
 """
 union BoardResult = Board | BoardNotFoundError | ForbiddenError
-"""
-ボードの決まり
-"""
-type BoardRules {
-	"""
-	幅・高さの下限（この値を含む。幅・高さに共通）
-	"""
-	minSize: Int!
-	"""
-	幅・高さの上限（この値を含む。幅・高さに共通）
-	"""
-	maxSize: Int!
-}
 """
 ボードの状態。準備中は名前・レイアウトを自由に変えられ、公開の条件を満たさなくてよい。公開中は公開の条件を満たす。
 使用不可は新しい対戦に使わない
@@ -637,15 +624,6 @@ type CardNameAlreadyInUseError {
 	message: String!
 }
 """
-準備中でないカードの性能を変えようとした（性能を変えられるのは準備中だけ。公開中・使用不可は、デッキに入れた・game に写した性能が途中で変わるため）
-"""
-type CardNotDraftError {
-	"""
-	開発者向けの説明（画面にそのまま出す文言ではない）
-	"""
-	message: String!
-}
-"""
 カードが無い（公開用の ID に当たるカードが無い。カードでない ID を含む）
 """
 type CardNotFoundError {
@@ -693,7 +671,7 @@ type CardShopTile implements BoardTile {
 	y: Int!
 }
 """
-カードの状態。準備中は自由に変えられ、デッキに入れられず、game に写さない。公開中はデッキに入れられ、game に写す。
+カードの状態。名前と性能はどの状態でも変えられる。準備中はデッキに入れられず、game に写さない。公開中はデッキに入れられ、game に写す。
 使用不可は新しくデッキに入れられないが、プレイヤーが持っているので game には写す
 """
 enum CardStatus {
@@ -801,11 +779,11 @@ input ChangeBoardLayoutInput {
 	"""
 	revision: BigInt!
 	"""
-	幅（studioRules.board の範囲の中。外なら入力の誤り）
+	幅（studioRule.board の範囲の中。外なら入力の誤り）
 	"""
 	width: Int!
 	"""
-	高さ（studioRules.board の範囲の中。外なら入力の誤り）
+	高さ（studioRule.board の範囲の中。外なら入力の誤り）
 	"""
 	height: Int!
 	"""
@@ -858,7 +836,7 @@ input ChangeCardCostInput {
 """
 カードのコストを変える操作の結果
 """
-union ChangeCardCostResult = ChangeCardCostSuccess | ValidationErrors | CardNotFoundError | RevisionConflictError | CardNotDraftError | ForbiddenError
+union ChangeCardCostResult = ChangeCardCostSuccess | ValidationErrors | CardNotFoundError | RevisionConflictError | ForbiddenError
 """
 カードのコストを変えた（同じ値なら何も変えず、revision も進まない）
 """
@@ -892,7 +870,7 @@ input ChangeCardRarityInput {
 """
 カードの希少度を変える操作の結果
 """
-union ChangeCardRarityResult = ChangeCardRaritySuccess | CardNotFoundError | RevisionConflictError | CardNotDraftError | ForbiddenError
+union ChangeCardRarityResult = ChangeCardRaritySuccess | CardNotFoundError | RevisionConflictError | ForbiddenError
 """
 カードの希少度を変えた（同じ値なら何も変えず、revision も進まない）
 """
@@ -926,7 +904,7 @@ input ChangeCreatureEffectsInput {
 """
 クリーチャーの効果の並びを変える操作の結果（入力の誤りの項目は changeItemEffects と同じ。カードでない ID・クリーチャー以外のカードの ID は CardNotFoundError）
 """
-union ChangeCreatureEffectsResult = ChangeCreatureEffectsSuccess | ValidationErrors | CardNotFoundError | RevisionConflictError | CardNotDraftError | ForbiddenError
+union ChangeCreatureEffectsResult = ChangeCreatureEffectsSuccess | ValidationErrors | CardNotFoundError | RevisionConflictError | ForbiddenError
 """
 クリーチャーの効果の並びを変えた（同じ並びなら何も変えず、revision も進まない）
 """
@@ -960,7 +938,7 @@ input ChangeCreatureElementsInput {
 """
 クリーチャーの属性を変える操作の結果（カードでない ID・クリーチャー以外のカードの ID は CardNotFoundError）
 """
-union ChangeCreatureElementsResult = ChangeCreatureElementsSuccess | ValidationErrors | CardNotFoundError | RevisionConflictError | CardNotDraftError | ForbiddenError
+union ChangeCreatureElementsResult = ChangeCreatureElementsSuccess | ValidationErrors | CardNotFoundError | RevisionConflictError | ForbiddenError
 """
 クリーチャーの属性を変えた（同じ集合なら何も変えず、revision も進まない）
 """
@@ -994,7 +972,7 @@ input ChangeCreatureItemRestrictionsInput {
 """
 クリーチャーのアイテム制限を変える操作の結果（カードでない ID・クリーチャー以外のカードの ID は CardNotFoundError）
 """
-union ChangeCreatureItemRestrictionsResult = ChangeCreatureItemRestrictionsSuccess | ValidationErrors | CardNotFoundError | RevisionConflictError | CardNotDraftError | ForbiddenError
+union ChangeCreatureItemRestrictionsResult = ChangeCreatureItemRestrictionsSuccess | ValidationErrors | CardNotFoundError | RevisionConflictError | ForbiddenError
 """
 クリーチャーのアイテム制限を変えた（同じ集合なら何も変えず、revision も進まない）
 """
@@ -1028,7 +1006,7 @@ input ChangeCreaturePlacementRestrictionsInput {
 """
 クリーチャーの配置制限を変える操作の結果（カードでない ID・クリーチャー以外のカードの ID は CardNotFoundError）
 """
-union ChangeCreaturePlacementRestrictionsResult = ChangeCreaturePlacementRestrictionsSuccess | ValidationErrors | CardNotFoundError | RevisionConflictError | CardNotDraftError | ForbiddenError
+union ChangeCreaturePlacementRestrictionsResult = ChangeCreaturePlacementRestrictionsSuccess | ValidationErrors | CardNotFoundError | RevisionConflictError | ForbiddenError
 """
 クリーチャーの配置制限を変えた（同じ集合なら何も変えず、revision も進まない）
 """
@@ -1066,7 +1044,7 @@ input ChangeCreatureStatsInput {
 """
 クリーチャーの攻撃力と体力を変える操作の結果（カードでない ID・クリーチャー以外のカードの ID は CardNotFoundError）
 """
-union ChangeCreatureStatsResult = ChangeCreatureStatsSuccess | ValidationErrors | CardNotFoundError | RevisionConflictError | CardNotDraftError | ForbiddenError
+union ChangeCreatureStatsResult = ChangeCreatureStatsSuccess | ValidationErrors | CardNotFoundError | RevisionConflictError | ForbiddenError
 """
 クリーチャーの攻撃力と体力を変えた（どちらも同じ値なら何も変えず、revision も進まない）
 """
@@ -1077,6 +1055,138 @@ type ChangeCreatureStatsSuccess {
 	id: UUID!
 	"""
 	変えたクリーチャーの revision（内容は返さない。画面はカードを読み直し、その revision を持つ）
+	"""
+	revision: BigInt!
+}
+"""
+ゲーム全体のルールの対戦の spec を変える入力（変えた後の全体。項目の意味と決まりは GameRuleMatchSpec と同じ）
+"""
+input ChangeGameRuleMatchSpecInput {
+	"""
+	ルールの公開用の ID
+	"""
+	id: UUID!
+	"""
+	画面が見ていたルールの revision
+	"""
+	revision: BigInt!
+	"""
+	デッキのカードの合計の枚数
+	"""
+	totalCardCount: Int!
+	"""
+	同じカードをデッキに入れられる枚数の上限
+	"""
+	maxCardDuplicates: Int!
+	"""
+	対戦に参加できる人数の下限
+	"""
+	minPlayers: Int!
+	"""
+	対戦に参加できる人数の上限（下限以上）
+	"""
+	maxPlayers: Int!
+	"""
+	手札の上限の枚数
+	"""
+	maxHandCards: Int!
+	"""
+	対戦の始めに配る手札の枚数（手札の上限以下、デッキのカードの合計の枚数以下）
+	"""
+	startingHandCards: Int!
+	"""
+	順位ごとの戦利品のカードの枚数
+	"""
+	rewardCardsByRank: [Int!]!
+	"""
+	土地のレベルごとの倍率
+	"""
+	landLevelMultipliers: [Int!]!
+	"""
+	連鎖の数ごとの倍率（百分率）
+	"""
+	chainMultipliers: [Int!]!
+	"""
+	止まった人が払う割合（百分率）
+	"""
+	tollPercentage: Int!
+	"""
+	手放したときに受け取る割合（百分率）
+	"""
+	relinquishPercentage: Int!
+	"""
+	地形効果の、土地のレベル 1 あたりの値
+	"""
+	terrainBonusPerLevel: Int!
+	"""
+	支援効果の、隣の領地 1 つあたりの値
+	"""
+	adjacentTerritoryBonus: Int!
+	"""
+	周回回復の量
+	"""
+	lapHitPointsRecovery: Int!
+	"""
+	土地の属性を変える費用の倍率
+	"""
+	landElementChangeMultiplier: Int!
+	"""
+	複属性の土地から変えるときの倍率
+	"""
+	multiLandElementChangeMultiplier: Int!
+}
+"""
+ゲーム全体のルールの対戦の spec の変更の結果
+"""
+union ChangeGameRuleMatchSpecResult = ChangeGameRuleMatchSpecSuccess | ValidationErrors | GameRuleNotFoundError | RevisionConflictError | ForbiddenError
+"""
+ゲーム全体のルールの対戦の spec を変えた（同じ値なら何も変えず、revision も進まない）
+"""
+type ChangeGameRuleMatchSpecSuccess {
+	"""
+	変えたルールの公開用の ID
+	"""
+	id: UUID!
+	"""
+	変えたルールの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
+	"""
+	revision: BigInt!
+}
+"""
+ゲーム全体のルールのプレイヤーの spec を変える入力（変えた後の全体。どれも 1 以上）
+"""
+input ChangeGameRulePlayerSpecInput {
+	"""
+	ルールの公開用の ID
+	"""
+	id: UUID!
+	"""
+	画面が見ていたルールの revision
+	"""
+	revision: BigInt!
+	"""
+	プレイヤー 1 人が持てるデッキの数
+	"""
+	maxDecks: Int!
+	"""
+	プレイヤー 1 人が持てるアバターの数
+	"""
+	maxAvatars: Int!
+}
+"""
+ゲーム全体のルールのプレイヤーの spec の変更の結果
+"""
+union ChangeGameRulePlayerSpecResult = ChangeGameRulePlayerSpecSuccess | ValidationErrors | GameRuleNotFoundError | RevisionConflictError | ForbiddenError
+"""
+ゲーム全体のルールのプレイヤーの spec を変えた（同じ値なら何も変えず、revision も進まない）
+"""
+type ChangeGameRulePlayerSpecSuccess {
+	"""
+	変えたルールの公開用の ID
+	"""
+	id: UUID!
+	"""
+	変えたルールの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
 	revision: BigInt!
 }
@@ -1100,7 +1210,7 @@ input ChangeItemCategoryInput {
 """
 アイテムの分類を変える操作の結果（カードでない ID・アイテム以外のカードの ID は CardNotFoundError）
 """
-union ChangeItemCategoryResult = ChangeItemCategorySuccess | ValidationErrors | CardNotFoundError | RevisionConflictError | CardNotDraftError | ItemEffectNotAllowedError | ForbiddenError
+union ChangeItemCategoryResult = ChangeItemCategorySuccess | ValidationErrors | CardNotFoundError | RevisionConflictError | ItemEffectNotAllowedError | ForbiddenError
 """
 アイテムの分類を変えた（同じ値なら revision は進まない）
 """
@@ -1134,7 +1244,7 @@ input ChangeItemEffectsInput {
 """
 アイテムの効果の並びを変える操作の結果（入力の誤りの項目は effects.N・effects.N.value・effects.N.minimum・effects.N.maximum・effects.N.percent・effects.N.constraints.M・effects.N.constraints.M.elements。カードでない ID・アイテム以外のカードの ID は CardNotFoundError）
 """
-union ChangeItemEffectsResult = ChangeItemEffectsSuccess | ValidationErrors | CardNotFoundError | RevisionConflictError | CardNotDraftError | ItemEffectNotAllowedError | ForbiddenError
+union ChangeItemEffectsResult = ChangeItemEffectsSuccess | ValidationErrors | CardNotFoundError | RevisionConflictError | ItemEffectNotAllowedError | ForbiddenError
 """
 アイテムの効果の並びを変えた（同じ並びなら revision は進まない）
 """
@@ -1166,9 +1276,9 @@ input ChangeSpellEffectInput {
 	effect: SpellEffectInput
 }
 """
-スペルの効果を変える操作の結果（カードでない ID・スペル以外のカードの ID は CardNotFoundError）
+スペルの効果を変える操作の結果（カードでない ID・スペル以外のカードの ID は CardNotFoundError。どの状態のスペルも効果なしにできる）
 """
-union ChangeSpellEffectResult = ChangeSpellEffectSuccess | ValidationErrors | CardNotFoundError | RevisionConflictError | CardNotDraftError | ForbiddenError
+union ChangeSpellEffectResult = ChangeSpellEffectSuccess | ValidationErrors | CardNotFoundError | RevisionConflictError | ForbiddenError
 """
 スペルの効果を変えた（同じ値なら何も変えず、revision も進まない）
 """
@@ -1183,15 +1293,53 @@ type ChangeSpellEffectSuccess {
 	revision: BigInt!
 }
 """
+studio の決まりのボードの spec を変える入力（変えた後の全体）
+"""
+input ChangeStudioRuleBoardSpecInput {
+	"""
+	ルールの公開用の ID
+	"""
+	id: UUID!
+	"""
+	画面が見ていたルールの revision
+	"""
+	revision: BigInt!
+	"""
+	幅・高さの下限（1 以上）
+	"""
+	minSize: Int!
+	"""
+	幅・高さの上限（1 以上。下限以上）
+	"""
+	maxSize: Int!
+}
+"""
+studio の決まりのボードの spec の変更の結果
+"""
+union ChangeStudioRuleBoardSpecResult = ChangeStudioRuleBoardSpecSuccess | ValidationErrors | StudioRuleNotFoundError | RevisionConflictError | ForbiddenError
+"""
+studio の決まりのボードの spec を変えた（同じ値なら何も変えず、revision も進まない）
+"""
+type ChangeStudioRuleBoardSpecSuccess {
+	"""
+	変えたルールの公開用の ID
+	"""
+	id: UUID!
+	"""
+	変えたルールの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
+	"""
+	revision: BigInt!
+}
+"""
 ボードのレイアウトを保存せずに判定する入力（変えた後の全体。changeBoardLayout の入力から、ボードの id と revision を除いたもの）
 """
 input CheckBoardLayoutInput {
 	"""
-	幅（studioRules.board の範囲の中。外なら入力の誤り）
+	幅（studioRule.board の範囲の中。外なら入力の誤り）
 	"""
 	width: Int!
 	"""
-	高さ（studioRules.board の範囲の中。外なら入力の誤り）
+	高さ（studioRule.board の範囲の中。外なら入力の誤り）
 	"""
 	height: Int!
 	"""
@@ -1502,32 +1650,6 @@ type DeleteNpcMindsetSuccess {
 	id: UUID!
 }
 """
-プリセットデッキを削除する入力
-"""
-input DeletePresetDeckInput {
-	"""
-	プリセットデッキの公開用の ID
-	"""
-	id: UUID!
-	"""
-	画面が見ていたプリセットデッキの revision
-	"""
-	revision: BigInt!
-}
-"""
-プリセットデッキの削除の結果
-"""
-union DeletePresetDeckResult = DeletePresetDeckSuccess | PresetDeckNotFoundError | RevisionConflictError | ForbiddenError
-"""
-プリセットデッキを削除した（名前はほかのプリセットデッキが使えるようになる）
-"""
-type DeletePresetDeckSuccess {
-	"""
-	削除したプリセットデッキの公開用の ID
-	"""
-	id: UUID!
-}
-"""
 スターターセットを削除する入力
 """
 input DeleteStarterSetInput {
@@ -1797,7 +1919,7 @@ type FieldNotAdjacent implements FieldError {
 	field: String!
 }
 """
-入力の ID が指すもの（プリセットデッキに入れるカード等）が無い
+入力の ID が指すもの（デッキに入れるカード等）が無い
 """
 type FieldNotFound implements FieldError {
 	"""
@@ -1911,7 +2033,7 @@ type FieldTotalMismatch implements FieldError {
 	required: Int!
 }
 """
-入力を当てた後の合計（プリセットデッキのカードの枚数の合計等）が上限を超える（入力の値そのものではなく、今の状態と合わせた結果の誤り）
+入力を当てた後の合計（デッキのカードの枚数の合計等）が上限を超える（入力の値そのものではなく、今の状態と合わせた結果の誤り）
 """
 type FieldTotalTooLarge implements FieldError {
 	"""
@@ -2023,29 +2145,66 @@ input GainMagicSpellEffectInput {
 """
 ゲーム全体のルール
 """
-type GameRules {
+type GameRule {
 	"""
-	対戦の決まり
+	公開用の ID
 	"""
-	match: MatchRules!
+	id: UUID!
+	"""
+	名前（登録したときの表記。前後の空白は除く。ルールどうしで一意）
+	"""
+	name: String!
+	"""
+	更新の番号（画面が見ていた版。変える操作の入力にそのまま渡す。利用者には見せない）
+	"""
+	revision: BigInt!
+	"""
+	プレイヤーの spec
+	"""
+	playerSpec: GameRulePlayerSpec!
+	"""
+	対戦の spec
+	"""
+	matchSpec: GameRuleMatchSpec!
 }
 """
-デッキに共通の決まりの入力（どれも 1 以上）
+ゲーム全体のルールの一覧の 1 ページ（名前の順）
 """
-input GameRulesDeckInput {
+type GameRuleConnection {
+	"""
+	このページのルール
+	"""
+	edges: [GameRuleEdge!]!
+	"""
+	ページの情報
+	"""
+	pageInfo: PageInfo!
+}
+"""
+ゲーム全体のルールの一覧の 1 件と、その位置
+"""
+type GameRuleEdge {
+	"""
+	この 1 件の位置（次のページを取るときに after に渡す）
+	"""
+	cursor: String!
+	"""
+	ゲーム全体のルール
+	"""
+	node: GameRule!
+}
+"""
+対戦の spec（盤面や部屋によらず、ゲーム全体で同じ値。どの値も 1 以上。一覧は 1 つ以上で、どの要素も 1 以上）
+"""
+type GameRuleMatchSpec {
 	"""
 	デッキのカードの合計の枚数（デッキはちょうどこの枚数にする）
 	"""
 	totalCardCount: Int!
 	"""
-	同じカードを入れられる枚数の上限
+	同じカードをデッキに入れられる枚数の上限
 	"""
 	maxCardDuplicates: Int!
-}
-"""
-対戦の決まりの入力（どの値も 1 以上。一覧は 1 つ以上で、どの要素も 1 以上）
-"""
-input GameRulesMatchInput {
 	"""
 	対戦に参加できる人数の下限（この値を含む）
 	"""
@@ -2106,16 +2265,25 @@ input GameRulesMatchInput {
 """
 名前が、ほかのゲーム全体のルールですでに使われている。カード名と同じ比べ方（前後の空白を除き、全角・半角、大文字・小文字の違いを同じとみなす）
 """
-type GameRulesNameAlreadyInUseError {
+type GameRuleNameAlreadyInUseError {
 	"""
 	開発者向けの説明（画面にそのまま出す文言ではない）
 	"""
 	message: String!
 }
 """
-プレイヤーの決まりの入力（どれも 1 以上）
+ゲーム全体のルールが無い
 """
-input GameRulesPlayerInput {
+type GameRuleNotFoundError {
+	"""
+	開発者向けの説明（画面にそのまま出す文言ではない）
+	"""
+	message: String!
+}
+"""
+プレイヤーの spec（どれも 1 以上）
+"""
+type GameRulePlayerSpec {
 	"""
 	プレイヤー 1 人が持てるデッキの数
 	"""
@@ -2126,9 +2294,13 @@ input GameRulesPlayerInput {
 	maxAvatars: Int!
 }
 """
-ゲーム全体のルールの結果
+ゲーム全体のルールの詳細の結果
 """
-union GameRulesResult = GameRules | ForbiddenError
+union GameRuleResult = GameRule | GameRuleNotFoundError | ForbiddenError
+"""
+ゲーム全体のルールの一覧の結果
+"""
+union GameRulesResult = GameRuleConnection | ValidationErrors | ForbiddenError
 """
 配布デッキ
 """
@@ -2215,7 +2387,7 @@ type GrantDeckNameAlreadyInUseError {
 	message: String!
 }
 """
-準備中でない配布デッキの名前・枚数を変える、または削除しようとした（準備中のものだけ変えられる）
+準備中でない配布デッキを削除しようとした（削除できるのは準備中のものだけ）
 """
 type GrantDeckNotDraftError {
 	"""
@@ -2237,7 +2409,7 @@ type GrantDeckNotFoundError {
 """
 union GrantDeckResult = GrantDeck | GrantDeckNotFoundError | ForbiddenError
 """
-配布デッキの状態。準備中は名前・カードを自由に変えられ、決まり（40 枚等）を満たさなくてよい。公開中は決まりを満たし、
+配布デッキの状態。名前・カードはどの状態でも変えられる。準備中は決まり（40 枚等）を満たさなくてよい。公開中は決まりを満たし（カードの枚数を変えるときも公開と同じ決まりで確かめる）、
 新しいプレイヤーに配る。使用不可は配らない（配り済みのデッキはプレイヤーの持ち物なので変わらない）
 """
 enum GrantDeckStatus {
@@ -2542,27 +2714,6 @@ enum MatchAction {
 	END_TURN
 }
 """
-対戦の決まり（盤面や部屋によらず、ゲーム全体で同じ値）
-"""
-type MatchRules {
-	"""
-	対戦に参加できる人数の下限（この値を含む）
-	"""
-	minPlayers: Int!
-	"""
-	対戦に参加できる人数の上限（この値を含む）
-	"""
-	maxPlayers: Int!
-	"""
-	手札の上限の枚数
-	"""
-	maxHandCards: Int!
-	"""
-	対戦の始めに配る手札の枚数
-	"""
-	startingHandCards: Int!
-}
-"""
 ログイン中のオペレーターの結果
 """
 union MeResult = Operator | ForbiddenError
@@ -2657,7 +2808,7 @@ type Mutation {
 		input: RetireBoardInput!
 	): RetireBoardResult!
 	"""
-	カードのコストを変える（紐づいたオペレーターだけ。準備中だけ）
+	カードのコストを変える（紐づいたオペレーターだけ）
 	"""
 	changeCardCost(
 		"""
@@ -2675,7 +2826,7 @@ type Mutation {
 		input: RenameCardInput!
 	): RenameCardResult!
 	"""
-	カードの希少度を変える（紐づいたオペレーターだけ。準備中だけ）
+	カードの希少度を変える（紐づいたオペレーターだけ）
 	"""
 	changeCardRarity(
 		"""
@@ -2702,7 +2853,7 @@ type Mutation {
 		input: RetireCardInput!
 	): RetireCardResult!
 	"""
-	クリーチャーの属性を変える（紐づいたオペレーターだけ。準備中だけ）
+	クリーチャーの属性を変える（紐づいたオペレーターだけ）
 	"""
 	changeCreatureElements(
 		"""
@@ -2711,7 +2862,7 @@ type Mutation {
 		input: ChangeCreatureElementsInput!
 	): ChangeCreatureElementsResult!
 	"""
-	クリーチャーの攻撃力と体力を変える（紐づいたオペレーターだけ。準備中だけ。2 つは一緒に変える）
+	クリーチャーの攻撃力と体力を変える（紐づいたオペレーターだけ。2 つは一緒に変える）
 	"""
 	changeCreatureStats(
 		"""
@@ -2720,7 +2871,7 @@ type Mutation {
 		input: ChangeCreatureStatsInput!
 	): ChangeCreatureStatsResult!
 	"""
-	クリーチャーの効果の並びを変える（紐づいたオペレーターだけ。準備中だけ。並びを全体で入れ替える）
+	クリーチャーの効果の並びを変える（紐づいたオペレーターだけ。並びを全体で入れ替える）
 	"""
 	changeCreatureEffects(
 		"""
@@ -2729,7 +2880,7 @@ type Mutation {
 		input: ChangeCreatureEffectsInput!
 	): ChangeCreatureEffectsResult!
 	"""
-	クリーチャーのアイテム制限を変える（紐づいたオペレーターだけ。準備中だけ）
+	クリーチャーのアイテム制限を変える（紐づいたオペレーターだけ）
 	"""
 	changeCreatureItemRestrictions(
 		"""
@@ -2738,7 +2889,7 @@ type Mutation {
 		input: ChangeCreatureItemRestrictionsInput!
 	): ChangeCreatureItemRestrictionsResult!
 	"""
-	クリーチャーの配置制限を変える（紐づいたオペレーターだけ。準備中だけ）
+	クリーチャーの配置制限を変える（紐づいたオペレーターだけ）
 	"""
 	changeCreaturePlacementRestrictions(
 		"""
@@ -2758,12 +2909,30 @@ type Mutation {
 	"""
 	ゲーム全体のルールを登録する（紐づいたオペレーターだけ）
 	"""
-	registerGameRules(
+	registerGameRule(
 		"""
 		登録するルール
 		"""
-		input: RegisterGameRulesInput!
-	): RegisterGameRulesResult!
+		input: RegisterGameRuleInput!
+	): RegisterGameRuleResult!
+	"""
+	ゲーム全体のルールのプレイヤーの spec を変える（紐づいたオペレーターだけ）
+	"""
+	changeGameRulePlayerSpec(
+		"""
+		変える内容
+		"""
+		input: ChangeGameRulePlayerSpecInput!
+	): ChangeGameRulePlayerSpecResult!
+	"""
+	ゲーム全体のルールの対戦の spec を変える（紐づいたオペレーターだけ）
+	"""
+	changeGameRuleMatchSpec(
+		"""
+		変える内容
+		"""
+		input: ChangeGameRuleMatchSpecInput!
+	): ChangeGameRuleMatchSpecResult!
 	"""
 	配布デッキを空から登録する（準備中。紐づいたオペレーターだけ）
 	"""
@@ -2774,16 +2943,7 @@ type Mutation {
 		input: RegisterGrantDeckInput!
 	): RegisterGrantDeckResult!
 	"""
-	プリセットデッキから写して配布デッキを登録する（準備中。紐づいたオペレーターだけ）
-	"""
-	registerGrantDeckFromPresetDeck(
-		"""
-		写す元
-		"""
-		input: RegisterGrantDeckFromPresetDeckInput!
-	): RegisterGrantDeckFromPresetDeckResult!
-	"""
-	配布デッキの名前を変える（準備中のものだけ。紐づいたオペレーターだけ）
+	配布デッキの名前を変える（紐づいたオペレーターだけ）
 	"""
 	renameGrantDeck(
 		"""
@@ -2792,7 +2952,7 @@ type Mutation {
 		input: RenameGrantDeckInput!
 	): RenameGrantDeckResult!
 	"""
-	配布デッキのカードの枚数を変える（準備中のものだけ。紐づいたオペレーターだけ）
+	配布デッキのカードの枚数を変える（紐づいたオペレーターだけ）
 	"""
 	setGrantDeckCardCounts(
 		"""
@@ -2828,7 +2988,7 @@ type Mutation {
 		input: RetireGrantDeckInput!
 	): RetireGrantDeckResult!
 	"""
-	アイテムの分類を変える（紐づいたオペレーターだけ。準備中だけ）
+	アイテムの分類を変える（紐づいたオペレーターだけ）
 	"""
 	changeItemCategory(
 		"""
@@ -2837,7 +2997,7 @@ type Mutation {
 		input: ChangeItemCategoryInput!
 	): ChangeItemCategoryResult!
 	"""
-	アイテムの効果の並びを変える（紐づいたオペレーターだけ。準備中だけ。分類で持てる効果だけ）
+	アイテムの効果の並びを変える（紐づいたオペレーターだけ。分類で持てる効果だけ）
 	"""
 	changeItemEffects(
 		"""
@@ -2927,16 +3087,7 @@ type Mutation {
 		input: RegisterNpcDeckInput!
 	): RegisterNpcDeckResult!
 	"""
-	プリセットデッキから写して NPC のデッキを登録する（準備中。紐づいたオペレーターだけ）
-	"""
-	registerNpcDeckFromPresetDeck(
-		"""
-		写す元
-		"""
-		input: RegisterNpcDeckFromPresetDeckInput!
-	): RegisterNpcDeckFromPresetDeckResult!
-	"""
-	NPC のデッキの名前を変える（準備中のものだけ。紐づいたオペレーターだけ）
+	NPC のデッキの名前を変える（紐づいたオペレーターだけ）
 	"""
 	renameNpcDeck(
 		"""
@@ -2945,7 +3096,7 @@ type Mutation {
 		input: RenameNpcDeckInput!
 	): RenameNpcDeckResult!
 	"""
-	NPC のデッキのカードの枚数を変える（準備中のものだけ。紐づいたオペレーターだけ）
+	NPC のデッキのカードの枚数を変える（紐づいたオペレーターだけ）
 	"""
 	setNpcDeckCardCounts(
 		"""
@@ -3044,43 +3195,7 @@ type Mutation {
 		input: RetireNpcMindsetInput!
 	): RetireNpcMindsetResult!
 	"""
-	プリセットデッキを登録する（紐づいたオペレーターだけ）
-	"""
-	registerPresetDeck(
-		"""
-		登録するプリセットデッキ
-		"""
-		input: RegisterPresetDeckInput!
-	): RegisterPresetDeckResult!
-	"""
-	プリセットデッキの名前を変える（紐づいたオペレーターだけ）
-	"""
-	renamePresetDeck(
-		"""
-		変える内容
-		"""
-		input: RenamePresetDeckInput!
-	): RenamePresetDeckResult!
-	"""
-	プリセットデッキのカードの枚数を変える（紐づいたオペレーターだけ）
-	"""
-	setPresetDeckCardCounts(
-		"""
-		変える内容
-		"""
-		input: SetPresetDeckCardCountsInput!
-	): SetPresetDeckCardCountsResult!
-	"""
-	プリセットデッキを削除する（紐づいたオペレーターだけ）
-	"""
-	deletePresetDeck(
-		"""
-		削除するプリセットデッキ
-		"""
-		input: DeletePresetDeckInput!
-	): DeletePresetDeckResult!
-	"""
-	スペルの効果を変える（紐づいたオペレーターだけ。準備中だけ）
+	スペルの効果を変える（紐づいたオペレーターだけ）
 	"""
 	changeSpellEffect(
 		"""
@@ -3172,12 +3287,21 @@ type Mutation {
 	"""
 	studio でマスタを作るときの決まりを登録する（紐づいたオペレーターだけ）
 	"""
-	registerStudioRules(
+	registerStudioRule(
 		"""
 		登録するルール
 		"""
-		input: RegisterStudioRulesInput!
-	): RegisterStudioRulesResult!
+		input: RegisterStudioRuleInput!
+	): RegisterStudioRuleResult!
+	"""
+	studio の決まりのボードの spec を変える（紐づいたオペレーターだけ）
+	"""
+	changeStudioRuleBoardSpec(
+		"""
+		変える内容
+		"""
+		input: ChangeStudioRuleBoardSpecInput!
+	): ChangeStudioRuleBoardSpecResult!
 }
 """
 チェックポイントが 1 つも無い（公開するボードのチェックポイントは 1 つ以上）
@@ -3326,7 +3450,7 @@ type NpcDeck {
 	"""
 	id: UUID!
 	"""
-	名前（登録・変更したときの表記。前後の空白は除く。状態によらず、すべての NPC のデッキの中で一意。配布デッキ・プリセットデッキと同じ名前でもよい）
+	名前（登録・変更したときの表記。前後の空白は除く。状態によらず、すべての NPC のデッキの中で一意。配布デッキと同じ名前でもよい）
 	"""
 	name: String!
 	"""
@@ -3403,7 +3527,7 @@ type NpcDeckNameAlreadyInUseError {
 	message: String!
 }
 """
-準備中でない NPC のデッキの名前・枚数を変える、または削除しようとした（準備中のものだけ変えられる）
+準備中でない NPC のデッキを削除しようとした（削除できるのは準備中のものだけ）
 """
 type NpcDeckNotDraftError {
 	"""
@@ -3425,7 +3549,7 @@ NPC のデッキの詳細の結果
 """
 union NpcDeckResult = NpcDeck | NpcDeckNotFoundError | ForbiddenError
 """
-NPC のデッキの状態。準備中は名前・カードを自由に変えられ、決まり（40 枚等）を満たさなくてよい。公開中は決まりを満たす。
+NPC のデッキの状態。名前・カードはどの状態でも変えられる。準備中は決まり（40 枚等）を満たさなくてよい。公開中は決まりを満たす（カードの枚数を変えるときも公開と同じ決まりで確かめる）。
 公開中の数に上限は無い。使用不可は新しい対戦に使わない
 """
 enum NpcDeckStatus {
@@ -3790,100 +3914,6 @@ type PageInfo {
 	endCursor: String
 }
 """
-プリセットデッキ
-"""
-type PresetDeck {
-	"""
-	公開用の ID
-	"""
-	id: UUID!
-	"""
-	名前（登録・変更したときの表記。前後の空白は除く）
-	"""
-	name: String!
-	"""
-	入れたカードと枚数（カードの一覧と同じ並び: 種類の順（Creature → Item → Spell）、同じ種類の中は名前の順）
-	"""
-	cards: [DeckCard!]!
-	"""
-	カードの枚数の合計
-	"""
-	totalCount: Int!
-	"""
-	更新の番号（画面が見ていた版。変える・消す操作の入力にそのまま渡す。利用者には見せない）
-	"""
-	revision: BigInt!
-	"""
-	登録した日時
-	"""
-	registeredAt: DateTime!
-	"""
-	最後に変更した日時（変更していなければ登録した日時）
-	"""
-	updatedAt: DateTime!
-}
-"""
-プリセットデッキの一覧の 1 ページ（名前の順）
-"""
-type PresetDeckConnection {
-	"""
-	このページのプリセットデッキ
-	"""
-	edges: [PresetDeckEdge!]!
-	"""
-	ページの情報
-	"""
-	pageInfo: PageInfo!
-}
-"""
-プリセットデッキの一覧の 1 件と、その位置
-"""
-type PresetDeckEdge {
-	"""
-	この 1 件の位置（次のページを取るときに after に渡す）
-	"""
-	cursor: String!
-	"""
-	プリセットデッキ
-	"""
-	node: PresetDeck!
-}
-"""
-プリセットデッキの一覧の絞り込み
-"""
-input PresetDeckFilter {
-	"""
-	名前に含まれる文字（前後の空白を除き、全角・半角、大文字・小文字の違いは無視する。空・空白だけは入力の誤り。50 文字まで）
-	"""
-	nameContains: String
-}
-"""
-名前が、ほかのプリセットデッキですでに使われている。カード名と同じ比べ方（前後の空白を除き、全角・半角、大文字・小文字の違いを同じとみなす）
-"""
-type PresetDeckNameAlreadyInUseError {
-	"""
-	開発者向けの説明（画面にそのまま出す文言ではない）
-	"""
-	message: String!
-}
-"""
-プリセットデッキが無い（削除したものを含む）
-"""
-type PresetDeckNotFoundError {
-	"""
-	開発者向けの説明（画面にそのまま出す文言ではない）
-	"""
-	message: String!
-}
-"""
-プリセットデッキの詳細の結果
-"""
-union PresetDeckResult = PresetDeck | PresetDeckNotFoundError | ForbiddenError
-"""
-プリセットデッキの一覧の結果
-"""
-union PresetDecksResult = PresetDeckConnection | ValidationErrors | ForbiddenError
-"""
 占い館（止まると、選んだ種類のカードを自分の山札から 1 枚引ける）。属性は持たない
 """
 type ProphecyShopTile implements BoardTile {
@@ -3940,9 +3970,9 @@ input PublishCardInput {
 	revision: BigInt!
 }
 """
-カードを公開中にする操作の結果
+カードを公開中にする操作の結果（性能は見ない。効果の無いスペルも公開できる）
 """
-union PublishCardResult = PublishCardSuccess | CardNotFoundError | RevisionConflictError | InvalidCardStatusTransitionError | SpellEffectRequiredError | ForbiddenError
+union PublishCardResult = PublishCardSuccess | CardNotFoundError | RevisionConflictError | InvalidCardStatusTransitionError | ForbiddenError
 """
 カードを公開中にした（すでに公開中なら何も変えず、revision も進まない）
 """
@@ -3972,7 +4002,7 @@ input PublishGrantDeckInput {
 """
 配布デッキの公開の結果（準備中・使用不可から公開中にできる。公開中の数に上限は無い。どれを配るかはスターターセットが決める）
 """
-union PublishGrantDeckResult = PublishGrantDeckSuccess | ValidationErrors | GrantDeckNotFoundError | RevisionConflictError | ForbiddenError
+union PublishGrantDeckResult = PublishGrantDeckSuccess | GrantDeckNotFoundError | RevisionConflictError | ForbiddenError
 """
 配布デッキを公開中にした（すでに公開中なら何も変えず、revision も進まない）
 """
@@ -4034,7 +4064,7 @@ input PublishNpcDeckInput {
 """
 NPC のデッキの公開の結果（準備中・使用不可から公開中にできる）
 """
-union PublishNpcDeckResult = PublishNpcDeckSuccess | ValidationErrors | NpcDeckNotFoundError | RevisionConflictError | ForbiddenError
+union PublishNpcDeckResult = PublishNpcDeckSuccess | NpcDeckNotFoundError | RevisionConflictError | ForbiddenError
 """
 NPC のデッキを公開中にした（すでに公開中なら何も変えず、revision も進まない）
 """
@@ -4178,9 +4208,28 @@ type Query {
 		after: String
 	): CardsResult!
 	"""
-	起動時に登録した既定（名前が「デフォルト」）のゲーム全体のルール（紐づいたオペレーターだけ）
+	ゲーム全体のルールの一覧（紐づいたオペレーターだけ）
 	"""
-	gameRules: GameRulesResult!
+	gameRules(
+		"""
+		1 ページの件数（1〜100。指定が無ければ 50）
+		"""
+		first: Int
+
+		"""
+		前のページの pageInfo.endCursor（指定が無ければ最初のページ）
+		"""
+		after: String
+	): GameRulesResult!
+	"""
+	ゲーム全体のルールの詳細（紐づいたオペレーターだけ）
+	"""
+	gameRule(
+		"""
+		ルールの公開用の ID
+		"""
+		id: UUID!
+	): GameRuleResult!
 	"""
 	配布デッキの一覧（紐づいたオペレーターだけ）
 	"""
@@ -4312,34 +4361,6 @@ type Query {
 		after: String
 	): OperatorsResult!
 	"""
-	プリセットデッキの一覧（紐づいたオペレーターだけ）
-	"""
-	presetDecks(
-		"""
-		絞り込み
-		"""
-		filter: PresetDeckFilter
-
-		"""
-		1 ページの件数（1〜100。指定が無ければ 50）
-		"""
-		first: Int
-
-		"""
-		前のページの pageInfo.endCursor（指定が無ければ最初のページ）
-		"""
-		after: String
-	): PresetDecksResult!
-	"""
-	プリセットデッキの詳細（紐づいたオペレーターだけ）
-	"""
-	presetDeck(
-		"""
-		プリセットデッキの公開用の ID
-		"""
-		id: UUID!
-	): PresetDeckResult!
-	"""
 	スターターセットの一覧（紐づいたオペレーターだけ）
 	"""
 	starterSets(
@@ -4368,9 +4389,28 @@ type Query {
 		id: UUID!
 	): StarterSetResult!
 	"""
-	起動時に登録した既定（名前が「デフォルト」）の、studio でマスタを作るときの決まり（紐づいたオペレーターだけ）
+	studio でマスタを作るときの決まりの一覧（紐づいたオペレーターだけ）
 	"""
-	studioRules: StudioRulesResult!
+	studioRules(
+		"""
+		1 ページの件数（1〜100。指定が無ければ 50）
+		"""
+		first: Int
+
+		"""
+		前のページの pageInfo.endCursor（指定が無ければ最初のページ）
+		"""
+		after: String
+	): StudioRulesResult!
+	"""
+	studio でマスタを作るときの決まりの詳細（紐づいたオペレーターだけ）
+	"""
+	studioRule(
+		"""
+		ルールの公開用の ID
+		"""
+		id: UUID!
+	): StudioRuleResult!
 }
 """
 ボードを登録する入力
@@ -4423,64 +4463,26 @@ type RegisterCreatureSuccess {
 """
 ゲーム全体のルールを登録する入力
 """
-input RegisterGameRulesInput {
+input RegisterGameRuleInput {
 	"""
 	名前（1〜20 文字。前後の空白は除いて保存する）
 	"""
 	name: String!
-	"""
-	プレイヤーの決まり
-	"""
-	player: GameRulesPlayerInput!
-	"""
-	デッキに共通の決まり
-	"""
-	deck: GameRulesDeckInput!
-	"""
-	対戦の決まり
-	"""
-	match: GameRulesMatchInput!
 }
 """
 ゲーム全体のルールの登録の結果
 """
-union RegisterGameRulesResult = RegisterGameRulesSuccess | ValidationErrors | GameRulesNameAlreadyInUseError | ForbiddenError
+union RegisterGameRuleResult = RegisterGameRuleSuccess | ValidationErrors | GameRuleNameAlreadyInUseError | ForbiddenError
 """
-ゲーム全体のルールを登録した
+ゲーム全体のルールを登録した（値は既定の値）
 """
-type RegisterGameRulesSuccess {
+type RegisterGameRuleSuccess {
 	"""
 	登録したルールの公開用の ID
 	"""
 	id: UUID!
-}
-"""
-配布デッキをプリセットデッキから写して登録する入力
-"""
-input RegisterGrantDeckFromPresetDeckInput {
 	"""
-	写す元のプリセットデッキの公開用の ID（カードと枚数を写す。合計が 40 枚でなくてもよい）
-	"""
-	presetDeckId: UUID!
-	"""
-	名前（1〜50 文字。前後の空白は除いて保存する。元のプリセットデッキの名前は写さない）
-	"""
-	name: String!
-}
-"""
-プリセットデッキから写した配布デッキの登録の結果
-"""
-union RegisterGrantDeckFromPresetDeckResult = RegisterGrantDeckFromPresetDeckSuccess | ValidationErrors | PresetDeckNotFoundError | GrantDeckNameAlreadyInUseError | ForbiddenError
-"""
-プリセットデッキから写して配布デッキを登録した（準備中。写した元の内部 ID と revision は登録のイベントにだけ記録する）
-"""
-type RegisterGrantDeckFromPresetDeckSuccess {
-	"""
-	登録した配布デッキの公開用の ID
-	"""
-	id: UUID!
-	"""
-	登録した配布デッキの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
+	登録したルールの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
 	revision: BigInt!
 }
@@ -4559,36 +4561,6 @@ type RegisterNpcAvatarSuccess {
 	revision: BigInt!
 }
 """
-NPC のデッキをプリセットデッキから写して登録する入力
-"""
-input RegisterNpcDeckFromPresetDeckInput {
-	"""
-	写す元のプリセットデッキの公開用の ID（カードと枚数を写す。合計が 40 枚でなくてもよい）
-	"""
-	presetDeckId: UUID!
-	"""
-	名前（1〜50 文字。前後の空白は除いて保存する。元のプリセットデッキの名前は写さない）
-	"""
-	name: String!
-}
-"""
-プリセットデッキから写した NPC のデッキの登録の結果
-"""
-union RegisterNpcDeckFromPresetDeckResult = RegisterNpcDeckFromPresetDeckSuccess | ValidationErrors | PresetDeckNotFoundError | NpcDeckNameAlreadyInUseError | ForbiddenError
-"""
-プリセットデッキから写して NPC のデッキを登録した（準備中。写した元の内部 ID と revision は登録のイベントにだけ記録する）
-"""
-type RegisterNpcDeckFromPresetDeckSuccess {
-	"""
-	登録した NPC のデッキの公開用の ID
-	"""
-	id: UUID!
-	"""
-	登録した NPC のデッキの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
-	"""
-	revision: BigInt!
-}
-"""
 NPC のデッキを空から登録する入力
 """
 input RegisterNpcDeckInput {
@@ -4637,32 +4609,6 @@ type RegisterNpcMindsetSuccess {
 	id: UUID!
 	"""
 	登録した NPC の思考パターンの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
-	"""
-	revision: BigInt!
-}
-"""
-プリセットデッキを登録する入力
-"""
-input RegisterPresetDeckInput {
-	"""
-	名前（1〜50 文字。前後の空白は除いて保存する）
-	"""
-	name: String!
-}
-"""
-プリセットデッキの登録の結果
-"""
-union RegisterPresetDeckResult = RegisterPresetDeckSuccess | ValidationErrors | PresetDeckNameAlreadyInUseError | ForbiddenError
-"""
-プリセットデッキを登録した
-"""
-type RegisterPresetDeckSuccess {
-	"""
-	登録したプリセットデッキの公開用の ID
-	"""
-	id: UUID!
-	"""
-	登録したプリセットデッキの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
 	revision: BigInt!
 }
@@ -4717,28 +4663,28 @@ type RegisterStarterSetSuccess {
 """
 studio でマスタを作るときの決まりを登録する入力
 """
-input RegisterStudioRulesInput {
+input RegisterStudioRuleInput {
 	"""
 	名前（1〜20 文字。前後の空白は除いて保存する）
 	"""
 	name: String!
-	"""
-	ボードの決まり
-	"""
-	board: StudioRulesBoardInput!
 }
 """
 studio でマスタを作るときの決まりの登録の結果
 """
-union RegisterStudioRulesResult = RegisterStudioRulesSuccess | ValidationErrors | StudioRulesNameAlreadyInUseError | ForbiddenError
+union RegisterStudioRuleResult = RegisterStudioRuleSuccess | ValidationErrors | StudioRuleNameAlreadyInUseError | ForbiddenError
 """
-studio でマスタを作るときの決まりを登録した
+studio でマスタを作るときの決まりを登録した（値は既定の値）
 """
-type RegisterStudioRulesSuccess {
+type RegisterStudioRuleSuccess {
 	"""
 	登録したルールの公開用の ID
 	"""
 	id: UUID!
+	"""
+	登録したルールの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
+	"""
+	revision: BigInt!
 }
 """
 ボードの名前を変える入力
@@ -4826,9 +4772,9 @@ input RenameGrantDeckInput {
 	name: String!
 }
 """
-配布デッキの名前の変更の結果（準備中のものだけ変えられる）
+配布デッキの名前の変更の結果（どの状態でも変えられる）
 """
-union RenameGrantDeckResult = RenameGrantDeckSuccess | ValidationErrors | GrantDeckNotFoundError | GrantDeckNameAlreadyInUseError | GrantDeckNotDraftError | RevisionConflictError | ForbiddenError
+union RenameGrantDeckResult = RenameGrantDeckSuccess | ValidationErrors | GrantDeckNotFoundError | GrantDeckNameAlreadyInUseError | RevisionConflictError | ForbiddenError
 """
 配布デッキの名前を変えた（同じ名前なら何も変えず、revision も進まない）
 """
@@ -4894,9 +4840,9 @@ input RenameNpcDeckInput {
 	name: String!
 }
 """
-NPC のデッキの名前の変更の結果（準備中のものだけ変えられる）
+NPC のデッキの名前の変更の結果（どの状態でも変えられる）
 """
-union RenameNpcDeckResult = RenameNpcDeckSuccess | ValidationErrors | NpcDeckNotFoundError | NpcDeckNameAlreadyInUseError | NpcDeckNotDraftError | RevisionConflictError | ForbiddenError
+union RenameNpcDeckResult = RenameNpcDeckSuccess | ValidationErrors | NpcDeckNotFoundError | NpcDeckNameAlreadyInUseError | RevisionConflictError | ForbiddenError
 """
 NPC のデッキの名前を変えた（同じ名前なら何も変えず、revision も進まない）
 """
@@ -4941,40 +4887,6 @@ type RenameNpcMindsetSuccess {
 	id: UUID!
 	"""
 	変えた NPC の思考パターンの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
-	"""
-	revision: BigInt!
-}
-"""
-プリセットデッキの名前を変える入力
-"""
-input RenamePresetDeckInput {
-	"""
-	プリセットデッキの公開用の ID
-	"""
-	id: UUID!
-	"""
-	画面が見ていたプリセットデッキの revision
-	"""
-	revision: BigInt!
-	"""
-	新しい名前（1〜50 文字。前後の空白は除いて保存する）
-	"""
-	name: String!
-}
-"""
-プリセットデッキの名前の変更の結果
-"""
-union RenamePresetDeckResult = RenamePresetDeckSuccess | ValidationErrors | PresetDeckNotFoundError | PresetDeckNameAlreadyInUseError | RevisionConflictError | ForbiddenError
-"""
-プリセットデッキの名前を変えた（同じ名前なら何も変えず、revision も進まない）
-"""
-type RenamePresetDeckSuccess {
-	"""
-	変えたプリセットデッキの公開用の ID
-	"""
-	id: UUID!
-	"""
-	変えたプリセットデッキの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
 	revision: BigInt!
 }
@@ -5270,14 +5182,14 @@ input SetGrantDeckCardCountsInput {
 	"""
 	revision: BigInt!
 	"""
-	変えるカードだけの一覧（40 件まで。変えないカードは含めなくてよい。同じカードを 2 回入れると入力の誤り。空なら何も変えない。変えた後の枚数の合計が 40 を超えると入力の誤り。新しく入れる・増やすカードは公開中だけ）
+	変えるカードだけの一覧（40 件まで。変えないカードは含めなくてよい。同じカードを 2 回入れると入力の誤り。空なら何も変えない。変えた後の枚数の合計が 40 を超えると入力の誤り。新しく入れる・増やすカードは公開中だけ。公開中のデッキは、変えた後の合計がちょうど 40 枚で、入っているカードがすべて公開中でなければ、公開と同じく項目 cards の入力の誤り）
 	"""
 	cards: [DeckCardCountInput!]!
 }
 """
-配布デッキのカードの枚数の変更の結果（一覧のどれか 1 つでも誤りがあれば、何も変えない。準備中のものだけ変えられる）
+配布デッキのカードの枚数の変更の結果（一覧のどれか 1 つでも誤りがあれば、何も変えない。どの状態でも変えられる）
 """
-union SetGrantDeckCardCountsResult = SetGrantDeckCardCountsSuccess | ValidationErrors | GrantDeckNotFoundError | GrantDeckNotDraftError | RevisionConflictError | ForbiddenError
+union SetGrantDeckCardCountsResult = SetGrantDeckCardCountsSuccess | ValidationErrors | GrantDeckNotFoundError | RevisionConflictError | ForbiddenError
 """
 配布デッキのカードの枚数を変えた（1 回の操作で revision は 1 つ進む。何も変わらなければ進まない）
 """
@@ -5376,14 +5288,14 @@ input SetNpcDeckCardCountsInput {
 	"""
 	revision: BigInt!
 	"""
-	変えるカードだけの一覧（40 件まで。変えないカードは含めなくてよい。同じカードを 2 回入れると入力の誤り。空なら何も変えない。変えた後の枚数の合計が 40 を超えると入力の誤り。新しく入れる・増やすカードは公開中だけ）
+	変えるカードだけの一覧（40 件まで。変えないカードは含めなくてよい。同じカードを 2 回入れると入力の誤り。空なら何も変えない。変えた後の枚数の合計が 40 を超えると入力の誤り。新しく入れる・増やすカードは公開中だけ。公開中のデッキは、変えた後の合計がちょうど 40 枚で、入っているカードがすべて公開中でなければ、公開と同じく項目 cards の入力の誤り）
 	"""
 	cards: [DeckCardCountInput!]!
 }
 """
-NPC のデッキのカードの枚数の変更の結果（一覧のどれか 1 つでも誤りがあれば、何も変えない。準備中のものだけ変えられる）
+NPC のデッキのカードの枚数の変更の結果（一覧のどれか 1 つでも誤りがあれば、何も変えない。どの状態でも変えられる）
 """
-union SetNpcDeckCardCountsResult = SetNpcDeckCardCountsSuccess | ValidationErrors | NpcDeckNotFoundError | NpcDeckNotDraftError | RevisionConflictError | ForbiddenError
+union SetNpcDeckCardCountsResult = SetNpcDeckCardCountsSuccess | ValidationErrors | NpcDeckNotFoundError | RevisionConflictError | ForbiddenError
 """
 NPC のデッキのカードの枚数を変えた（1 回の操作で revision は 1 つ進む。何も変わらなければ進まない）
 """
@@ -5464,40 +5376,6 @@ type SetNpcMindsetCriterionWeightsSuccess {
 	id: UUID!
 	"""
 	変えた NPC の思考パターンの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
-	"""
-	revision: BigInt!
-}
-"""
-プリセットデッキのカードの枚数を変える入力
-"""
-input SetPresetDeckCardCountsInput {
-	"""
-	プリセットデッキの公開用の ID
-	"""
-	id: UUID!
-	"""
-	画面が見ていたプリセットデッキの revision
-	"""
-	revision: BigInt!
-	"""
-	変えるカードだけの一覧（40 件まで。変えないカードは含めなくてよい。同じカードを 2 回入れると入力の誤り。空なら何も変えない。変えた後の枚数の合計が 40 を超えると入力の誤り）
-	"""
-	cards: [DeckCardCountInput!]!
-}
-"""
-プリセットデッキのカードの枚数の変更の結果（一覧のどれか 1 つでも誤りがあれば、何も変えない）
-"""
-union SetPresetDeckCardCountsResult = SetPresetDeckCardCountsSuccess | ValidationErrors | PresetDeckNotFoundError | RevisionConflictError | ForbiddenError
-"""
-プリセットデッキのカードの枚数を変えた（1 回の操作で revision は 1 つ進む。何も変わらなければ進まない）
-"""
-type SetPresetDeckCardCountsSuccess {
-	"""
-	変えたプリセットデッキの公開用の ID
-	"""
-	id: UUID!
-	"""
-	変えたプリセットデッキの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
 	revision: BigInt!
 }
@@ -5693,15 +5571,6 @@ input SpellEffectInput @oneOf {
 	damage: DamageSpellEffectInput
 }
 """
-効果の無いスペルを公開しようとした（効果の無いスペルは対戦で使えないため、公開できない）
-"""
-type SpellEffectRequiredError {
-	"""
-	開発者向けの説明（画面にそのまま出す文言ではない）
-	"""
-	message: String!
-}
-"""
 スターターセット
 """
 type StarterSet {
@@ -5868,38 +5737,89 @@ type StrikeLastEffect implements Effect {
 """
 studio でマスタを作るときの決まり
 """
-type StudioRules {
+type StudioRule {
 	"""
-	ボードの決まり
+	公開用の ID
 	"""
-	board: BoardRules!
+	id: UUID!
+	"""
+	名前（登録したときの表記。前後の空白は除く。ルールどうしで一意）
+	"""
+	name: String!
+	"""
+	更新の番号（画面が見ていた版。変える操作の入力にそのまま渡す。利用者には見せない）
+	"""
+	revision: BigInt!
+	"""
+	ボードの spec
+	"""
+	boardSpec: StudioRuleBoardSpec!
 }
 """
-ボードの決まりの入力（どれも 1 以上）
+ボードの spec
 """
-input StudioRulesBoardInput {
+type StudioRuleBoardSpec {
 	"""
 	幅・高さの下限（この値を含む。幅・高さに共通）
 	"""
 	minSize: Int!
 	"""
-	幅・高さの上限（この値を含む。幅・高さに共通。下限以上）
+	幅・高さの上限（この値を含む。幅・高さに共通）
 	"""
 	maxSize: Int!
 }
 """
+studio の決まりの一覧の 1 ページ（名前の順）
+"""
+type StudioRuleConnection {
+	"""
+	このページの決まり
+	"""
+	edges: [StudioRuleEdge!]!
+	"""
+	ページの情報
+	"""
+	pageInfo: PageInfo!
+}
+"""
+studio の決まりの一覧の 1 件と、その位置
+"""
+type StudioRuleEdge {
+	"""
+	この 1 件の位置（次のページを取るときに after に渡す）
+	"""
+	cursor: String!
+	"""
+	studio の決まり
+	"""
+	node: StudioRule!
+}
+"""
 名前が、ほかの studio の決まりですでに使われている。カード名と同じ比べ方（前後の空白を除き、全角・半角、大文字・小文字の違いを同じとみなす）
 """
-type StudioRulesNameAlreadyInUseError {
+type StudioRuleNameAlreadyInUseError {
 	"""
 	開発者向けの説明（画面にそのまま出す文言ではない）
 	"""
 	message: String!
 }
 """
-studio の決まりの結果
+studio の決まりが無い
 """
-union StudioRulesResult = StudioRules | ForbiddenError
+type StudioRuleNotFoundError {
+	"""
+	開発者向けの説明（画面にそのまま出す文言ではない）
+	"""
+	message: String!
+}
+"""
+studio の決まりの詳細の結果
+"""
+union StudioRuleResult = StudioRule | StudioRuleNotFoundError | ForbiddenError
+"""
+studio の決まりの一覧の結果
+"""
+union StudioRulesResult = StudioRuleConnection | ValidationErrors | ForbiddenError
 """
 置く拠点・チェックポイント・転送円・橋・施設の座標の入力
 """

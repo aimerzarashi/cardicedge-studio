@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { loginAsOperator, uniqueName } from "./card";
+import { section } from "./deck";
 import {
   closeEditor,
   expectClosed,
@@ -10,7 +11,6 @@ import { expect, test } from "./fixtures";
 import { createNpcAvatar, createPublishableNpcAvatar } from "./npc-avatar";
 import { createPublishedNpcDeck } from "./npc-deck";
 import { createPublishedNpcMindset } from "./npc-mindset";
-import { section } from "./preset-deck";
 
 // 前準備の NPC のアバターは GraphQL で入れ（tests/npc-avatar.ts）、確かめる画面の操作だけを画面でする。
 // 画面で登録する流れは、1 本目のテストで確かめている。名前は 20 文字までのため、uniqueName の元は短くする

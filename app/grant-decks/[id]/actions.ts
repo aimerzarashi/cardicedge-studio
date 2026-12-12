@@ -25,7 +25,6 @@ import {
   NAME_ALREADY_IN_USE,
   NOT_REFLECTED,
   nameErrorMessage,
-  publishErrorMessage,
   REVISION_CONFLICT,
 } from "../../messages";
 import { waitGrantDeck } from "../wait-grant-deck";
@@ -114,9 +113,6 @@ export async function renameGrantDeck(
         value: name,
         nameError: NAME_ALREADY_IN_USE,
       };
-    case "GrantDeckNotDraftError":
-      refresh();
-      return { error: GRANT_DECK_NOT_DRAFT };
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
@@ -164,9 +160,6 @@ export async function setGrantDeckCardCounts(
         counts,
         ...cardCountsErrors(changed.errors, changes),
       };
-    case "GrantDeckNotDraftError":
-      refresh();
-      return { error: GRANT_DECK_NOT_DRAFT };
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
@@ -194,7 +187,7 @@ export async function deleteGrantDeck(
 
   const deleted = result.data.deleteGrantDeck;
   switch (deleted.__typename) {
-    // 一覧は投影から読むため、移った直後は少し残ることがある。消えるまでは待たない（プリセットデッキと同じ）
+    // 一覧は投影から読むため、移った直後は少し残ることがある。消えるまでは待たない
     case "DeleteGrantDeckSuccess":
       return redirect("/grant-decks");
     case "GrantDeckNotDraftError":
@@ -229,8 +222,6 @@ export async function publishGrantDeck(
   switch (published.__typename) {
     case "PublishGrantDeckSuccess":
       return showChanged(published.id, published.revision, "公開しました");
-    case "ValidationErrors":
-      return { error: publishErrorMessage(published.errors) };
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };

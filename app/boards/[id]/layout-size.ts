@@ -2,7 +2,7 @@ import { sizeToFit, type Tile } from "../board-layout.ts";
 
 // 幅・高さの入力の判定。入力中の文字と今の大きさ・下限・上限から、格子を描く大きさと問い合わせるかを決める。
 // 部品（layout-editor.tsx）と分けたのは、JSX を含む .tsx は node --test で読めず、単体テストにできないため。
-// 範囲の上限・下限（rangeMin・max）は core の studioRules.board から受け取った値で、studio に書き写さない
+// 範囲の上限・下限（rangeMin・max）は core の studioRules の boardSpec から受け取った値で、studio に書き写さない
 
 export type SizeInput = { width: string; height: string };
 export type GridSize = { width: number; height: number };

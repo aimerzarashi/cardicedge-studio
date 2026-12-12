@@ -7,7 +7,7 @@ import { callCore } from "@/lib/core";
 const TIMEOUT_MS = 3_000;
 const INTERVAL_MS = 50;
 
-// app/preset-decks/wait-preset-deck.ts と同じ考え方。操作の結果の revision が詳細（一覧と同じ read model）に届くまで読み直す
+// app/grant-decks/wait-grant-deck.ts と同じ考え方。操作の結果の revision が詳細（一覧と同じ read model）に届くまで読み直す
 export async function waitCard(
   id: string,
   revision: string,

@@ -12,9 +12,9 @@ import type {
   BoardTilePairInput,
 } from "@/graphql/graphql";
 import { callCore, expectSuccess, untilReached } from "./core";
+import { section } from "./deck";
 import { openEditor } from "./edit-dialog";
 import { expect } from "./fixtures";
-import { section } from "./preset-deck";
 
 // 登録すると、詳細に反映されてから詳細の画面に移る
 export async function registerBoard(page: Page, name: string) {

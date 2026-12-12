@@ -7,7 +7,6 @@ import { PageShell, TextLink } from "./ui";
 
 const LINKS = [
   { href: "/cards", label: "カードの一覧" },
-  { href: "/preset-decks", label: "プリセットデッキの一覧" },
   { href: "/grant-decks", label: "配布デッキの一覧" },
   { href: "/boards", label: "ボードの一覧" },
   { href: "/npc-avatars", label: "NPC のアバターの一覧" },

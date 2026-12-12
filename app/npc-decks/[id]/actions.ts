@@ -25,7 +25,6 @@ import {
   NOT_REFLECTED,
   NPC_DECK_NOT_DRAFT,
   nameErrorMessage,
-  publishErrorMessage,
   REVISION_CONFLICT,
 } from "../../messages";
 import { waitNpcDeck } from "../wait-npc-deck";
@@ -114,9 +113,6 @@ export async function renameNpcDeck(
         value: name,
         nameError: NAME_ALREADY_IN_USE,
       };
-    case "NpcDeckNotDraftError":
-      refresh();
-      return { error: NPC_DECK_NOT_DRAFT };
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
@@ -164,9 +160,6 @@ export async function setNpcDeckCardCounts(
         counts,
         ...cardCountsErrors(changed.errors, changes),
       };
-    case "NpcDeckNotDraftError":
-      refresh();
-      return { error: NPC_DECK_NOT_DRAFT };
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
@@ -194,7 +187,7 @@ export async function deleteNpcDeck(
 
   const deleted = result.data.deleteNpcDeck;
   switch (deleted.__typename) {
-    // 一覧は投影から読むため、移った直後は少し残ることがある。消えるまでは待たない（プリセットデッキと同じ）
+    // 一覧は投影から読むため、移った直後は少し残ることがある。消えるまでは待たない
     case "DeleteNpcDeckSuccess":
       return redirect("/npc-decks");
     case "NpcDeckNotDraftError":
@@ -229,8 +222,6 @@ export async function publishNpcDeck(
   switch (published.__typename) {
     case "PublishNpcDeckSuccess":
       return showChanged(published.id, published.revision, "公開しました");
-    case "ValidationErrors":
-      return { error: publishErrorMessage(published.errors) };
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };

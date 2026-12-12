@@ -238,16 +238,17 @@ export default async function CardPage({ params }: PageProps<"/cards/[id]">) {
     case "CardNotFoundError":
       return <NotFound />;
   }
-  // 性能を変えられるのは準備中だけ（公開中・使用不可は表示だけ）
-  const editable = card.status === "DRAFT";
-  // 性能は項目と値をいつも見せ、準備中だけ値の隣の「〜を編集する」から、その項目のフォームをダイアログで開く（編集のボタンは対象の
-  // 近くに置く。2026-11-30 オーナー。game#130 の形を広げた。studio#111）
-  const edit = (label: string, form: ReactNode, size: number | string = "lg") =>
-    editable && (
-      <EditDialog label={`${label}を編集する`} title={label} size={size}>
-        {form}
-      </EditDialog>
-    );
+  // 性能は項目と値をいつも見せ、値の隣の「〜を編集する」から、その項目のフォームをダイアログで開く（編集のボタンは対象の
+  // 近くに置く。2026-11-30 オーナー。game#130 の形を広げた。studio#111）。性能はどの状態でも変えられる（core#223）
+  const edit = (
+    label: string,
+    form: ReactNode,
+    size: number | string = "lg",
+  ) => (
+    <EditDialog label={`${label}を編集する`} title={label} size={size}>
+      {form}
+    </EditDialog>
+  );
   const value = (text: ReactNode, editor: ReactNode) => (
     <dd>
       <Group gap="sm" wrap="nowrap">
@@ -444,26 +445,24 @@ export default async function CardPage({ params }: PageProps<"/cards/[id]">) {
                   effectsLabel(
                     effects.filter((effect) => kinds.includes(effect.kind)),
                   ),
-                  editable && (
-                    <EditDialog
-                      label={`${label}の効果を編集する`}
-                      title={`効果（${label}）`}
-                      size={1100}
-                    >
-                      <EffectsForm
-                        action={
-                          card.__typename === "Creature"
-                            ? changeCreatureEffects
-                            : changeItemEffects
-                        }
-                        id={card.id}
-                        revision={card.revision}
-                        allowedKinds={card.allowedEffectKinds}
-                        effects={effects}
-                        category={label}
-                      />
-                    </EditDialog>
-                  ),
+                  <EditDialog
+                    label={`${label}の効果を編集する`}
+                    title={`効果（${label}）`}
+                    size={1100}
+                  >
+                    <EffectsForm
+                      action={
+                        card.__typename === "Creature"
+                          ? changeCreatureEffects
+                          : changeItemEffects
+                      }
+                      id={card.id}
+                      revision={card.revision}
+                      allowedKinds={card.allowedEffectKinds}
+                      effects={effects}
+                      category={label}
+                    />
+                  </EditDialog>,
                 )}
               </Fragment>
             ))}

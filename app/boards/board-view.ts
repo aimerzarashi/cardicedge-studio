@@ -10,7 +10,7 @@ import type { Position } from "./board-layout.ts";
 export const TILE = 72;
 export const LINK = 40;
 
-// 拡大の上限・下限は表示の都合の値で、core の決まりではない（ボードの大きさの範囲は core の studioRules.board）
+// 拡大の上限・下限は表示の都合の値で、core の決まりではない（ボードの大きさの範囲は core の studioRules の boardSpec）
 export const MIN_SCALE = 0.05;
 export const MAX_SCALE = 4;
 export const ZOOM_STEP = 1.25;

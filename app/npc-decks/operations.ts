@@ -67,14 +67,6 @@ export const publishNpcDeckMutation = graphql(`
         id
         revision
       }
-      ... on ValidationErrors {
-        errors {
-          __typename
-          ... on FieldTotalMismatch {
-            required
-          }
-        }
-      }
     }
   }
 `);

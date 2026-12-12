@@ -1,16 +1,15 @@
 import type { Page } from "@playwright/test";
-import { loginAsOperator, retireCard, uniqueName } from "./card";
+import { loginAsOperator, uniqueName } from "./card";
+import { searchCards, section } from "./deck";
 import { expectClosed, openEditor, statusActions } from "./edit-dialog";
 import { expect, test } from "./fixtures";
 import {
-  createFullGrantDeck,
   createGrantDeck,
   createTenCreatures,
   registerGrantDeck,
 } from "./grant-deck";
-import { createFullPresetDeck, searchCards, section } from "./preset-deck";
 
-// 前準備（カード・プリセットデッキ・配布デッキ）は GraphQL で入れ（tests/core.ts）、確かめる画面の操作だけを画面でする。
+// 前準備（カード・配布デッキ）は GraphQL で入れ（tests/core.ts）、確かめる画面の操作だけを画面でする。
 // 画面で空から登録する流れは、1 本目のテストで確かめている
 
 function deckRows(page: Page) {
@@ -47,87 +46,11 @@ test("使われている名前で登録すると名前の重複が表示され�
   await createGrantDeck(page, name);
 
   await page.goto("/grant-decks/new");
-  const empty = section(page, "空から作る");
-  await empty.getByLabel("名前").fill(name);
-  await empty.getByRole("button", { name: "登録する" }).click();
+  await page.getByLabel("名前").fill(name);
+  await page.getByRole("button", { name: "登録する" }).click();
 
-  await expect(empty.getByText("この名前はすでに使われています")).toBeVisible();
-  await expect(empty.getByLabel("名前")).toHaveValue(name);
-});
-
-test("プリセットデッキからコピーして登録すると、入れておいた元の名前でカードがコピーされる", async ({
-  page,
-}) => {
-  await loginAsOperator(page);
-  const name = uniqueName("火・地");
-  await createFullPresetDeck(page, name);
-
-  await expect(async () => {
-    await page.goto(`/grant-decks/new?name=${encodeURIComponent(name)}`);
-    await expect(
-      page.getByRole("button", { name: `${name}をコピーして作る` }),
-    ).toBeVisible({ timeout: 1_000 });
-  }).toPass();
-  await page.getByRole("button", { name: `${name}をコピーして作る` }).click();
-
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
-  await expect(page).toHaveURL(/\/grant-decks\/[0-9a-f-]{36}$/);
-  await expect(page.getByRole("definition").nth(1)).toHaveText("40");
-  await expect(
-    section(page, "入れたカード").locator("[data-card]"),
-  ).toHaveCount(10);
-});
-
-test("コピーした後に元のプリセットデッキを変えても、コピーしたデッキは変わらない", async ({
-  page,
-}) => {
-  await loginAsOperator(page);
-  const name = uniqueName("火・地");
-  const presetDeckURL = await createFullPresetDeck(page, name);
-  await expect(async () => {
-    await page.goto(`/grant-decks/new?name=${encodeURIComponent(name)}`);
-    await page
-      .getByRole("button", { name: `${name}をコピーして作る` })
-      .click({ timeout: 1_000 });
-  }).toPass();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
-  const grantDeckURL = new URL(page.url()).pathname;
-
-  await page.goto(presetDeckURL);
-  const rename = await openEditor(page, "名前を編集する", (d) =>
-    d.getByLabel("名前"),
-  );
-  await rename.getByLabel("名前").fill(uniqueName("炎・大地"));
-  await rename.getByRole("button", { name: "名前を変える" }).click();
-  await expectClosed(rename);
-
-  await page.goto(grantDeckURL);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
-});
-
-test("元のプリセットデッキを削除しても、コピーしたデッキは残る", async ({
-  page,
-}) => {
-  await loginAsOperator(page);
-  const name = uniqueName("火・地");
-  const presetDeckURL = await createFullPresetDeck(page, name);
-  await expect(async () => {
-    await page.goto(`/grant-decks/new?name=${encodeURIComponent(name)}`);
-    await page
-      .getByRole("button", { name: `${name}をコピーして作る` })
-      .click({ timeout: 1_000 });
-  }).toPass();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
-  const grantDeckURL = new URL(page.url()).pathname;
-  await page.goto(presetDeckURL);
-  const del = statusActions(page);
-  await del.getByRole("button", { name: "削除する" }).click();
-  await del.getByRole("button", { name: "削除する" }).click();
-  await expect(page).toHaveURL(/\/preset-decks$/);
-
-  await page.goto(grantDeckURL);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
-  await expect(page.getByRole("definition").nth(1)).toHaveText("40");
+  await expect(page.getByText("この名前はすでに使われています")).toBeVisible();
+  await expect(page.getByLabel("名前")).toHaveValue(name);
 });
 
 test("名前を変えると詳細の見出しと入力欄が新しい名前になる", async ({
@@ -178,73 +101,38 @@ test("カードを探して枚数を保存すると入れたカードに出て�
   await expect(page.getByRole("definition").nth(1)).toHaveText("36");
 });
 
-test("合計が 40 枚でない配布デッキを公開しようとすると、足りない旨の誤りが出て準備中のまま", async ({
+test("合計が 40 枚でなくても公開でき、公開中・使用不可でも名前と入れたカードを変えられ、削除だけができない", async ({
   page,
 }) => {
   await loginAsOperator(page);
   await page.goto(await createGrantDeck(page, uniqueName("作りかけ")));
 
-  await statusActions(page).getByRole("button", { name: "公開する" }).click();
-
-  // 40 は studio に書き写さず、core が返した値を表示する
-  await expect(
-    statusActions(page).getByText(
-      "カードの合計をちょうど 40 枚にしてから公開してください",
-    ),
-  ).toBeVisible();
-  await expect(page.getByRole("definition").first()).toHaveText("準備中");
-});
-
-test("入っているカードが公開中でなくなった配布デッキを公開しようとすると、公開中でないカードの誤りが出る", async ({
-  page,
-}) => {
-  await loginAsOperator(page);
-  const { deckURL, cards } = await createFullGrantDeck(
-    page,
-    uniqueName("火・地"),
-  );
-  await retireCard(page, cards[0]);
-
-  await page.goto(deckURL);
-  await statusActions(page).getByRole("button", { name: "公開する" }).click();
-
-  await expect(
-    statusActions(page).getByText("公開中でないカードが入っています"),
-  ).toBeVisible();
-  await expect(page.getByRole("definition").first()).toHaveText("準備中");
-});
-
-test("公開すると変更と削除ができなくなり、使用不可にすると新しく公開し直せる", async ({
-  page,
-}) => {
-  await loginAsOperator(page);
-  const name = uniqueName("火・地");
-  const { deckURL } = await createFullGrantDeck(page, name);
-  await page.goto(deckURL);
-
+  // 公開の条件（合計・カードの状態）は使うとき・選ぶときに確かめるため、公開では確かめない（core#223）
   const publish = statusActions(page);
   await publish.getByRole("button", { name: "公開する" }).click();
   await expect(publish.getByText("公開しました")).toBeVisible();
   await expect(page.getByRole("definition").first()).toHaveText("公開中");
   await expect(
-    page.getByRole("button", { name: "名前を編集する" }),
-  ).toHaveCount(0);
-  await expect(
     statusActions(page).getByRole("button", { name: "削除する" }),
   ).toHaveCount(0);
   await expect(
+    page.getByRole("button", { name: "名前を編集する" }),
+  ).toBeVisible();
+  await expect(
     page.getByRole("link", { name: "入れたカードを編集する" }),
-  ).toHaveCount(0);
-  await expect(section(page, "入れたカード").getByRole("textbox")).toHaveCount(
-    0,
-  );
+  ).toBeVisible();
 
   await publish.getByRole("button", { name: "使用不可にする" }).click();
   await expect(publish.getByText("使用不可にしました")).toBeVisible();
   await expect(page.getByRole("definition").first()).toHaveText("使用不可");
-  await expect(
-    page.getByRole("button", { name: "名前を編集する" }),
-  ).toHaveCount(0);
+  const renamed = uniqueName("炎・大地");
+  const rename = await openEditor(page, "名前を編集する", (d) =>
+    d.getByLabel("名前"),
+  );
+  await rename.getByLabel("名前").fill(renamed);
+  await rename.getByRole("button", { name: "名前を変える" }).click();
+  await expectClosed(rename);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(renamed);
 
   // 使用不可から公開に戻せる。戻したら使用不可にして終える
   await publish.getByRole("button", { name: "公開する" }).click();
@@ -252,7 +140,6 @@ test("公開すると変更と削除ができなくなり、使用不可にす�
   await publish.getByRole("button", { name: "使用不可にする" }).click();
   await expect(page.getByRole("definition").first()).toHaveText("使用不可");
 });
-
 test("状態で絞り込むと、その状態の配布デッキだけが出る", async ({ page }) => {
   await loginAsOperator(page);
   const name = uniqueName("火・地");
@@ -299,35 +186,35 @@ test("削除を確かめてから削除すると一覧の画面に移り、詳�
   }).toPass();
 });
 
-test("ほかの画面で先に公開されていると、名前は変わらず、最新の状態に切り替わって変更の欄が無くなる", async ({
+test("ほかの画面で先に名前を変えられていると、名前は変わらず、最新の名前に切り替わる", async ({
   page,
 }) => {
   await loginAsOperator(page);
-  const name = uniqueName("火・地");
-  const { deckURL } = await createFullGrantDeck(page, name);
+  const deckURL = await createGrantDeck(page, uniqueName("火・地"));
   await page.goto(deckURL);
   const other = await page.context().newPage();
   await other.goto(deckURL);
-  await expect(other.getByRole("heading", { level: 1 })).toHaveText(name);
   const stale = other.getByRole("dialog");
   await expect(async () => {
     await other.getByRole("button", { name: "名前を編集する" }).click();
     await expect(stale.getByLabel("名前")).toBeVisible({ timeout: 1000 });
   }).toPass();
-  const publish = statusActions(page);
-  await publish.getByRole("button", { name: "公開する" }).click();
-  await expect(publish.getByText("公開しました")).toBeVisible();
+  const first = uniqueName("炎・大地");
+  const rename = await openEditor(page, "名前を編集する", (d) =>
+    d.getByLabel("名前"),
+  );
+  await rename.getByLabel("名前").fill(first);
+  await rename.getByRole("button", { name: "名前を変える" }).click();
+  await expectClosed(rename);
 
   // もう 1 つのページは、変わる前の詳細のままダイアログを開いておいた（開き直すと読み直して、変わった後の版になる）
   await stale.getByLabel("名前").fill(uniqueName("水・風"));
   await stale.getByRole("button", { name: "名前を変える" }).click();
 
-  // 公開すると revision が進むため、先に変えられたことになり、出し直した画面は公開中のものになる
-  await expect(other.getByRole("definition").first()).toHaveText("公開中");
-  await expect(stale).toHaveCount(0);
-  await expect(other.getByRole("heading", { level: 1 })).toHaveText(name);
-  await statusActions(other)
-    .getByRole("button", { name: "使用不可にする" })
-    .click();
-  await expect(other.getByRole("definition").first()).toHaveText("使用不可");
+  // 名前の変更どうしは同じ名前の持ち主のタグを書くため、先に変えられたことになり、出し直した画面は先の名前になる。
+  // 名前はどの状態でも変えられるので、ダイアログは開いたまま理由を出す
+  await expect(
+    stale.getByText("ほかの操作で変わっていたため、変えませんでした"),
+  ).toBeVisible();
+  await expect(other.getByRole("heading", { level: 1 })).toHaveText(first);
 });

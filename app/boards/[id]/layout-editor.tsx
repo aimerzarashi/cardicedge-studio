@@ -95,7 +95,7 @@ export function LayoutEditor({
   revision: string;
   width: number;
   height: number;
-  // 幅・高さの範囲は core の studioRules.board から受け取った値（studio に書き写さない）
+  // 幅・高さの範囲は core の studioRules の boardSpec から受け取った値（studio に書き写さない）
   sizeRange: { min: number; max: number };
   tiles: Cells["tiles"];
   connections: Cells["connections"];

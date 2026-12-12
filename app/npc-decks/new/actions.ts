@@ -2,13 +2,9 @@
 
 import { redirect } from "next/navigation";
 import { registerNpcDeckMutation } from "@/app/npc-decks/operations";
-import { graphql } from "@/graphql";
 import { callCore } from "@/lib/core";
-import type { RegisterFromPresetDeckState } from "../../deck-form";
 import {
-  CORE_UNAVAILABLE,
   FORBIDDEN,
-  INVALID_TARGET,
   NAME_ALREADY_IN_USE,
   nameErrorMessage,
 } from "../../messages";
@@ -61,66 +57,6 @@ export async function registerNpcDeck(
         value: name,
         nameError: NAME_ALREADY_IN_USE,
       };
-    case "ForbiddenError":
-      return { value: name, error: FORBIDDEN };
-  }
-}
-
-const registerNpcDeckFromPresetDeckMutation = graphql(`
-  mutation RegisterNpcDeckFromPresetDeck(
-    $input: RegisterNpcDeckFromPresetDeckInput!
-  ) {
-    registerNpcDeckFromPresetDeck(input: $input) {
-      __typename
-      ... on RegisterNpcDeckFromPresetDeckSuccess {
-        id
-        revision
-      }
-      ... on ValidationErrors {
-        errors {
-          __typename
-          ... on FieldTooLong {
-            max
-          }
-        }
-      }
-    }
-  }
-`);
-
-export async function registerNpcDeckFromPresetDeck(
-  _previous: RegisterFromPresetDeckState,
-  form: FormData,
-): Promise<RegisterFromPresetDeckState> {
-  // 中身の正誤は core が判定するため、ここでは形（文字列であること）だけを確かめる
-  const presetDeckId = form.get("presetDeckId");
-  const name = form.get("name");
-  if (typeof presetDeckId !== "string" || typeof name !== "string") {
-    return { error: INVALID_TARGET };
-  }
-
-  const result = await callCore(registerNpcDeckFromPresetDeckMutation, {
-    input: { presetDeckId, name },
-  });
-  if (!result.ok) {
-    return { value: name, error: CORE_UNAVAILABLE };
-  }
-
-  const registered = result.data.registerNpcDeckFromPresetDeck;
-  switch (registered.__typename) {
-    case "RegisterNpcDeckFromPresetDeckSuccess":
-      if (
-        (await waitNpcDeck(registered.id, registered.revision)) === "timeout"
-      ) {
-        return { registeredId: registered.id };
-      }
-      return redirect(`/npc-decks/${registered.id}`);
-    case "ValidationErrors":
-      return { value: name, nameError: nameErrorMessage(registered.errors) };
-    case "NpcDeckNameAlreadyInUseError":
-      return { value: name, nameError: NAME_ALREADY_IN_USE };
-    case "PresetDeckNotFoundError":
-      return { value: name, error: "このプリセットデッキは見つかりません" };
     case "ForbiddenError":
       return { value: name, error: FORBIDDEN };
   }

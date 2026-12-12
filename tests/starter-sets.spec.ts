@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { createPublishedBoard } from "./board";
 import { loginAsOperator, uniqueName } from "./card";
+import { section } from "./deck";
 import {
   closeEditor,
   expectClosed,
@@ -10,7 +11,6 @@ import {
 import { expect, test } from "./fixtures";
 import { createPublishedGrantDeck } from "./grant-deck";
 import { createPublishedNpcAvatar } from "./npc-avatar";
-import { section } from "./preset-deck";
 import { createStarterSet } from "./starter-set";
 
 // 公開中にできるスターターセットは同時に 1 つで、core の DB を共有するため、公開するテストは公開したまま終わらない

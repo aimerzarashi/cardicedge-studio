@@ -13,18 +13,6 @@ export type PublishState = Notice & {
   problems?: PublishProblem[];
 };
 
-// プリセットデッキからコピーして登録するフォームの結果
-export type RegisterFromPresetDeckState = {
-  // 誤りのときに入力欄に残す値（無ければ元のプリセットデッキの名前を入れる）
-  value?: string;
-  // 登録できたが、詳細に反映されるのを待ちきれなかったときの、詳細の ID
-  registeredId?: string;
-  // 入力欄の誤り
-  nameError?: string;
-  // 入力欄に結びつかない誤り
-  error?: string;
-};
-
 // 入力した値と誤りは、画面で見た版（revision）に結びつける。ほかの操作で版が変わった後は、古い版で入力した値を残さない
 export type Kept = { revision?: string };
 

@@ -25,7 +25,6 @@ import { isItemCategory } from "@/lib/item-category";
 import { isRarity } from "@/lib/rarity";
 import { type Notice, type RenameDeckState, target } from "../../deck-form";
 import {
-  CARD_NOT_DRAFT,
   CORE_UNAVAILABLE,
   CREATURE_ELEMENTS_INVALID,
   costErrorMessage,
@@ -280,9 +279,6 @@ function failed(typename: string): Notice {
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
-    case "CardNotDraftError":
-      refresh();
-      return { error: CARD_NOT_DRAFT };
     case "CardNotFoundError":
       refresh();
       return { error: "このカードは見つかりません" };

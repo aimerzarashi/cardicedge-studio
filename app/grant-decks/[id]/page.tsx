@@ -142,8 +142,6 @@ export default async function GrantDeckPage({
       ...(name !== "" && { nameContains: name }),
       // 1 つも選ばなければすべての種類（core は空のリストを入力の誤りにするため送らない）
       ...(types.length > 0 && { types }),
-      // 準備中・使用不可のカードは入れられない（core が誤りにする）ため、選べるのは公開中だけ
-      statuses: ["PUBLISHED"],
     },
     // 1 ページは 3 列 × 4 段（ダイアログを縦にスクロールさせない。見せ方の都合の値。2026-11-30 オーナー。studio#111）
     first: 12,
@@ -187,22 +185,21 @@ export default async function GrantDeckPage({
   }));
 
   const isDraft = deck.status === "DRAFT";
-  // 最初は今の設定だけを見せ、名前・入れたカードは準備中だけ「〜を編集する」から開くダイアログで変える（2026-11-30 オーナー。
-  // game#130 の形を広げた。studio#111）。公開・使用不可・削除は状態の行に置く
+  // 最初は今の設定だけを見せ、名前・入れたカードは「〜を編集する」から開くダイアログで変える（2026-11-30 オーナー。
+  // game#130 の形を広げた。studio#111）。名前・入れたカードはどの状態でも変えられ、削除だけが準備中に限られる（core#223）。
+  // 公開・使用不可・削除は状態の行に置く
   return (
     <PageShell
       title={deck.name}
       titleAside={
-        isDraft && (
-          <EditDialog label="名前を編集する" title="名前">
-            <RenameDeckForm
-              action={renameGrantDeck}
-              id={deck.id}
-              revision={deck.revision}
-              name={deck.name}
-            />
-          </EditDialog>
-        )
+        <EditDialog label="名前を編集する" title="名前">
+          <RenameDeckForm
+            action={renameGrantDeck}
+            id={deck.id}
+            revision={deck.revision}
+            name={deck.name}
+          />
+        </EditDialog>
       }
       links={<TextLink href="/grant-decks">配布デッキの一覧へ</TextLink>}
     >
@@ -243,98 +240,93 @@ export default async function GrantDeckPage({
           />
         )}
       </Group>
-      {!isDraft && <Text>公開中・使用不可の配布デッキは変えられません</Text>}
 
       <Stack component="section" gap="xs" aria-labelledby="deck-cards-heading">
         <Group gap="md">
           <SectionTitle id="deck-cards-heading">入れたカード</SectionTitle>
-          {isDraft && (
-            <UrlEditDialog
-              name="cards"
-              label="入れたカードを編集する"
-              title="入れたカード"
-              opened={editing}
-            >
-              {/* 左に入れたカード、右にカードを探す欄を並べる。どちらも枚数を変えて保存する（保存はそれぞれ） */}
-              <Grid gap="xl" align="flex-start">
-                <GridCol span={{ base: 12, md: 5 }}>
-                  <Stack component="section" gap="xs" aria-label="デッキの中身">
-                    <Text fw={700}>入れたカード（{deck.totalCount} 枚）</Text>
-                    {/* 種類の多いデッキでもダイアログ全体を縦にスクロールさせず、この欄の中だけをスクロールさせる */}
-                    <ScrollAreaAutosize mah="calc(100dvh - 260px)" type="auto">
-                      {deckRows.length === 0 ? (
-                        <Text>
-                          カードが入っていません。右の「カードを探す」から入れてください
-                        </Text>
-                      ) : (
-                        <CardCountsForm
-                          action={setGrantDeckCardCounts}
-                          id={deck.id}
-                          revision={deck.revision}
-                          rows={deckRows}
-                          columns={2}
-                        />
-                      )}
-                    </ScrollAreaAutosize>
-                  </Stack>
-                </GridCol>
-                <GridCol span={{ base: 12, md: 7 }}>
-                  <Stack
-                    component="section"
-                    gap="xs"
-                    aria-labelledby="candidates-heading"
-                  >
-                    <Text id="candidates-heading" fw={700}>
-                      カードを探す
-                    </Text>
-                    <Form action={`/grant-decks/${deck.id}`}>
-                      <input type="hidden" name="edit" value="cards" />
-                      {/* 名前・種類・絞り込むを 1 行に並べ、札の場所を空ける */}
-                      <Group gap="md" align="flex-end" wrap="nowrap">
-                        <TextInput
-                          label="名前"
-                          name="name"
-                          defaultValue={name}
-                          w={200}
-                        />
-                        <Fieldset legend="種類" variant="unstyled">
-                          <Group gap="sm" wrap="nowrap">
-                            {CARD_TYPES.map((type) => (
-                              <Checkbox
-                                key={type.value}
-                                name="type"
-                                value={type.value}
-                                label={type.label}
-                                defaultChecked={types.includes(type.value)}
-                              />
-                            ))}
-                          </Group>
-                        </Fieldset>
-                        <Button type="submit" variant="default">
-                          絞り込む
-                        </Button>
-                      </Group>
-                    </Form>
-                    <Candidates
-                      result={candidates}
-                      deckId={deck.id}
-                      revision={deck.revision}
-                      counts={counts}
-                      name={name}
-                      types={types}
-                    />
-                  </Stack>
-                </GridCol>
-              </Grid>
-            </UrlEditDialog>
-          )}
+          <UrlEditDialog
+            name="cards"
+            label="入れたカードを編集する"
+            title="入れたカード"
+            opened={editing}
+          >
+            {/* 左に入れたカード、右にカードを探す欄を並べる。どちらも枚数を変えて保存する（保存はそれぞれ） */}
+            <Grid gap="xl" align="flex-start">
+              <GridCol span={{ base: 12, md: 5 }}>
+                <Stack component="section" gap="xs" aria-label="デッキの中身">
+                  <Text fw={700}>入れたカード（{deck.totalCount} 枚）</Text>
+                  {/* 種類の多いデッキでもダイアログ全体を縦にスクロールさせず、この欄の中だけをスクロールさせる */}
+                  <ScrollAreaAutosize mah="calc(100dvh - 260px)" type="auto">
+                    {deckRows.length === 0 ? (
+                      <Text>
+                        カードが入っていません。右の「カードを探す」から入れてください
+                      </Text>
+                    ) : (
+                      <CardCountsForm
+                        action={setGrantDeckCardCounts}
+                        id={deck.id}
+                        revision={deck.revision}
+                        rows={deckRows}
+                        columns={2}
+                      />
+                    )}
+                  </ScrollAreaAutosize>
+                </Stack>
+              </GridCol>
+              <GridCol span={{ base: 12, md: 7 }}>
+                <Stack
+                  component="section"
+                  gap="xs"
+                  aria-labelledby="candidates-heading"
+                >
+                  <Text id="candidates-heading" fw={700}>
+                    カードを探す
+                  </Text>
+                  <Form action={`/grant-decks/${deck.id}`}>
+                    <input type="hidden" name="edit" value="cards" />
+                    {/* 名前・種類・絞り込むを 1 行に並べ、札の場所を空ける */}
+                    <Group gap="md" align="flex-end" wrap="nowrap">
+                      <TextInput
+                        label="名前"
+                        name="name"
+                        defaultValue={name}
+                        w={200}
+                      />
+                      <Fieldset legend="種類" variant="unstyled">
+                        <Group gap="sm" wrap="nowrap">
+                          {CARD_TYPES.map((type) => (
+                            <Checkbox
+                              key={type.value}
+                              name="type"
+                              value={type.value}
+                              label={type.label}
+                              defaultChecked={types.includes(type.value)}
+                            />
+                          ))}
+                        </Group>
+                      </Fieldset>
+                      <Button type="submit" variant="default">
+                        絞り込む
+                      </Button>
+                    </Group>
+                  </Form>
+                  <Candidates
+                    result={candidates}
+                    deckId={deck.id}
+                    revision={deck.revision}
+                    counts={counts}
+                    name={name}
+                    types={types}
+                  />
+                </Stack>
+              </GridCol>
+            </Grid>
+          </UrlEditDialog>
         </Group>
         <DeckCardsView
           rows={deckRows}
           empty={
-            isDraft
-              ? "カードが入っていません。「入れたカードを編集する」から入れてください"
-              : "カードが入っていません"
+            "カードが入っていません。「入れたカードを編集する」から入れてください"
           }
         />
       </Stack>

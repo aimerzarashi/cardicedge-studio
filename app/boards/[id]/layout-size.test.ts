@@ -10,7 +10,7 @@ const land = (x: number, y: number): Tile => ({
   element: "FIRE",
 });
 
-// 範囲は core の studioRules.board から受け取る値。テストでは適当な値を使う
+// 範囲は core の studioRules の boardSpec から受け取る値。テストでは適当な値を使う
 const RANGE_MIN = 3;
 const RANGE_MAX = 20;
 

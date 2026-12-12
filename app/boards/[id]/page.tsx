@@ -99,12 +99,18 @@ const boardQuery = graphql(`
         updatedAt
       }
     }
-    studioRules {
+    # どのルールでボードを作るかは、core がボードを作り直す Step（core#223 の次）で決める。それまでは並びの最初のルール
+    # （起動時に登録する「デフォルト」だけのとき、それになる）を読む
+    studioRules(first: 1) {
       __typename
-      ... on StudioRules {
-        board {
-          minSize
-          maxSize
+      ... on StudioRuleConnection {
+        edges {
+          node {
+            boardSpec {
+              minSize
+              maxSize
+            }
+          }
         }
       }
     }
@@ -173,6 +179,20 @@ export default async function BoardPage({ params }: PageProps<"/boards/[id]">) {
   }
   if (rules.__typename === "ForbiddenError") {
     return <Forbidden />;
+  }
+  const boardSpec =
+    rules.__typename === "StudioRuleConnection"
+      ? rules.edges[0]?.node.boardSpec
+      : undefined;
+  if (boardSpec === undefined) {
+    return (
+      <PageShell title="ボード" links={backLink}>
+        <ErrorText>
+          ボードの大きさの決まりを読めません。時間をおいて再読み込みしてください。{" "}
+          <TextLink href={`/boards/${id}`}>再読み込み</TextLink>
+        </ErrorText>
+      </PageShell>
+    );
   }
 
   const isDraft = board.status === "DRAFT";
@@ -268,8 +288,8 @@ export default async function BoardPage({ params }: PageProps<"/boards/[id]">) {
                     width={board.width}
                     height={board.height}
                     sizeRange={{
-                      min: rules.board.minSize,
-                      max: rules.board.maxSize,
+                      min: boardSpec.minSize,
+                      max: boardSpec.maxSize,
                     }}
                     tiles={board.tiles}
                     connections={board.connections}

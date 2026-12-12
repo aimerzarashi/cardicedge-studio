@@ -32,9 +32,6 @@ export const INVALID_STATUS_TRANSITION =
   "今の状態ではこの操作はできません。最新の状態を表示しています";
 
 // 効果の無いスペルは対戦で使えないため、core が公開を断る（core#152）
-export const SPELL_EFFECT_REQUIRED =
-  "効果の無いスペルは公開できません。カードの詳細で効果を入れてください";
-
 type FieldError = {
   __typename: string;
   field?: string;
@@ -64,31 +61,13 @@ export function cardErrorMessage(error: FieldError): string {
       return "このカードは見つかりません";
     case "FieldDuplicated":
       return "同じカードが 2 回入っています";
-    case "FieldUnavailable":
-      return "このカードは公開中でないため、入れられません";
     default:
       return "入力が正しくありません";
   }
 }
 
-// 配布デッキ・NPC のデッキを公開できないときの誤り（決まりの値は core が返したものを使う）
-export function publishErrorMessage(errors: FieldError[]): string {
-  return errors
-    .map((error) => {
-      switch (error.__typename) {
-        case "FieldTotalMismatch":
-          return `カードの合計をちょうど ${error.required} 枚にしてから公開してください`;
-        case "FieldUnavailable":
-          return "公開中でないカードが入っています。カードを公開するか、デッキから外してから公開してください";
-        default:
-          return "入力が正しくありません";
-      }
-    })
-    .join("。");
-}
-
 export const GRANT_DECK_NOT_DRAFT =
-  "準備中でないため、変えられません。最新の状態を表示しています";
+  "準備中でないため、削除できません。最新の状態を表示しています";
 
 export const BOARD_NOT_DRAFT =
   "準備中でないため、変えられません。最新の状態を表示しています";
@@ -300,7 +279,7 @@ export function npcAvatarMindsetErrorMessage(
 }
 
 export const NPC_DECK_NOT_DRAFT =
-  "準備中でないため、変えられません。最新の状態を表示しています";
+  "準備中でないため、削除できません。最新の状態を表示しています";
 
 export const BOARD_CHECK_FAILED =
   "公開できない理由を確かめられませんでした。一覧と印は直前のものです";
@@ -362,9 +341,6 @@ export function boardRuleErrorMessage(error: {
       return `${label}の入力が正しくありません`;
   }
 }
-
-export const CARD_NOT_DRAFT =
-  "公開中・使用不可のカードの性能は変えられません（変えられるのは準備中だけです）";
 
 // コストの入力の誤り（下限は core が返した値を使う）
 export function costErrorMessage(error: FieldError): string {

@@ -3,7 +3,7 @@ import { revisionReached } from "@/app/revision";
 import { starterSetRevisionQuery } from "@/app/starter-sets/operations";
 import { callCore } from "@/lib/core";
 
-// app/preset-decks/wait-preset-deck.ts と同じ。投影の遅れは数 ms のため、ふつうは 1〜2 回で届く。届かないのは投影が止まっているときなので、長くは待たない
+// app/grant-decks/wait-grant-deck.ts と同じ。投影の遅れは数 ms のため、ふつうは 1〜2 回で届く。届かないのは投影が止まっているときなので、長くは待たない
 const TIMEOUT_MS = 3_000;
 const INTERVAL_MS = 50;
 
