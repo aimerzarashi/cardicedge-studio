@@ -18,7 +18,7 @@ describe("parseWeights", () => {
         ["weight.DRAW_CARD", "10"],
         ["weight.END_TURN", "0"],
       ]),
-      3,
+      "3",
     );
     assert.deepEqual(parsed, {
       kind: "parsed",
@@ -37,12 +37,12 @@ describe("parseWeights", () => {
         ["weight.END_TURN", ""],
         ["weight.ROLL_DICE", "5"],
       ]),
-      3,
+      "3",
     );
     assert.deepEqual(parsed, {
       kind: "invalid",
       state: {
-        revision: 3,
+        revision: "3",
         values: { DRAW_CARD: "1.5", END_TURN: "", ROLL_DICE: "5" },
         rowErrors: {
           DRAW_CARD: "重みは整数で入力してください",

@@ -19,6 +19,7 @@ import { RARITY_LABELS } from "@/lib/rarity";
 import { STATUS_LABELS } from "@/lib/status";
 import { EditDialog } from "../../edit-dialog";
 import { spellEffectLabel, spellEffectValue } from "../../messages";
+import { RenameDeckForm } from "../../rename-deck-form";
 import { ErrorText, PageShell, SectionTitle, TextLink } from "../../ui";
 import { publishCard, retireCard } from "../actions";
 import { CardStatusButton } from "../card-status-button";
@@ -33,6 +34,7 @@ import {
   changeItemCategory,
   changeItemEffects,
   changeSpellEffect,
+  renameCard,
 } from "./actions";
 import {
   CategoryForm,
@@ -236,16 +238,17 @@ export default async function CardPage({ params }: PageProps<"/cards/[id]">) {
     case "CardNotFoundError":
       return <NotFound />;
   }
-  // 性能を変えられるのは準備中だけ（公開中・使用不可は表示だけ）
-  const editable = card.status === "DRAFT";
-  // 性能は項目と値をいつも見せ、準備中だけ値の隣の「〜を編集する」から、その項目のフォームをダイアログで開く（編集のボタンは対象の
-  // 近くに置く。2026-11-30 オーナー。game#130 の形を広げた。studio#111）
-  const edit = (label: string, form: ReactNode, size: number | string = "lg") =>
-    editable && (
-      <EditDialog label={`${label}を編集する`} title={label} size={size}>
-        {form}
-      </EditDialog>
-    );
+  // 性能は項目と値をいつも見せ、値の隣の「〜を編集する」から、その項目のフォームをダイアログで開く（編集のボタンは対象の
+  // 近くに置く。2026-11-30 オーナー。game#130 の形を広げた。studio#111）。性能はどの状態でも変えられる（core#223）
+  const edit = (
+    label: string,
+    form: ReactNode,
+    size: number | string = "lg",
+  ) => (
+    <EditDialog label={`${label}を編集する`} title={label} size={size}>
+      {form}
+    </EditDialog>
+  );
   const value = (text: ReactNode, editor: ReactNode) => (
     <dd>
       <Group gap="sm" wrap="nowrap">
@@ -257,7 +260,21 @@ export default async function CardPage({ params }: PageProps<"/cards/[id]">) {
   const effects =
     card.__typename === "Spell" ? [] : card.effects.map(effectView);
   return (
-    <PageShell title={card.name} links={BACK_LINK}>
+    <PageShell
+      title={card.name}
+      links={BACK_LINK}
+      titleAside={
+        // 名前はどの状態でも変えられる（性能と違い、公開中・使用不可でも。core#223）
+        <EditDialog label="名前を編集する" title="名前">
+          <RenameDeckForm
+            action={renameCard}
+            id={card.id}
+            revision={card.revision}
+            name={card.name}
+          />
+        </EditDialog>
+      }
+    >
       <dl className="ds-dl" style={inlineDl(4, { noWrap: true })}>
         <dt>種類</dt>
         <dd>{CARD_TYPE_LABELS[card.__typename]}</dd>
@@ -428,26 +445,24 @@ export default async function CardPage({ params }: PageProps<"/cards/[id]">) {
                   effectsLabel(
                     effects.filter((effect) => kinds.includes(effect.kind)),
                   ),
-                  editable && (
-                    <EditDialog
-                      label={`${label}の効果を編集する`}
-                      title={`効果（${label}）`}
-                      size={1100}
-                    >
-                      <EffectsForm
-                        action={
-                          card.__typename === "Creature"
-                            ? changeCreatureEffects
-                            : changeItemEffects
-                        }
-                        id={card.id}
-                        revision={card.revision}
-                        allowedKinds={card.allowedEffectKinds}
-                        effects={effects}
-                        category={label}
-                      />
-                    </EditDialog>
-                  ),
+                  <EditDialog
+                    label={`${label}の効果を編集する`}
+                    title={`効果（${label}）`}
+                    size={1100}
+                  >
+                    <EffectsForm
+                      action={
+                        card.__typename === "Creature"
+                          ? changeCreatureEffects
+                          : changeItemEffects
+                      }
+                      id={card.id}
+                      revision={card.revision}
+                      allowedKinds={card.allowedEffectKinds}
+                      effects={effects}
+                      category={label}
+                    />
+                  </EditDialog>,
                 )}
               </Fragment>
             ))}

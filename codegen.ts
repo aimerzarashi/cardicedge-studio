@@ -16,8 +16,8 @@ const config: CodegenConfig = {
         documentMode: "string",
         useTypeImports: true,
         enumsAsTypes: true,
-        // core は UUID・DateTime を文字列で返す
-        scalars: { UUID: "string", DateTime: "string" },
+        // core は UUID・DateTime・BigInt を文字列で返す。BigInt（revision）を number にしないのは、2^53 を超えると丸まるため
+        scalars: { UUID: "string", DateTime: "string", BigInt: "string" },
       },
     },
   },

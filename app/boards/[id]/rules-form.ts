@@ -14,7 +14,7 @@ export type Rules = Record<RuleField, number>;
 
 type Parsed =
   | { kind: "invalid"; state: ChangeRulesState }
-  | { kind: "ok"; board: { id: string; revision: number }; rules: Rules };
+  | { kind: "ok"; board: { id: string; revision: string }; rules: Rules };
 
 // 境界の検査は整数であることだけにする（下限・大小の比べは core が判定する）
 export function parseRules(form: FormData): Parsed | undefined {

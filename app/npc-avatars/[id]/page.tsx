@@ -231,22 +231,21 @@ export default async function NpcAvatarPage({
   const isDraft = avatar.status === "DRAFT";
   const deckIds = avatar.decks.map(({ id }) => id);
   const mindsetIds = avatar.mindsets.map(({ id }) => id);
-  // 最初は今の設定だけを見せ、名前・使うデッキ・使う思考パターンは準備中だけ「〜を編集する」から開くダイアログで変える
-  // （2026-11-30 オーナー。game#130 の形を広げた。studio#111）。公開・使用不可・削除は状態の行に置く
+  // 最初は今の設定だけを見せ、名前・使うデッキ・使う思考パターンは「〜を編集する」から開くダイアログで変える
+  // （2026-11-30 オーナー。game#130 の形を広げた。studio#111）。どの状態でも変えられ、削除だけが準備中に限られる（core#226）。
+  // 公開・使用不可・削除は状態の行に置く
   return (
     <PageShell
       title={avatar.name}
       titleAside={
-        isDraft && (
-          <EditDialog label="名前を編集する" title="名前">
-            <RenameDeckForm
-              action={renameNpcAvatar}
-              id={avatar.id}
-              revision={avatar.revision}
-              name={avatar.name}
-            />
-          </EditDialog>
-        )
+        <EditDialog label="名前を編集する" title="名前">
+          <RenameDeckForm
+            action={renameNpcAvatar}
+            id={avatar.id}
+            revision={avatar.revision}
+            name={avatar.name}
+          />
+        </EditDialog>
       }
       links={<TextLink href="/npc-avatars">NPC のアバターの一覧へ</TextLink>}
     >
@@ -285,80 +284,71 @@ export default async function NpcAvatarPage({
           />
         )}
       </Group>
-      {!isDraft && (
-        <Text>公開中・使用不可の NPC のアバターは変えられません</Text>
-      )}
 
       <Grid gap="xl" align="flex-start">
         <GridCol span={{ base: 12, md: 6 }}>
           <Stack component="section" gap="xs" aria-labelledby="decks-heading">
             <Group gap="md">
               <SectionTitle id="decks-heading">使うデッキ</SectionTitle>
-              {isDraft && (
-                <UrlEditDialog
-                  name="decks"
-                  label="使うデッキを編集する"
-                  title="使うデッキ"
-                  opened={edit === "decks"}
-                  size={1100}
-                >
-                  <AssignGrid
-                    assigned={
-                      <AssignedTable
-                        label="割り当てたデッキ"
-                        rows={avatar.decks}
-                        href={(deckId) => `/npc-decks/${deckId}`}
-                        empty="デッキを割り当てていません。右の「デッキを探す」から割り当ててください"
-                        remove={(deck) => (
-                          <SetDecksButton
-                            id={avatar.id}
-                            revision={avatar.revision}
-                            deckIds={deckIds.filter(
-                              (deckId) => deckId !== deck.id,
-                            )}
-                            kind="unassign"
-                            label="外す"
-                            accessibleName={`${deck.name}を外す`}
-                          />
-                        )}
-                      />
-                    }
-                    search={
-                      <Stack
-                        component="section"
-                        gap="xs"
-                        aria-labelledby="candidates-heading"
-                      >
-                        <Text id="candidates-heading" fw={700}>
-                          デッキを探す
-                        </Text>
-                        <SearchForm
-                          action={`/npc-avatars/${avatar.id}`}
-                          edit="decks"
-                          field="name"
-                          value={name}
-                        />
-                        <Candidates
-                          result={candidates}
-                          avatarId={avatar.id}
+              <UrlEditDialog
+                name="decks"
+                label="使うデッキを編集する"
+                title="使うデッキ"
+                opened={edit === "decks"}
+                size={1100}
+              >
+                <AssignGrid
+                  assigned={
+                    <AssignedTable
+                      label="割り当てたデッキ"
+                      rows={avatar.decks}
+                      href={(deckId) => `/npc-decks/${deckId}`}
+                      empty="デッキを割り当てていません。右の「デッキを探す」から割り当ててください"
+                      remove={(deck) => (
+                        <SetDecksButton
+                          id={avatar.id}
                           revision={avatar.revision}
-                          assigned={deckIds}
-                          name={name}
+                          deckIds={deckIds.filter(
+                            (deckId) => deckId !== deck.id,
+                          )}
+                          kind="unassign"
+                          label="外す"
+                          accessibleName={`${deck.name}を外す`}
                         />
-                      </Stack>
-                    }
-                  />
-                </UrlEditDialog>
-              )}
+                      )}
+                    />
+                  }
+                  search={
+                    <Stack
+                      component="section"
+                      gap="xs"
+                      aria-labelledby="candidates-heading"
+                    >
+                      <Text id="candidates-heading" fw={700}>
+                        デッキを探す
+                      </Text>
+                      <SearchForm
+                        action={`/npc-avatars/${avatar.id}`}
+                        edit="decks"
+                        field="name"
+                        value={name}
+                      />
+                      <Candidates
+                        result={candidates}
+                        avatarId={avatar.id}
+                        revision={avatar.revision}
+                        assigned={deckIds}
+                        name={name}
+                      />
+                    </Stack>
+                  }
+                />
+              </UrlEditDialog>
             </Group>
             <AssignedView
               rows={avatar.decks}
               href={(deckId) => `/npc-decks/${deckId}`}
-              empty={
-                isDraft
-                  ? "デッキを割り当てていません。「使うデッキを編集する」から割り当ててください"
-                  : "デッキを割り当てていません"
-              }
+              empty="デッキを割り当てていません。「使うデッキを編集する」から割り当ててください"
             />
           </Stack>
         </GridCol>
@@ -373,71 +363,65 @@ export default async function NpcAvatarPage({
               <SectionTitle id="mindsets-heading">
                 使う思考パターン
               </SectionTitle>
-              {isDraft && (
-                <UrlEditDialog
-                  name="mindsets"
-                  label="使う思考パターンを編集する"
-                  title="使う思考パターン"
-                  opened={edit === "mindsets"}
-                  size={1100}
-                >
-                  <AssignGrid
-                    assigned={
-                      <AssignedTable
-                        label="割り当てた思考パターン"
-                        rows={avatar.mindsets}
-                        href={(mindsetId) => `/npc-mindsets/${mindsetId}`}
-                        empty="思考パターンを割り当てていません。右の「思考パターンを探す」から割り当ててください"
-                        remove={(mindset) => (
-                          <SetMindsetsButton
-                            id={avatar.id}
-                            revision={avatar.revision}
-                            mindsetIds={mindsetIds.filter(
-                              (mindsetId) => mindsetId !== mindset.id,
-                            )}
-                            kind="unassign"
-                            label="外す"
-                            accessibleName={`${mindset.name}を外す`}
-                          />
-                        )}
-                      />
-                    }
-                    search={
-                      <Stack
-                        component="section"
-                        gap="xs"
-                        aria-labelledby="mindset-candidates-heading"
-                      >
-                        <Text id="mindset-candidates-heading" fw={700}>
-                          思考パターンを探す
-                        </Text>
-                        <SearchForm
-                          action={`/npc-avatars/${avatar.id}`}
-                          edit="mindsets"
-                          field="mindsetName"
-                          value={mindsetName}
-                        />
-                        <MindsetCandidates
-                          result={mindsetCandidates}
-                          avatarId={avatar.id}
+              <UrlEditDialog
+                name="mindsets"
+                label="使う思考パターンを編集する"
+                title="使う思考パターン"
+                opened={edit === "mindsets"}
+                size={1100}
+              >
+                <AssignGrid
+                  assigned={
+                    <AssignedTable
+                      label="割り当てた思考パターン"
+                      rows={avatar.mindsets}
+                      href={(mindsetId) => `/npc-mindsets/${mindsetId}`}
+                      empty="思考パターンを割り当てていません。右の「思考パターンを探す」から割り当ててください"
+                      remove={(mindset) => (
+                        <SetMindsetsButton
+                          id={avatar.id}
                           revision={avatar.revision}
-                          assigned={mindsetIds}
-                          name={mindsetName}
+                          mindsetIds={mindsetIds.filter(
+                            (mindsetId) => mindsetId !== mindset.id,
+                          )}
+                          kind="unassign"
+                          label="外す"
+                          accessibleName={`${mindset.name}を外す`}
                         />
-                      </Stack>
-                    }
-                  />
-                </UrlEditDialog>
-              )}
+                      )}
+                    />
+                  }
+                  search={
+                    <Stack
+                      component="section"
+                      gap="xs"
+                      aria-labelledby="mindset-candidates-heading"
+                    >
+                      <Text id="mindset-candidates-heading" fw={700}>
+                        思考パターンを探す
+                      </Text>
+                      <SearchForm
+                        action={`/npc-avatars/${avatar.id}`}
+                        edit="mindsets"
+                        field="mindsetName"
+                        value={mindsetName}
+                      />
+                      <MindsetCandidates
+                        result={mindsetCandidates}
+                        avatarId={avatar.id}
+                        revision={avatar.revision}
+                        assigned={mindsetIds}
+                        name={mindsetName}
+                      />
+                    </Stack>
+                  }
+                />
+              </UrlEditDialog>
             </Group>
             <AssignedView
               rows={avatar.mindsets}
               href={(mindsetId) => `/npc-mindsets/${mindsetId}`}
-              empty={
-                isDraft
-                  ? "思考パターンを割り当てていません。「使う思考パターンを編集する」から割り当ててください"
-                  : "思考パターンを割り当てていません"
-              }
+              empty="思考パターンを割り当てていません。「使う思考パターンを編集する」から割り当ててください"
             />
           </Stack>
         </GridCol>
@@ -576,7 +560,7 @@ function Candidates({
 }: {
   result: CoreResult<NpcAvatarCandidateDecksQuery>;
   avatarId: string;
-  revision: number;
+  revision: string;
   assigned: string[];
   name: string;
 }) {
@@ -670,7 +654,7 @@ function MindsetCandidates({
 }: {
   result: CoreResult<NpcAvatarCandidateMindsetsQuery>;
   avatarId: string;
-  revision: number;
+  revision: string;
   assigned: string[];
   name: string;
 }) {

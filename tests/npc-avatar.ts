@@ -5,6 +5,7 @@ import {
   registerNpcAvatarMutation,
   setNpcAvatarDecksMutation,
 } from "@/app/npc-avatars/operations";
+import { revisionReached } from "@/app/revision";
 import { callCore, expectSuccess, untilReached } from "./core";
 import { createPublishedNpcDeck } from "./npc-deck";
 
@@ -25,7 +26,7 @@ export async function createNpcAvatar(
     const reached = await callCore(page, npcAvatarRevisionQuery, { id });
     return (
       reached.npcAvatar.__typename === "NpcAvatar" &&
-      reached.npcAvatar.revision >= revision
+      revisionReached(reached.npcAvatar.revision, revision)
     );
   });
   return `/npc-avatars/${id}`;
@@ -50,7 +51,7 @@ export async function createPublishableNpcAvatar(
     const reached = await callCore(page, npcAvatarRevisionQuery, { id });
     return (
       reached.npcAvatar.__typename === "NpcAvatar" &&
-      reached.npcAvatar.revision >= revision
+      revisionReached(reached.npcAvatar.revision, revision)
     );
   });
   return avatarURL;
@@ -76,7 +77,7 @@ export async function createPublishedNpcAvatar(
     const reached = await callCore(page, npcAvatarRevisionQuery, { id });
     return (
       reached.npcAvatar.__typename === "NpcAvatar" &&
-      reached.npcAvatar.revision >= revision
+      revisionReached(reached.npcAvatar.revision, revision)
     );
   });
   return id;

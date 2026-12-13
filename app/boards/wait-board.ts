@@ -1,8 +1,9 @@
 import "server-only";
 import { boardRevisionQuery } from "@/app/boards/operations";
+import { revisionReached } from "@/app/revision";
 import { callCore } from "@/lib/core";
 
-// app/preset-decks/wait-preset-deck.ts と同じ。投影の遅れは数 ms のため、ふつうは 1〜2 回で届く。届かないのは投影が止まっているときなので、長くは待たない
+// app/grant-decks/wait-grant-deck.ts と同じ。投影の遅れは数 ms のため、ふつうは 1〜2 回で届く。届かないのは投影が止まっているときなので、長くは待たない
 const TIMEOUT_MS = 3_000;
 const INTERVAL_MS = 50;
 
@@ -11,7 +12,7 @@ const INTERVAL_MS = 50;
 // 登録の直後は、届くまで詳細が「見つからない」になる
 export async function waitBoard(
   id: string,
-  revision: number,
+  revision: string,
 ): Promise<"reached" | "timeout"> {
   const deadline = Date.now() + TIMEOUT_MS;
   while (Date.now() < deadline) {
@@ -19,7 +20,7 @@ export async function waitBoard(
     if (
       result.ok &&
       result.data.board.__typename === "Board" &&
-      result.data.board.revision >= revision
+      revisionReached(result.data.board.revision, revision)
     ) {
       return "reached";
     }

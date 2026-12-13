@@ -44,29 +44,6 @@ export const publishBoardMutation = graphql(`
         id
         revision
       }
-      ... on BoardNotPublishableError {
-        problems {
-          __typename
-          ... on BaseCountProblem {
-            positions {
-              x
-              y
-            }
-          }
-          ... on UnreachableTilesProblem {
-            positions {
-              x
-              y
-            }
-          }
-          ... on UnpairedTilesProblem {
-            positions {
-              x
-              y
-            }
-          }
-        }
-      }
     }
   }
 `);

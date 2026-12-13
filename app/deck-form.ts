@@ -1,4 +1,4 @@
-import type { PublishProblem } from "./boards/publish-problem";
+import { readRevision } from "@/app/revision";
 import { cardErrorMessage, formErrorMessage } from "./messages";
 
 // プリセットデッキ・配布デッキ・NPC のデッキの画面で共通の、フォームの受け渡し
@@ -6,26 +6,8 @@ import { cardErrorMessage, formErrorMessage } from "./messages";
 // 操作した結果、画面で知らせること
 export type Notice = { status?: string; error?: string };
 
-// 公開・使用不可にするボタンの結果。公開できなかったボードは、理由の一覧を、画面で見た版（revision）に結びつけて返す
-export type PublishState = Notice & {
-  revision?: number;
-  problems?: PublishProblem[];
-};
-
-// プリセットデッキからコピーして登録するフォームの結果
-export type RegisterFromPresetDeckState = {
-  // 誤りのときに入力欄に残す値（無ければ元のプリセットデッキの名前を入れる）
-  value?: string;
-  // 登録できたが、詳細に反映されるのを待ちきれなかったときの、詳細の ID
-  registeredId?: string;
-  // 入力欄の誤り
-  nameError?: string;
-  // 入力欄に結びつかない誤り
-  error?: string;
-};
-
 // 入力した値と誤りは、画面で見た版（revision）に結びつける。ほかの操作で版が変わった後は、古い版で入力した値を残さない
-export type Kept = { revision?: number };
+export type Kept = { revision?: string };
 
 export type RenameDeckState = Notice &
   Kept & {
@@ -45,10 +27,10 @@ export type SetCardCountsState = Notice &
 // 操作の対象（どのデッキの、画面で見たどの版か）は、画面が隠し項目で送る
 export function target(
   form: FormData,
-): { id: string; revision: number } | undefined {
+): { id: string; revision: string } | undefined {
   const id = form.get("id");
-  const revision = Number(form.get("revision"));
-  if (typeof id !== "string" || !Number.isInteger(revision)) {
+  const revision = readRevision(form.get("revision"));
+  if (typeof id !== "string" || revision === undefined) {
     return undefined;
   }
   return { id, revision };
@@ -69,7 +51,7 @@ type ParsedCounts =
 
 export function parseCardCounts(
   form: FormData,
-  revision: number,
+  revision: string,
 ): ParsedCounts {
   const counts: Record<string, string> = {};
   const cardErrors: Record<string, string> = {};
