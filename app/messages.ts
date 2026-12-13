@@ -176,7 +176,7 @@ export function npcAvatarDeckErrorMessage(
 }
 
 export const STARTER_SET_NOT_DRAFT =
-  "準備中でないため、変えられません。最新の状態を表示しています";
+  "準備中でないため、削除できません。最新の状態を表示しています";
 
 // スターターセットに配るデッキ・解放するボード・解放する NPC を指定できないときの誤り（項目は <項目名>.<番号>。画面は 1 つずつ足し引きするため、番号は出さない）。
 // what は指定するものの呼び方（「デッキ」など）
@@ -195,22 +195,6 @@ export function starterSetItemErrorMessage(
           return `この${name}は見つかりません`;
         case "FieldUnavailable":
           return `公開中でない${name}は割り当てられません`;
-        default:
-          return "入力が正しくありません";
-      }
-    })
-    .join("。");
-}
-
-// スターターセットを公開できないときの誤り（項目は grantDecks。配るデッキが無い）
-export function starterSetPublishErrorMessage(
-  errors: { __typename: string }[],
-): string {
-  return errors
-    .map((error) => {
-      switch (error.__typename) {
-        case "FieldRequired":
-          return "配るデッキを割り当ててから公開してください";
         default:
           return "入力が正しくありません";
       }

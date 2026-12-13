@@ -265,25 +265,23 @@ export default async function StarterSetPage({
         ? connection(npcs.data.npcAvatars)
         : failed(npcs.data.npcAvatars.__typename),
   };
-  const draft = set.status === "DRAFT";
-  const base = { setId: set.id, revision: set.revision, draft, search, edit };
+  const base = { setId: set.id, revision: set.revision, search, edit };
 
-  // 最初は今の設定だけを見せ、名前・配るデッキ・解放するボード・解放する NPC は準備中だけ「〜を編集する」から開くダイアログで
-  // 変える（2026-11-30 オーナー。game#130 の形を広げた。studio#111）。公開・使用不可・削除は状態の行に置く
+  // 最初は今の設定だけを見せ、名前・配るデッキ・解放するボード・解放する NPC は「〜を編集する」から開くダイアログで
+  // 変える（2026-11-30 オーナー。game#130 の形を広げた。studio#111）。どの状態でも変えられ、削除だけが準備中に限られる（core#227）。
+  // 公開・使用不可・削除は状態の行に置く
   return (
     <PageShell
       title={set.name}
       titleAside={
-        draft && (
-          <EditDialog label="名前を編集する" title="名前">
-            <RenameDeckForm
-              action={renameStarterSet}
-              id={set.id}
-              revision={set.revision}
-              name={set.name}
-            />
-          </EditDialog>
-        )
+        <EditDialog label="名前を編集する" title="名前">
+          <RenameDeckForm
+            action={renameStarterSet}
+            id={set.id}
+            revision={set.revision}
+            name={set.name}
+          />
+        </EditDialog>
       }
       links={<TextLink href="/starter-sets">スターターセットの一覧へ</TextLink>}
     >
@@ -313,7 +311,7 @@ export default async function StarterSetPage({
             revision={set.revision}
           />
         )}
-        {draft && (
+        {set.status === "DRAFT" && (
           <DeleteDeck
             action={deleteStarterSet}
             id={set.id}
@@ -322,9 +320,6 @@ export default async function StarterSetPage({
           />
         )}
       </Group>
-      {!draft && (
-        <Text>公開中・使用不可のスターターセットは変えられません</Text>
-      )}
 
       {/* 3 つを横に並べ、ページを縦にスクロールさせない */}
       <Grid gap="xl" align="flex-start">
@@ -394,12 +389,11 @@ function failed(typename: string): Candidates {
 
 type Item = { id: string; name: string; status: keyof typeof STATUS_LABELS };
 
-// 配るデッキ・解放するボード・解放する NPC は同じ形（詳細は割り当てた順の表、準備中のときだけ「〜を編集する」のダイアログで、
+// 配るデッキ・解放するボード・解放する NPC は同じ形（詳細は割り当てた順の表、「〜を編集する」のダイアログで、
 // 左に割り当てたもの（外す）、右に公開中のものを探して割り当てる欄）
 function ItemsSection({
   setId,
   revision,
-  draft,
   search,
   edit,
   heading,
@@ -413,7 +407,6 @@ function ItemsSection({
 }: {
   setId: string;
   revision: string;
-  draft: boolean;
   search: SearchState;
   edit: string | undefined;
   heading: string;
@@ -433,6 +426,9 @@ function ItemsSection({
   const assignedLabel = /^[A-Za-z]/.test(what)
     ? `割り当てた ${label}`
     : `割り当てた${label}`;
+  const editLabel = /[A-Za-z]$/.test(heading)
+    ? `${heading} を編集する`
+    : `${heading}を編集する`;
   const headingId = `${kind}-heading`;
   const searchHeadingId = `${kind}-candidates-heading`;
   const assignedIds = assigned.map(({ id }) => id);
@@ -443,144 +439,141 @@ function ItemsSection({
     <Stack component="section" gap="xs" aria-labelledby={headingId}>
       <Group gap="md">
         <SectionTitle id={headingId}>{heading}</SectionTitle>
-        {draft && (
-          <UrlEditDialog
-            name={kind}
-            label={`${heading}を編集する`}
-            title={heading}
-            opened={edit === kind}
-            size={1100}
-          >
-            <Grid gap="xl" align="flex-start">
-              <GridCol span={{ base: 12, md: 5 }}>
-                <Stack
-                  component="section"
-                  gap="xs"
-                  aria-label={assignedLabel.trim()}
-                >
-                  <Text fw={700}>{assignedLabel}</Text>
-                  {assigned.length === 0 ? (
-                    <Text>
-                      {label}を割り当てていません。右の「{label}
-                      を探す」から割り当ててください
-                    </Text>
-                  ) : (
-                    <ItemsTable
-                      items={assigned}
-                      itemsBase={itemsBase}
-                      operation={(item) => (
-                        <SetItemsButton
-                          action={action}
-                          field={field}
-                          id={setId}
-                          revision={revision}
-                          ids={assignedIds.filter((id) => id !== item.id)}
-                          kind="unassign"
-                          label="外す"
-                          accessibleName={`${item.name}を外す`}
-                        />
-                      )}
-                    />
-                  )}
-                </Stack>
-              </GridCol>
-              <GridCol span={{ base: 12, md: 7 }}>
-                <Stack
-                  component="section"
-                  gap="xs"
-                  aria-labelledby={searchHeadingId}
-                >
-                  <Text id={searchHeadingId} fw={700}>
-                    {label}を探す
+        <UrlEditDialog
+          name={kind}
+          label={editLabel}
+          title={heading}
+          opened={edit === kind}
+          size={1100}
+        >
+          <Grid gap="xl" align="flex-start">
+            <GridCol span={{ base: 12, md: 5 }}>
+              <Stack
+                component="section"
+                gap="xs"
+                aria-label={assignedLabel.trim()}
+              >
+                <Text fw={700}>{assignedLabel}</Text>
+                {assigned.length === 0 ? (
+                  <Text>
+                    {label}を割り当てていません。右の「{label}
+                    を探す」から割り当ててください
                   </Text>
-                  <Form action={`/starter-sets/${setId}`}>
-                    {/* ダイアログを開いたままにするため、edit を隠し項目で送る */}
-                    <input type="hidden" name="edit" value={kind} />
-                    <Group gap="md" align="flex-end">
-                      <TextInput
-                        label="名前"
-                        name={`${kind}Name`}
-                        defaultValue={own.name}
-                        w={240}
+                ) : (
+                  <ItemsTable
+                    items={assigned}
+                    itemsBase={itemsBase}
+                    operation={(item) => (
+                      <SetItemsButton
+                        action={action}
+                        field={field}
+                        id={setId}
+                        revision={revision}
+                        ids={assignedIds.filter((id) => id !== item.id)}
+                        kind="unassign"
+                        label="外す"
+                        accessibleName={`${item.name}を外す`}
                       />
-                      <Button type="submit" variant="default">
-                        絞り込む
-                      </Button>
-                    </Group>
-                  </Form>
-                  {candidates.kind === "failed" ? (
-                    <ErrorText>
-                      {candidates.message}{" "}
-                      <TextLink href={dialogURL(setId, kind, "")}>
-                        条件を外す
-                      </TextLink>
-                    </ErrorText>
-                  ) : (
-                    <Stack gap="sm">
-                      {candidates.items.length === 0 ? (
-                        <Text>公開中の{label}がありません</Text>
-                      ) : (
-                        <TableScrollContainer minWidth={480}>
-                          <Table>
-                            <TableThead>
-                              <TableTr>
-                                <TableTh>名前</TableTh>
-                                <TableTh>操作</TableTh>
+                    )}
+                  />
+                )}
+              </Stack>
+            </GridCol>
+            <GridCol span={{ base: 12, md: 7 }}>
+              <Stack
+                component="section"
+                gap="xs"
+                aria-labelledby={searchHeadingId}
+              >
+                <Text id={searchHeadingId} fw={700}>
+                  {label}を探す
+                </Text>
+                <Form action={`/starter-sets/${setId}`}>
+                  {/* ダイアログを開いたままにするため、edit を隠し項目で送る */}
+                  <input type="hidden" name="edit" value={kind} />
+                  <Group gap="md" align="flex-end">
+                    <TextInput
+                      label="名前"
+                      name={`${kind}Name`}
+                      defaultValue={own.name}
+                      w={240}
+                    />
+                    <Button type="submit" variant="default">
+                      絞り込む
+                    </Button>
+                  </Group>
+                </Form>
+                {candidates.kind === "failed" ? (
+                  <ErrorText>
+                    {candidates.message}{" "}
+                    <TextLink href={dialogURL(setId, kind, "")}>
+                      条件を外す
+                    </TextLink>
+                  </ErrorText>
+                ) : (
+                  <Stack gap="sm">
+                    {candidates.items.length === 0 ? (
+                      <Text>公開中の{label}がありません</Text>
+                    ) : (
+                      <TableScrollContainer minWidth={480}>
+                        <Table>
+                          <TableThead>
+                            <TableTr>
+                              <TableTh>名前</TableTh>
+                              <TableTh>操作</TableTh>
+                            </TableTr>
+                          </TableThead>
+                          <TableTbody>
+                            {candidates.items.map((item) => (
+                              <TableTr key={item.id}>
+                                <TableTd>
+                                  <TextLink href={`${itemsBase}/${item.id}`}>
+                                    {item.name}
+                                  </TextLink>
+                                </TableTd>
+                                <TableTd>
+                                  {assignedIds.includes(item.id) ? (
+                                    "割り当て済み"
+                                  ) : (
+                                    <SetItemsButton
+                                      action={action}
+                                      field={field}
+                                      id={setId}
+                                      revision={revision}
+                                      ids={[...assignedIds, item.id]}
+                                      kind="assign"
+                                      label="割り当てる"
+                                      accessibleName={`${item.name}を割り当てる`}
+                                    />
+                                  )}
+                                </TableTd>
                               </TableTr>
-                            </TableThead>
-                            <TableTbody>
-                              {candidates.items.map((item) => (
-                                <TableTr key={item.id}>
-                                  <TableTd>
-                                    <TextLink href={`${itemsBase}/${item.id}`}>
-                                      {item.name}
-                                    </TextLink>
-                                  </TableTd>
-                                  <TableTd>
-                                    {assignedIds.includes(item.id) ? (
-                                      "割り当て済み"
-                                    ) : (
-                                      <SetItemsButton
-                                        action={action}
-                                        field={field}
-                                        id={setId}
-                                        revision={revision}
-                                        ids={[...assignedIds, item.id]}
-                                        kind="assign"
-                                        label="割り当てる"
-                                        accessibleName={`${item.name}を割り当てる`}
-                                      />
-                                    )}
-                                  </TableTd>
-                                </TableTr>
-                              ))}
-                            </TableTbody>
-                          </Table>
-                        </TableScrollContainer>
+                            ))}
+                          </TableTbody>
+                        </Table>
+                      </TableScrollContainer>
+                    )}
+                    <Text>
+                      <TextLink href={here()}>最初のページへ</TextLink>
+                      {candidates.hasNextPage && candidates.endCursor && (
+                        <>
+                          {" "}
+                          <TextLink href={here(candidates.endCursor)}>
+                            次へ
+                          </TextLink>
+                        </>
                       )}
-                      <Text>
-                        <TextLink href={here()}>最初のページへ</TextLink>
-                        {candidates.hasNextPage && candidates.endCursor && (
-                          <>
-                            {" "}
-                            <TextLink href={here(candidates.endCursor)}>
-                              次へ
-                            </TextLink>
-                          </>
-                        )}
-                      </Text>
-                    </Stack>
-                  )}
-                </Stack>
-              </GridCol>
-            </Grid>
-          </UrlEditDialog>
-        )}
+                    </Text>
+                  </Stack>
+                )}
+              </Stack>
+            </GridCol>
+          </Grid>
+        </UrlEditDialog>
       </Group>
       {assigned.length === 0 ? (
         <Text>
-          {label}を割り当てていません
-          {draft && `。「${heading}を編集する」から割り当ててください`}
+          {label}を割り当てていません。「{editLabel}」から割り当ててください
         </Text>
       ) : (
         <ItemsTable items={assigned} itemsBase={itemsBase} />

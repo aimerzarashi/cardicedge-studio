@@ -979,8 +979,8 @@ export type StarterSetFilter = {
 };
 
 /**
- * スターターセットの状態。準備中は名前・配るデッキ・解放するボードを自由に変えられる。公開中にできるのは同時に 1 つだけで、
- * 配るデッキが 1 つ以上あるとき。公開中は中身を変えられない（変えたいときは使用不可にして新しく作る）
+ * スターターセットの状態。公開するかしないかだけを表し、名前と中身はどの状態でも変えられる。公開中にできるのは同時に 1 つだけ。
+ * 公開に中身の条件は無い（配れるかは、game が配布を始めるときに確かめる）。使用不可は新しいプレイヤーに配らない
  */
 export type StarterSetStatus =
   /** 準備中（登録したときの状態） */
@@ -2568,7 +2568,6 @@ export type RenameStarterSetMutation = { renameStarterSet:
     | { __typename: 'RenameStarterSetSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'StarterSetNameAlreadyInUseError' }
-    | { __typename: 'StarterSetNotDraftError' }
     | { __typename: 'StarterSetNotFoundError' }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated' }
@@ -2615,25 +2614,6 @@ export type PublishStarterSetMutation = { publishStarterSet:
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'StarterSetLimitReachedError', max: number }
     | { __typename: 'StarterSetNotFoundError' }
-    | { __typename: 'ValidationErrors', errors: Array<
-        | { __typename: 'FieldDuplicated' }
-        | { __typename: 'FieldGreaterThan' }
-        | { __typename: 'FieldInvalidFormat' }
-        | { __typename: 'FieldLessThan' }
-        | { __typename: 'FieldNotAdjacent' }
-        | { __typename: 'FieldNotFound' }
-        | { __typename: 'FieldNotGreaterThan' }
-        | { __typename: 'FieldNotPairable' }
-        | { __typename: 'FieldOutOfRange' }
-        | { __typename: 'FieldPairKindMismatch' }
-        | { __typename: 'FieldPairedWithSelf' }
-        | { __typename: 'FieldRequired' }
-        | { __typename: 'FieldTooLong' }
-        | { __typename: 'FieldTooSmall' }
-        | { __typename: 'FieldTotalMismatch' }
-        | { __typename: 'FieldTotalTooLarge' }
-        | { __typename: 'FieldUnavailable' }
-      > }
    };
 
 export type RetireStarterSetMutationVariables = Exact<{
@@ -2749,7 +2729,6 @@ export type SetStarterSetGrantDecksMutation = { setStarterSetGrantDecks:
     | { __typename: 'ForbiddenError' }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'SetStarterSetGrantDecksSuccess', id: string, revision: string }
-    | { __typename: 'StarterSetNotDraftError' }
     | { __typename: 'StarterSetNotFoundError' }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated' }
@@ -2781,7 +2760,6 @@ export type SetStarterSetUnlockBoardsMutation = { setStarterSetUnlockBoards:
     | { __typename: 'ForbiddenError' }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'SetStarterSetUnlockBoardsSuccess', id: string, revision: string }
-    | { __typename: 'StarterSetNotDraftError' }
     | { __typename: 'StarterSetNotFoundError' }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated' }
@@ -2813,7 +2791,6 @@ export type SetStarterSetUnlockNpcAvatarsMutation = { setStarterSetUnlockNpcAvat
     | { __typename: 'ForbiddenError' }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'SetStarterSetUnlockNpcAvatarsSuccess', id: string, revision: string }
-    | { __typename: 'StarterSetNotDraftError' }
     | { __typename: 'StarterSetNotFoundError' }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated' }
@@ -4493,11 +4470,6 @@ export const PublishStarterSetDocument = new TypedDocumentString(`
     }
     ... on StarterSetLimitReachedError {
       max
-    }
-    ... on ValidationErrors {
-      errors {
-        __typename
-      }
     }
   }
 }

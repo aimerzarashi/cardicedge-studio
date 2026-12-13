@@ -13,7 +13,6 @@ import {
   spellEffectValue,
   starterSetItemErrorMessage,
   starterSetLimitReachedMessage,
-  starterSetPublishErrorMessage,
   statsErrorMessage,
   weightErrorMessage,
 } from "./messages.ts";
@@ -173,13 +172,6 @@ describe("スターターセットの文言", () => {
     assert.equal(
       starterSetLimitReachedMessage(1),
       "公開中のスターターセットは 1 個までです。今のものを使用不可にすると公開できます",
-    );
-  });
-
-  it("配るデッキが無くて公開できないときは、割り当てを促す", () => {
-    assert.equal(
-      starterSetPublishErrorMessage([{ __typename: "FieldRequired" }]),
-      "配るデッキを割り当ててから公開してください",
     );
   });
 
