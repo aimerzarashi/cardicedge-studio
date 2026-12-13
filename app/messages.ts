@@ -70,9 +70,7 @@ export const GRANT_DECK_NOT_DRAFT =
   "準備中でないため、削除できません。最新の状態を表示しています";
 
 export const BOARD_NOT_DRAFT =
-  "準備中でないため、変えられません。最新の状態を表示しています";
-
-export const BOARD_NOT_PUBLISHABLE = "公開できません。理由を確認してください";
+  "準備中でないため、削除できません。最新の状態を表示しています";
 
 // ボードを公開できない理由（種類は __typename、数は core が返した座標の数）。core の message は開発者向けのため出さない
 export function boardPublishProblemMessage(problem: PublishProblem): string {
@@ -155,7 +153,7 @@ export function boardPairErrorMessage(
 }
 
 export const NPC_AVATAR_NOT_DRAFT =
-  "準備中でないため、変えられません。最新の状態を表示しています";
+  "準備中でないため、削除できません。最新の状態を表示しています";
 
 // NPC のアバターに使うデッキを割り当てられないときの誤り（項目は deckIds.<番号>。画面は 1 つずつ足し引きするため、番号は出さない）
 export function npcAvatarDeckErrorMessage(
@@ -170,24 +168,6 @@ export function npcAvatarDeckErrorMessage(
           return "このデッキは見つかりません";
         case "FieldUnavailable":
           return "公開中でないデッキは割り当てられません";
-        default:
-          return "入力が正しくありません";
-      }
-    })
-    .join("。");
-}
-
-// NPC のアバターを公開できないときの誤り（項目は decks。使うデッキが無い・公開中のものが無い）
-export function npcAvatarPublishErrorMessage(
-  errors: { __typename: string }[],
-): string {
-  return errors
-    .map((error) => {
-      switch (error.__typename) {
-        case "FieldRequired":
-          return "使うデッキを割り当ててから公開してください";
-        case "FieldUnavailable":
-          return "使うデッキに公開中のものがありません。公開中のデッキを割り当ててから公開してください";
         default:
           return "入力が正しくありません";
       }
@@ -256,7 +236,7 @@ export function weightErrorMessage(error: FieldError): string {
 }
 
 export const NPC_MINDSET_NOT_DRAFT =
-  "準備中でないため、変えられません。最新の状態を表示しています";
+  "準備中でないため、削除できません。最新の状態を表示しています";
 
 // NPC のアバターに使う思考パターンを割り当てられないときの誤り（項目は mindsetIds.<番号>。画面は 1 つずつ足し引きするため、番号は出さない）
 export function npcAvatarMindsetErrorMessage(

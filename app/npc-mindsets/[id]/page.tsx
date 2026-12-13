@@ -123,21 +123,19 @@ export default async function NpcMindsetPage({
   const isDraft = mindset.status === "DRAFT";
 
   // 最初は今の設定だけを見せ、変えるのはカテゴリごとの「〜を編集する」から開くダイアログ（2026-11-30 オーナー。game#130 の形を
-  // 広げた。studio#111）。公開・使用不可・削除は状態の行にまとめる
+  // 広げた。studio#111）。どの状態でも変えられ、削除だけが準備中に限られる（core#226）。公開・使用不可・削除は状態の行にまとめる
   return (
     <PageShell
       title={mindset.name}
       titleAside={
-        isDraft && (
-          <EditDialog label="名前を編集する" title="名前">
-            <RenameDeckForm
-              action={renameNpcMindset}
-              id={mindset.id}
-              revision={mindset.revision}
-              name={mindset.name}
-            />
-          </EditDialog>
-        )
+        <EditDialog label="名前を編集する" title="名前">
+          <RenameDeckForm
+            action={renameNpcMindset}
+            id={mindset.id}
+            revision={mindset.revision}
+            name={mindset.name}
+          />
+        </EditDialog>
       }
       links={
         <TextLink href="/npc-mindsets">NPC の思考パターンの一覧へ</TextLink>
@@ -179,9 +177,6 @@ export default async function NpcMindsetPage({
           />
         )}
       </Group>
-      {!isDraft && (
-        <Text>公開中・使用不可の NPC の思考パターンは変えられません</Text>
-      )}
 
       {/* 行動の種類（19）は広い左の列に 4 列で、採点基準（3）は右の細い列に並べる */}
       <Grid gap="xl" align="flex-start">
@@ -195,22 +190,20 @@ export default async function NpcMindsetPage({
               <SectionTitle id="action-weights-heading">
                 行動の種類ごとの重み
               </SectionTitle>
-              {isDraft && (
-                <EditDialog
-                  label="行動の種類ごとの重みを編集する"
-                  title="行動の種類ごとの重み"
-                  size={1100}
-                >
-                  <WeightsForm
-                    action={setNpcMindsetActionWeights}
-                    id={mindset.id}
-                    revision={mindset.revision}
-                    idPrefix="action-weight"
-                    rows={actionRows}
-                    submitLabel="行動の種類の重みを保存する"
-                  />
-                </EditDialog>
-              )}
+              <EditDialog
+                label="行動の種類ごとの重みを編集する"
+                title="行動の種類ごとの重み"
+                size={1100}
+              >
+                <WeightsForm
+                  action={setNpcMindsetActionWeights}
+                  id={mindset.id}
+                  revision={mindset.revision}
+                  idPrefix="action-weight"
+                  rows={actionRows}
+                  submitLabel="行動の種類の重みを保存する"
+                />
+              </EditDialog>
             </Group>
             <Text>点を付けない段階（引く・捨てる・振る前）で使います。</Text>
             <WeightGrid label="行動の種類ごとの重み" rows={actionRows} />
@@ -226,22 +219,20 @@ export default async function NpcMindsetPage({
               <SectionTitle id="criterion-weights-heading">
                 採点基準ごとの重み
               </SectionTitle>
-              {isDraft && (
-                <EditDialog
-                  label="採点基準ごとの重みを編集する"
-                  title="採点基準ごとの重み"
-                  size={1100}
-                >
-                  <WeightsForm
-                    action={setNpcMindsetCriterionWeights}
-                    id={mindset.id}
-                    revision={mindset.revision}
-                    idPrefix="criterion-weight"
-                    rows={criterionRows}
-                    submitLabel="採点基準の重みを保存する"
-                  />
-                </EditDialog>
-              )}
+              <EditDialog
+                label="採点基準ごとの重みを編集する"
+                title="採点基準ごとの重み"
+                size={1100}
+              >
+                <WeightsForm
+                  action={setNpcMindsetCriterionWeights}
+                  id={mindset.id}
+                  revision={mindset.revision}
+                  idPrefix="criterion-weight"
+                  rows={criterionRows}
+                  submitLabel="採点基準の重みを保存する"
+                />
+              </EditDialog>
             </Group>
             <WeightGrid
               label="採点基準ごとの重み"

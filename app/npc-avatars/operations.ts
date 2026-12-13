@@ -76,11 +76,6 @@ export const publishNpcAvatarMutation = graphql(`
         id
         revision
       }
-      ... on ValidationErrors {
-        errors {
-          __typename
-        }
-      }
     }
   }
 `);

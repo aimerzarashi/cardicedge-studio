@@ -92,13 +92,17 @@ type Board {
 	"""
 	status: BoardStatus!
 	"""
-	幅（列の数。範囲は studioRule.board。登録した直後は 8 を範囲に収めた値）
+	幅（列の数。範囲は sizeRange。登録した直後は 8 を範囲に収めた値）
 	"""
 	width: Int!
 	"""
-	高さ（行の数。範囲は studioRule.board。登録した直後は 8 を範囲に収めた値）
+	高さ（行の数。範囲は sizeRange。登録した直後は 8 を範囲に収めた値）
 	"""
 	height: Int!
+	"""
+	幅・高さに選べる範囲（「デフォルト」の studio_rule のボードの spec。レイアウトを変えるときに core が確かめる範囲と同じ）
+	"""
+	sizeRange: BoardSizeRange!
 	"""
 	既定のルール（対戦を始めるときの既定の値。始めるときにここから変えられる前提）
 	"""
@@ -108,7 +112,7 @@ type Board {
 	"""
 	tileCounts: BoardTileCounts!
 	"""
-	公開できない理由（空なら公開できる）。保存のたびに、置いてあるマスから投影が計算する。状態によらず計算した結果を返す（公開中のボードは条件を満たしているので空）
+	公開の条件を満たさない理由（空なら満たす）。保存のたびに、置いてあるマスから投影が計算する。状態によらず計算した結果を返す（公開の操作は条件を確かめないので、公開中・使用不可のボードにも理由がありうる）
 	"""
 	publishProblems: [BoardPublishProblem!]!
 	"""
@@ -227,7 +231,7 @@ type BoardNameAlreadyInUseError {
 	message: String!
 }
 """
-準備中でないボードの名前・レイアウト・既定のルールを変える、または削除しようとした（準備中のものだけ変えられる）
+準備中でないボードを削除しようとした（準備中のものだけ消せる）
 """
 type BoardNotDraftError {
 	"""
@@ -243,19 +247,6 @@ type BoardNotFoundError {
 	開発者向けの説明（画面にそのまま出す文言ではない）
 	"""
 	message: String!
-}
-"""
-公開の条件を満たしていない（拠点がちょうど 1 つ、チェックポイントが 1 つ以上、すべてのマスに拠点からつながりと対をたどって行ける、すべての転送円・橋に対の相手がいる）
-"""
-type BoardNotPublishableError {
-	"""
-	開発者向けの説明（画面にそのまま出す文言ではない）
-	"""
-	message: String!
-	"""
-	公開できない理由の一覧（Board.publishProblems と同じ形と順）
-	"""
-	problems: [BoardPublishProblem!]!
 }
 """
 格子の座標。x が列、y が行（どちらも 0 始まり）
@@ -284,7 +275,7 @@ input BoardPositionInput {
 	y: Int!
 }
 """
-公開できない理由（BaseCountProblem・NoCheckpointProblem・UnreachableTilesProblem・UnpairedTilesProblem）。理由は __typename で見分け、
+公開の条件を満たさない理由（BaseCountProblem・NoCheckpointProblem・UnreachableTilesProblem・UnpairedTilesProblem）。理由は __typename で見分け、
 座標を持つ理由は断片（... on BaseCountProblem 等）で取る
 """
 interface BoardPublishProblem {
@@ -298,7 +289,20 @@ interface BoardPublishProblem {
 """
 union BoardResult = Board | BoardNotFoundError | ForbiddenError
 """
-ボードの状態。準備中は名前・レイアウトを自由に変えられ、公開の条件を満たさなくてよい。公開中は公開の条件を満たす。
+ボードの幅・高さに選べる範囲（幅・高さに共通）
+"""
+type BoardSizeRange {
+	"""
+	最小（1 以上）
+	"""
+	min: Int!
+	"""
+	最大（最小以上）
+	"""
+	max: Int!
+}
+"""
+ボードの状態。公開するかしないかだけを表し、名前・レイアウト・既定のルールはどの状態でも変えられる。削除できるのは準備中だけ。
 使用不可は新しい対戦に使わない
 """
 enum BoardStatus {
@@ -701,7 +705,7 @@ enum CardType {
 """
 union CardsResult = CardConnection | ValidationErrors | ForbiddenError
 """
-ボードの既定のルールを変える入力（変えた後の 8 つの値の全体）
+ボードの既定のルールを変える入力（変えた後の 9 つの値の全体）
 """
 input ChangeBoardDefaultRulesInput {
 	"""
@@ -750,9 +754,9 @@ input ChangeBoardDefaultRulesInput {
 	lapBonusPerTerritory: Int!
 }
 """
-ボードの既定のルールの変更の結果（準備中のものだけ変えられる。どれか 1 つでも誤りがあれば、何も変えない）
+ボードの既定のルールの変更の結果（状態によらず変えられる。どれか 1 つでも誤りがあれば、何も変えない）
 """
-union ChangeBoardDefaultRulesResult = ChangeBoardDefaultRulesSuccess | ValidationErrors | BoardNotFoundError | BoardNotDraftError | RevisionConflictError | ForbiddenError
+union ChangeBoardDefaultRulesResult = ChangeBoardDefaultRulesSuccess | ValidationErrors | BoardNotFoundError | RevisionConflictError | ForbiddenError
 """
 ボードの既定のルールを変えた（前と同じ値なら何も変えず、revision も進まない）
 """
@@ -779,11 +783,11 @@ input ChangeBoardLayoutInput {
 	"""
 	revision: BigInt!
 	"""
-	幅（studioRule.board の範囲の中。外なら入力の誤り）
+	幅（Board.sizeRange の範囲の中。外なら入力の誤り）
 	"""
 	width: Int!
 	"""
-	高さ（studioRule.board の範囲の中。外なら入力の誤り）
+	高さ（Board.sizeRange の範囲の中。外なら入力の誤り）
 	"""
 	height: Int!
 	"""
@@ -800,9 +804,9 @@ input ChangeBoardLayoutInput {
 	pairs: [BoardTilePairInput!]!
 }
 """
-ボードのレイアウトの変更の結果（準備中のものだけ変えられる。どれか 1 つでも誤りがあれば、何も変えない）
+ボードのレイアウトの変更の結果（状態によらず変えられる。どれか 1 つでも誤りがあれば、何も変えない）
 """
-union ChangeBoardLayoutResult = ChangeBoardLayoutSuccess | ValidationErrors | BoardNotFoundError | BoardNotDraftError | RevisionConflictError | ForbiddenError
+union ChangeBoardLayoutResult = ChangeBoardLayoutSuccess | ValidationErrors | BoardNotFoundError | RevisionConflictError | ForbiddenError
 """
 ボードのレイアウトを変えた（前と変わらなければ何も変えず、revision も進まない）
 """
@@ -1335,11 +1339,11 @@ type ChangeStudioRuleBoardSpecSuccess {
 """
 input CheckBoardLayoutInput {
 	"""
-	幅（studioRule.board の範囲の中。外なら入力の誤り）
+	幅（Board.sizeRange の範囲の中。外なら入力の誤り）
 	"""
 	width: Int!
 	"""
-	高さ（studioRule.board の範囲の中。外なら入力の誤り）
+	高さ（Board.sizeRange の範囲の中。外なら入力の誤り）
 	"""
 	height: Int!
 	"""
@@ -1360,11 +1364,11 @@ input CheckBoardLayoutInput {
 """
 union CheckBoardLayoutResult = CheckBoardLayoutSuccess | ValidationErrors | ForbiddenError
 """
-レイアウトの判定の結果（保存していない）。公開できる条件を満たしていれば publishProblems は空
+レイアウトの判定の結果（保存していない）。公開の条件を満たしていれば publishProblems は空
 """
 type CheckBoardLayoutSuccess {
 	"""
-	公開できない理由（公開するときの BoardNotPublishableError.problems と同じ型・順。空なら公開できる）
+	公開の条件を満たさない理由（Board.publishProblems と同じ型・順。空なら満たす）
 	"""
 	publishProblems: [BoardPublishProblem!]!
 }
@@ -2754,7 +2758,7 @@ type Mutation {
 		input: RegisterBoardInput!
 	): RegisterBoardResult!
 	"""
-	ボードの名前を変える（準備中のものだけ。紐づいたオペレーターだけ）
+	ボードの名前を変える（状態によらず。紐づいたオペレーターだけ）
 	"""
 	renameBoard(
 		"""
@@ -2763,7 +2767,7 @@ type Mutation {
 		input: RenameBoardInput!
 	): RenameBoardResult!
 	"""
-	ボードのレイアウト（大きさ・マス・つながり）を変える（準備中のものだけ。紐づいたオペレーターだけ）
+	ボードのレイアウト（大きさ・マス・つながり・対）を変える（状態によらず。紐づいたオペレーターだけ）
 	"""
 	changeBoardLayout(
 		"""
@@ -2772,7 +2776,7 @@ type Mutation {
 		input: ChangeBoardLayoutInput!
 	): ChangeBoardLayoutResult!
 	"""
-	ボードの既定のルールを変える（準備中のものだけ。紐づいたオペレーターだけ）
+	ボードの既定のルールを変える（状態によらず。紐づいたオペレーターだけ）
 	"""
 	changeBoardDefaultRules(
 		"""
@@ -3024,7 +3028,7 @@ type Mutation {
 		input: RegisterNpcAvatarInput!
 	): RegisterNpcAvatarResult!
 	"""
-	NPC のアバターの名前を変える（準備中のものだけ。紐づいたオペレーターだけ）
+	NPC のアバターの名前を変える（紐づいたオペレーターだけ）
 	"""
 	renameNpcAvatar(
 		"""
@@ -3033,7 +3037,7 @@ type Mutation {
 		input: RenameNpcAvatarInput!
 	): RenameNpcAvatarResult!
 	"""
-	NPC のアバターに使うデッキを割り当てる（今の割り当てを、渡した一覧に置き換える。外すのも同じ操作。準備中のものだけ。紐づいたオペレーターだけ）
+	NPC のアバターに使うデッキを割り当てる（今の割り当てを、渡した一覧に置き換える。外すのも同じ操作。紐づいたオペレーターだけ）
 	"""
 	setNpcAvatarDecks(
 		"""
@@ -3042,7 +3046,7 @@ type Mutation {
 		input: SetNpcAvatarDecksInput!
 	): SetNpcAvatarDecksResult!
 	"""
-	NPC のアバターに使う思考パターンを割り当てる（今の割り当てを、渡した一覧に置き換える。外すのも同じ操作。準備中のものだけ。紐づいたオペレーターだけ）
+	NPC のアバターに使う思考パターンを割り当てる（今の割り当てを、渡した一覧に置き換える。外すのも同じ操作。紐づいたオペレーターだけ）
 	"""
 	setNpcAvatarMindsets(
 		"""
@@ -3060,7 +3064,7 @@ type Mutation {
 		input: DeleteNpcAvatarInput!
 	): DeleteNpcAvatarResult!
 	"""
-	NPC のアバターを公開中にする（使うデッキに公開中のものが 1 つ以上要る。紐づいたオペレーターだけ）
+	NPC のアバターを公開中にする（紐づいたオペレーターだけ）
 	"""
 	publishNpcAvatar(
 		"""
@@ -3141,7 +3145,7 @@ type Mutation {
 		input: RegisterNpcMindsetInput!
 	): RegisterNpcMindsetResult!
 	"""
-	NPC の思考パターンの名前を変える（準備中のものだけ。紐づいたオペレーターだけ）
+	NPC の思考パターンの名前を変える（紐づいたオペレーターだけ）
 	"""
 	renameNpcMindset(
 		"""
@@ -3150,7 +3154,7 @@ type Mutation {
 		input: RenameNpcMindsetInput!
 	): RenameNpcMindsetResult!
 	"""
-	NPC の思考パターンの行動の種類ごとの重みを変える（準備中のものだけ。紐づいたオペレーターだけ）
+	NPC の思考パターンの行動の種類ごとの重みを変える（紐づいたオペレーターだけ）
 	"""
 	setNpcMindsetActionWeights(
 		"""
@@ -3159,7 +3163,7 @@ type Mutation {
 		input: SetNpcMindsetActionWeightsInput!
 	): SetNpcMindsetActionWeightsResult!
 	"""
-	NPC の思考パターンの採点基準ごとの重みを変える（準備中のものだけ。紐づいたオペレーターだけ）
+	NPC の思考パターンの採点基準ごとの重みを変える（紐づいたオペレーターだけ）
 	"""
 	setNpcMindsetCriterionWeights(
 		"""
@@ -3329,7 +3333,7 @@ type NpcAvatar {
 	"""
 	status: NpcAvatarStatus!
 	"""
-	使う NPC のデッキ（割り当てた順。準備中のあいだは 0 件でもよく、公開中にするには公開中のデッキが 1 つ以上要る。使用不可にしたデッキも、外すまで含まれる）
+	使う NPC のデッキ（割り当てた順。0 件でもよく、アバターの公開に条件は無い。使用不可にしたデッキも、外すまで含まれる）
 	"""
 	decks: [NpcDeck!]!
 	"""
@@ -3380,7 +3384,7 @@ NPC のアバターの一覧の絞り込み
 """
 input NpcAvatarFilter {
 	"""
-	名前に含まれる文字（前後の空白を除き、全角・半角、大文字・小文字の違いは無視する。空・空白だけは入力の誤り。50 文字まで）
+	名前に含まれる文字（前後の空白を除き、全角・半角、大文字・小文字の違いは無視する。空・空白だけは入力の誤り。20 文字まで）
 	"""
 	nameContains: String
 	"""
@@ -3398,7 +3402,7 @@ type NpcAvatarNameAlreadyInUseError {
 	message: String!
 }
 """
-準備中でない NPC のアバターの名前・使うデッキ・使う思考パターンを変える、または削除しようとした（準備中のものだけ変えられる）
+準備中でない NPC のアバターを削除しようとした（準備中のものだけ消せる）
 """
 type NpcAvatarNotDraftError {
 	"""
@@ -3420,8 +3424,8 @@ NPC のアバターの詳細の結果
 """
 union NpcAvatarResult = NpcAvatar | NpcAvatarNotFoundError | ForbiddenError
 """
-NPC のアバターの状態。準備中は名前と使うデッキを自由に変えられる。公開中の数に上限は無い。
-公開中にできるのは、使うデッキに公開中のものが 1 つ以上あるとき。使用不可は新しい対戦に使わない
+NPC のアバターの状態。公開するかしないかだけを表し、名前と割り当てはどの状態でも変えられる。公開中の数に上限は無い。
+公開に条件は無い（使えるデッキがあるかは、使うものを選ぶときに確かめる）。使用不可は新しい対戦に使わない
 """
 enum NpcAvatarStatus {
 	"""
@@ -3707,7 +3711,7 @@ NPC の思考パターンの一覧の絞り込み
 """
 input NpcMindsetFilter {
 	"""
-	名前に含まれる文字（前後の空白を除き、全角・半角、大文字・小文字の違いは無視する。空・空白だけは入力の誤り。50 文字まで）
+	名前に含まれる文字（前後の空白を除き、全角・半角、大文字・小文字の違いは無視する。空・空白だけは入力の誤り。20 文字まで）
 	"""
 	nameContains: String
 	"""
@@ -3725,7 +3729,7 @@ type NpcMindsetNameAlreadyInUseError {
 	message: String!
 }
 """
-準備中でない NPC の思考パターンの名前・重みを変える、または削除しようとした（準備中のものだけ変えられる）
+準備中でない NPC の思考パターンを削除しようとした（準備中のものだけ消せる）
 """
 type NpcMindsetNotDraftError {
 	"""
@@ -3747,7 +3751,7 @@ NPC の思考パターンの詳細の結果
 """
 union NpcMindsetResult = NpcMindset | NpcMindsetNotFoundError | ForbiddenError
 """
-NPC の思考パターンの状態。準備中は名前と重みを自由に変えられる。公開中の数に上限は無い。公開中にするのに満たす条件は無い。
+NPC の思考パターンの状態。公開するかしないかだけを表し、名前と重みはどの状態でも変えられる。削除できるのは準備中だけ。公開中の数に上限は無い。公開中にするのに満たす条件は無い。
 使用不可は新しい対戦に使わない（すでに割り当てたアバターからは外すまで見える）
 """
 enum NpcMindsetStatus {
@@ -3940,9 +3944,9 @@ input PublishBoardInput {
 	revision: BigInt!
 }
 """
-ボードの公開の結果（準備中・使用不可から公開中にできる。公開の条件を満たさなければ公開できない）
+ボードの公開の結果（準備中・使用不可から公開中にできる。レイアウトが公開の条件を満たすかは確かめない）
 """
-union PublishBoardResult = PublishBoardSuccess | BoardNotFoundError | BoardNotPublishableError | RevisionConflictError | ForbiddenError
+union PublishBoardResult = PublishBoardSuccess | BoardNotFoundError | RevisionConflictError | ForbiddenError
 """
 ボードを公開中にした（すでに公開中なら何も変えず、revision も進まない）
 """
@@ -4030,11 +4034,9 @@ input PublishNpcAvatarInput {
 	revision: BigInt!
 }
 """
-NPC のアバターの公開の結果（準備中・使用不可から公開中にできる）。
-公開するときは、使うデッキが 1 つ以上あること（無ければ ValidationErrors の decks が必須）と、
-そのうち 1 つ以上が今も公開中であること（無ければ decks が使えない）を確かめる。すでに公開中なら確かめない
+NPC のアバターの公開の結果（準備中・使用不可から公開中にできる。条件は無い）
 """
-union PublishNpcAvatarResult = PublishNpcAvatarSuccess | ValidationErrors | NpcAvatarNotFoundError | RevisionConflictError | ForbiddenError
+union PublishNpcAvatarResult = PublishNpcAvatarSuccess | NpcAvatarNotFoundError | RevisionConflictError | ForbiddenError
 """
 NPC のアバターを公開中にした（すでに公開中なら何も変えず、revision も進まない）
 """
@@ -4171,7 +4173,7 @@ type Query {
 		id: UUID!
 	): BoardResult!
 	"""
-	ボードのレイアウトを保存せずに判定する（紐づいたオペレーターだけ。ボードを指さず、何も保存せず、イベントも作らない。入力の誤りは changeBoardLayout と同じ決まりと項目で ValidationErrors になり、誤りが無ければ公開できない理由を、公開するときと同じ判定で返す。保存と違い、準備中でなくても、どのボードにも関わらず呼べる）
+	ボードのレイアウトを保存せずに判定する（紐づいたオペレーターだけ。ボードを指さず、何も保存せず、イベントも作らない。入力の誤りは changeBoardLayout と同じ決まりと項目で ValidationErrors になり、誤りが無ければ公開の条件を満たさない理由を、Board.publishProblems と同じ判定で返す。どのボードにも関わらず呼べる）
 	"""
 	checkBoardLayout(
 		"""
@@ -4704,9 +4706,9 @@ input RenameBoardInput {
 	name: String!
 }
 """
-ボードの名前の変更の結果（準備中のものだけ変えられる）
+ボードの名前の変更の結果（状態によらず変えられる）
 """
-union RenameBoardResult = RenameBoardSuccess | ValidationErrors | BoardNotFoundError | BoardNameAlreadyInUseError | BoardNotDraftError | RevisionConflictError | ForbiddenError
+union RenameBoardResult = RenameBoardSuccess | ValidationErrors | BoardNotFoundError | BoardNameAlreadyInUseError | RevisionConflictError | ForbiddenError
 """
 ボードの名前を変えた（同じ名前なら何も変えず、revision も進まない）
 """
@@ -4806,9 +4808,9 @@ input RenameNpcAvatarInput {
 	name: String!
 }
 """
-NPC のアバターの名前の変更の結果（準備中のものだけ変えられる）
+NPC のアバターの名前の変更の結果（どの状態でも変えられる）
 """
-union RenameNpcAvatarResult = RenameNpcAvatarSuccess | ValidationErrors | NpcAvatarNotFoundError | NpcAvatarNameAlreadyInUseError | NpcAvatarNotDraftError | RevisionConflictError | ForbiddenError
+union RenameNpcAvatarResult = RenameNpcAvatarSuccess | ValidationErrors | NpcAvatarNotFoundError | NpcAvatarNameAlreadyInUseError | RevisionConflictError | ForbiddenError
 """
 NPC のアバターの名前を変えた（同じ名前なら何も変えず、revision も進まない）
 """
@@ -4874,9 +4876,9 @@ input RenameNpcMindsetInput {
 	name: String!
 }
 """
-NPC の思考パターンの名前の変更の結果（準備中のものだけ変えられる）
+NPC の思考パターンの名前の変更の結果
 """
-union RenameNpcMindsetResult = RenameNpcMindsetSuccess | ValidationErrors | NpcMindsetNotFoundError | NpcMindsetNameAlreadyInUseError | NpcMindsetNotDraftError | RevisionConflictError | ForbiddenError
+union RenameNpcMindsetResult = RenameNpcMindsetSuccess | ValidationErrors | NpcMindsetNotFoundError | NpcMindsetNameAlreadyInUseError | RevisionConflictError | ForbiddenError
 """
 NPC の思考パターンの名前を変えた（同じ名前なら何も変えず、revision も進まない）
 """
@@ -5221,11 +5223,11 @@ input SetNpcAvatarDecksInput {
 	deckIds: [UUID!]!
 }
 """
-NPC のアバターへの使うデッキの割り当ての結果（準備中のものだけ変えられる）。
+NPC のアバターへの使うデッキの割り当ての結果（どの状態でも変えられる）。
 入力の誤りは ValidationErrors（項目名は deckIds.<番号>。同じデッキの 2 つ目以降は重複、無い・削除したデッキは存在しない、
-新しく入れる公開中でないデッキは使えない）
+新しく入れる公開中でないデッキは使えない。デッキの中身（枚数の決まり等）は確かめない）
 """
-union SetNpcAvatarDecksResult = SetNpcAvatarDecksSuccess | ValidationErrors | NpcAvatarNotFoundError | NpcAvatarNotDraftError | RevisionConflictError | ForbiddenError
+union SetNpcAvatarDecksResult = SetNpcAvatarDecksSuccess | ValidationErrors | NpcAvatarNotFoundError | RevisionConflictError | ForbiddenError
 """
 NPC のアバターに使うデッキを割り当てた（同じデッキの集まりなら何も変えず、revision も進まない）
 """
@@ -5257,11 +5259,11 @@ input SetNpcAvatarMindsetsInput {
 	mindsetIds: [UUID!]!
 }
 """
-NPC のアバターへの使う思考パターンの割り当ての結果（準備中のものだけ変えられる）。
+NPC のアバターへの使う思考パターンの割り当ての結果（どの状態でも変えられる）。
 入力の誤りは ValidationErrors（項目名は mindsetIds.<番号>。同じ思考パターンの 2 つ目以降は重複、無い・削除した思考パターンは存在しない、
 新しく入れる公開中でない思考パターンは使えない）
 """
-union SetNpcAvatarMindsetsResult = SetNpcAvatarMindsetsSuccess | ValidationErrors | NpcAvatarNotFoundError | NpcAvatarNotDraftError | RevisionConflictError | ForbiddenError
+union SetNpcAvatarMindsetsResult = SetNpcAvatarMindsetsSuccess | ValidationErrors | NpcAvatarNotFoundError | RevisionConflictError | ForbiddenError
 """
 NPC のアバターに使う思考パターンを割り当てた（同じ思考パターンの集まりなら何も変えず、revision も進まない）
 """
@@ -5327,11 +5329,11 @@ input SetNpcMindsetActionWeightsInput {
 	weights: [NpcMindsetActionWeightInput!]!
 }
 """
-NPC の思考パターンの行動の種類ごとの重みの変更の結果（準備中のものだけ変えられる）。
+NPC の思考パターンの行動の種類ごとの重みの変更の結果。
 入力の誤りは ValidationErrors（項目名は weights.<番号>。同じ種類の 2 つ目以降は重複、範囲外の重みは weights.<番号>.weight の範囲外、
 種類が足りないときは weights が必須）
 """
-union SetNpcMindsetActionWeightsResult = SetNpcMindsetActionWeightsSuccess | ValidationErrors | NpcMindsetNotFoundError | NpcMindsetNotDraftError | RevisionConflictError | ForbiddenError
+union SetNpcMindsetActionWeightsResult = SetNpcMindsetActionWeightsSuccess | ValidationErrors | NpcMindsetNotFoundError | RevisionConflictError | ForbiddenError
 """
 NPC の思考パターンの行動の種類ごとの重みを変えた（同じ重みなら何も変えず、revision も進まない）
 """
@@ -5363,9 +5365,9 @@ input SetNpcMindsetCriterionWeightsInput {
 	weights: [NpcMindsetCriterionWeightInput!]!
 }
 """
-NPC の思考パターンの採点基準ごとの重みの変更の結果（準備中のものだけ変えられる）。入力の誤りの項目名は行動の種類の重みと同じ
+NPC の思考パターンの採点基準ごとの重みの変更の結果。入力の誤りの項目名は行動の種類の重みと同じ
 """
-union SetNpcMindsetCriterionWeightsResult = SetNpcMindsetCriterionWeightsSuccess | ValidationErrors | NpcMindsetNotFoundError | NpcMindsetNotDraftError | RevisionConflictError | ForbiddenError
+union SetNpcMindsetCriterionWeightsResult = SetNpcMindsetCriterionWeightsSuccess | ValidationErrors | NpcMindsetNotFoundError | RevisionConflictError | ForbiddenError
 """
 NPC の思考パターンの採点基準ごとの重みを変えた（同じ重みなら何も変えず、revision も進まない）
 """

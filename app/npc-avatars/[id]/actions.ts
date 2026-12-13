@@ -21,7 +21,6 @@ import {
   nameErrorMessage,
   npcAvatarDeckErrorMessage,
   npcAvatarMindsetErrorMessage,
-  npcAvatarPublishErrorMessage,
   REVISION_CONFLICT,
 } from "../../messages";
 import { waitNpcAvatar } from "../wait-npc-avatar";
@@ -110,9 +109,6 @@ export async function renameNpcAvatar(
         value: name,
         nameError: NAME_ALREADY_IN_USE,
       };
-    case "NpcAvatarNotDraftError":
-      refresh();
-      return { error: NPC_AVATAR_NOT_DRAFT };
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
@@ -176,8 +172,6 @@ export async function publishNpcAvatar(
   switch (published.__typename) {
     case "PublishNpcAvatarSuccess":
       return showChanged(published.id, published.revision, "公開しました");
-    case "ValidationErrors":
-      return { error: npcAvatarPublishErrorMessage(published.errors) };
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
@@ -257,9 +251,6 @@ export async function setNpcAvatarDecks(
     case "ValidationErrors":
       refresh();
       return { error: npcAvatarDeckErrorMessage(changed.errors) };
-    case "NpcAvatarNotDraftError":
-      refresh();
-      return { error: NPC_AVATAR_NOT_DRAFT };
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
@@ -307,9 +298,6 @@ export async function setNpcAvatarMindsets(
     case "ValidationErrors":
       refresh();
       return { error: npcAvatarMindsetErrorMessage(changed.errors) };
-    case "NpcAvatarNotDraftError":
-      refresh();
-      return { error: NPC_AVATAR_NOT_DRAFT };
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };

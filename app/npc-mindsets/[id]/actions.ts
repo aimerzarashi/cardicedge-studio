@@ -113,9 +113,6 @@ export async function renameNpcMindset(
         value: name,
         nameError: NAME_ALREADY_IN_USE,
       };
-    case "NpcMindsetNotDraftError":
-      refresh();
-      return { error: NPC_MINDSET_NOT_DRAFT };
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
@@ -166,9 +163,6 @@ export async function setNpcMindsetActionWeights(
         values,
         ...weightsErrors(changed.errors, weights),
       };
-    case "NpcMindsetNotDraftError":
-      refresh();
-      return { error: NPC_MINDSET_NOT_DRAFT };
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
@@ -218,9 +212,6 @@ export async function setNpcMindsetCriterionWeights(
         values,
         ...weightsErrors(changed.errors, weights),
       };
-    case "NpcMindsetNotDraftError":
-      refresh();
-      return { error: NPC_MINDSET_NOT_DRAFT };
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };

@@ -29,7 +29,7 @@ export type BoardPositionInput = {
 };
 
 /**
- * ボードの状態。準備中は名前・レイアウトを自由に変えられ、公開の条件を満たさなくてよい。公開中は公開の条件を満たす。
+ * ボードの状態。公開するかしないかだけを表し、名前・レイアウト・既定のルールはどの状態でも変えられる。削除できるのは準備中だけ。
  * 使用不可は新しい対戦に使わない
  */
 export type BoardStatus =
@@ -126,7 +126,7 @@ export type CardType =
   | 'ITEM'
   | 'SPELL';
 
-/** ボードの既定のルールを変える入力（変えた後の 8 つの値の全体） */
+/** ボードの既定のルールを変える入力（変えた後の 9 つの値の全体） */
 export type ChangeBoardDefaultRulesInput = {
   /** 土地の基本の値（1 以上） */
   baseLandValue: number;
@@ -156,7 +156,7 @@ export type ChangeBoardDefaultRulesInput = {
 export type ChangeBoardLayoutInput = {
   /** つながりの全体（両端にマスが置いてあり、隣どうしであること。同じつながりを 2 回入れると入力の誤り） */
   connections: Array<BoardConnectionInput>;
-  /** 高さ（studioRule.board の範囲の中。外なら入力の誤り） */
+  /** 高さ（Board.sizeRange の範囲の中。外なら入力の誤り） */
   height: number;
   /** ボードの公開用の ID */
   id: string;
@@ -166,7 +166,7 @@ export type ChangeBoardLayoutInput = {
   revision: string;
   /** 置くマスの全体（同じ座標を 2 回入れると入力の誤り） */
   tiles: Array<BoardTileInput>;
-  /** 幅（studioRule.board の範囲の中。外なら入力の誤り） */
+  /** 幅（Board.sizeRange の範囲の中。外なら入力の誤り） */
   width: number;
 };
 
@@ -276,13 +276,13 @@ export type ChangeSpellEffectInput = {
 export type CheckBoardLayoutInput = {
   /** つながりの全体（両端にマスが置いてあり、隣どうしであること。同じつながりを 2 回入れると入力の誤り） */
   connections: Array<BoardConnectionInput>;
-  /** 高さ（studioRule.board の範囲の中。外なら入力の誤り） */
+  /** 高さ（Board.sizeRange の範囲の中。外なら入力の誤り） */
   height: number;
   /** 対の全体（転送円どうし・橋どうし。changeBoardLayout と同じ決まり）。対が無ければ空のリスト */
   pairs: Array<BoardTilePairInput>;
   /** 置くマスの全体（同じ座標を 2 回入れると入力の誤り） */
   tiles: Array<BoardTileInput>;
-  /** 幅（studioRule.board の範囲の中。外なら入力の誤り） */
+  /** 幅（Board.sizeRange の範囲の中。外なら入力の誤り） */
   width: number;
 };
 
@@ -548,15 +548,15 @@ export type MultipleDiceSpellEffectInput = {
 
 /** NPC のアバターの一覧の絞り込み */
 export type NpcAvatarFilter = {
-  /** 名前に含まれる文字（前後の空白を除き、全角・半角、大文字・小文字の違いは無視する。空・空白だけは入力の誤り。50 文字まで） */
+  /** 名前に含まれる文字（前後の空白を除き、全角・半角、大文字・小文字の違いは無視する。空・空白だけは入力の誤り。20 文字まで） */
   nameContains?: string | null | undefined;
   /** 状態（指定が無ければすべて。空のリストは入力の誤り） */
   statuses?: Array<NpcAvatarStatus> | null | undefined;
 };
 
 /**
- * NPC のアバターの状態。準備中は名前と使うデッキを自由に変えられる。公開中の数に上限は無い。
- * 公開中にできるのは、使うデッキに公開中のものが 1 つ以上あるとき。使用不可は新しい対戦に使わない
+ * NPC のアバターの状態。公開するかしないかだけを表し、名前と割り当てはどの状態でも変えられる。公開中の数に上限は無い。
+ * 公開に条件は無い（使えるデッキがあるかは、使うものを選ぶときに確かめる）。使用不可は新しい対戦に使わない
  */
 export type NpcAvatarStatus =
   /** 準備中（登録したときの状態） */
@@ -613,14 +613,14 @@ export type NpcMindsetCriterionWeightInput = {
 
 /** NPC の思考パターンの一覧の絞り込み */
 export type NpcMindsetFilter = {
-  /** 名前に含まれる文字（前後の空白を除き、全角・半角、大文字・小文字の違いは無視する。空・空白だけは入力の誤り。50 文字まで） */
+  /** 名前に含まれる文字（前後の空白を除き、全角・半角、大文字・小文字の違いは無視する。空・空白だけは入力の誤り。20 文字まで） */
   nameContains?: string | null | undefined;
   /** 状態（指定が無ければすべて。空のリストは入力の誤り） */
   statuses?: Array<NpcMindsetStatus> | null | undefined;
 };
 
 /**
- * NPC の思考パターンの状態。準備中は名前と重みを自由に変えられる。公開中の数に上限は無い。公開中にするのに満たす条件は無い。
+ * NPC の思考パターンの状態。公開するかしないかだけを表し、名前と重みはどの状態でも変えられる。削除できるのは準備中だけ。公開中の数に上限は無い。公開中にするのに満たす条件は無い。
  * 使用不可は新しい対戦に使わない（すでに割り当てたアバターからは外すまで見える）
  */
 export type NpcMindsetStatus =
@@ -1005,7 +1005,6 @@ export type RenameBoardMutationVariables = Exact<{
 
 export type RenameBoardMutation = { renameBoard:
     | { __typename: 'BoardNameAlreadyInUseError' }
-    | { __typename: 'BoardNotDraftError' }
     | { __typename: 'BoardNotFoundError' }
     | { __typename: 'ForbiddenError' }
     | { __typename: 'RenameBoardSuccess', id: string, revision: string }
@@ -1037,7 +1036,6 @@ export type ChangeBoardDefaultRulesMutationVariables = Exact<{
 
 
 export type ChangeBoardDefaultRulesMutation = { changeBoardDefaultRules:
-    | { __typename: 'BoardNotDraftError' }
     | { __typename: 'BoardNotFoundError' }
     | { __typename: 'ChangeBoardDefaultRulesSuccess', id: string, revision: string }
     | { __typename: 'ForbiddenError' }
@@ -1129,7 +1127,7 @@ export type BoardQueryVariables = Exact<{
 
 
 export type BoardQuery = { board:
-    | { __typename: 'Board', id: string, name: string, status: BoardStatus, width: number, height: number, revision: string, registeredAt: string, updatedAt: string, tiles: Array<
+    | { __typename: 'Board', id: string, name: string, status: BoardStatus, width: number, height: number, revision: string, registeredAt: string, updatedAt: string, sizeRange: { min: number, max: number }, tiles: Array<
         | { __typename: 'BaseTile', x: number, y: number }
         | { __typename: 'BridgeTile', x: number, y: number }
         | { __typename: 'CardShopTile', x: number, y: number }
@@ -1147,10 +1145,6 @@ export type BoardQuery = { board:
       >, connections: Array<{ a: { x: number, y: number }, b: { x: number, y: number } }>, pairs: Array<{ a: { x: number, y: number }, b: { x: number, y: number } }> }
     | { __typename: 'BoardNotFoundError' }
     | { __typename: 'ForbiddenError' }
-  , studioRules:
-    | { __typename: 'ForbiddenError' }
-    | { __typename: 'StudioRuleConnection', edges: Array<{ node: { boardSpec: { minSize: number, maxSize: number } } }> }
-    | { __typename: 'ValidationErrors' }
    };
 
 export type BoardRevisionQueryVariables = Exact<{
@@ -1170,7 +1164,6 @@ export type ChangeBoardLayoutMutationVariables = Exact<{
 
 
 export type ChangeBoardLayoutMutation = { changeBoardLayout:
-    | { __typename: 'BoardNotDraftError' }
     | { __typename: 'BoardNotFoundError' }
     | { __typename: 'ChangeBoardLayoutSuccess', id: string, revision: string }
     | { __typename: 'ForbiddenError' }
@@ -1203,12 +1196,6 @@ export type PublishBoardMutationVariables = Exact<{
 
 export type PublishBoardMutation = { publishBoard:
     | { __typename: 'BoardNotFoundError' }
-    | { __typename: 'BoardNotPublishableError', problems: Array<
-        | { __typename: 'BaseCountProblem', positions: Array<{ x: number, y: number }> }
-        | { __typename: 'NoCheckpointProblem' }
-        | { __typename: 'UnpairedTilesProblem', positions: Array<{ x: number, y: number }> }
-        | { __typename: 'UnreachableTilesProblem', positions: Array<{ x: number, y: number }> }
-      > }
     | { __typename: 'ForbiddenError' }
     | { __typename: 'PublishBoardSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
@@ -1945,7 +1932,6 @@ export type RenameNpcAvatarMutationVariables = Exact<{
 export type RenameNpcAvatarMutation = { renameNpcAvatar:
     | { __typename: 'ForbiddenError' }
     | { __typename: 'NpcAvatarNameAlreadyInUseError' }
-    | { __typename: 'NpcAvatarNotDraftError' }
     | { __typename: 'NpcAvatarNotFoundError' }
     | { __typename: 'RenameNpcAvatarSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
@@ -2081,7 +2067,6 @@ export type SetNpcAvatarDecksMutationVariables = Exact<{
 
 export type SetNpcAvatarDecksMutation = { setNpcAvatarDecks:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'NpcAvatarNotDraftError' }
     | { __typename: 'NpcAvatarNotFoundError' }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'SetNpcAvatarDecksSuccess', id: string, revision: string }
@@ -2113,7 +2098,6 @@ export type SetNpcAvatarMindsetsMutationVariables = Exact<{
 
 export type SetNpcAvatarMindsetsMutation = { setNpcAvatarMindsets:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'NpcAvatarNotDraftError' }
     | { __typename: 'NpcAvatarNotFoundError' }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'SetNpcAvatarMindsetsSuccess', id: string, revision: string }
@@ -2148,25 +2132,6 @@ export type PublishNpcAvatarMutation = { publishNpcAvatar:
     | { __typename: 'NpcAvatarNotFoundError' }
     | { __typename: 'PublishNpcAvatarSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
-    | { __typename: 'ValidationErrors', errors: Array<
-        | { __typename: 'FieldDuplicated' }
-        | { __typename: 'FieldGreaterThan' }
-        | { __typename: 'FieldInvalidFormat' }
-        | { __typename: 'FieldLessThan' }
-        | { __typename: 'FieldNotAdjacent' }
-        | { __typename: 'FieldNotFound' }
-        | { __typename: 'FieldNotGreaterThan' }
-        | { __typename: 'FieldNotPairable' }
-        | { __typename: 'FieldOutOfRange' }
-        | { __typename: 'FieldPairKindMismatch' }
-        | { __typename: 'FieldPairedWithSelf' }
-        | { __typename: 'FieldRequired' }
-        | { __typename: 'FieldTooLong' }
-        | { __typename: 'FieldTooSmall' }
-        | { __typename: 'FieldTotalMismatch' }
-        | { __typename: 'FieldTotalTooLarge' }
-        | { __typename: 'FieldUnavailable' }
-      > }
    };
 
 export type NpcAvatarsQueryVariables = Exact<{
@@ -2375,7 +2340,6 @@ export type RenameNpcMindsetMutationVariables = Exact<{
 export type RenameNpcMindsetMutation = { renameNpcMindset:
     | { __typename: 'ForbiddenError' }
     | { __typename: 'NpcMindsetNameAlreadyInUseError' }
-    | { __typename: 'NpcMindsetNotDraftError' }
     | { __typename: 'NpcMindsetNotFoundError' }
     | { __typename: 'RenameNpcMindsetSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
@@ -2485,7 +2449,6 @@ export type SetNpcMindsetActionWeightsMutationVariables = Exact<{
 
 export type SetNpcMindsetActionWeightsMutation = { setNpcMindsetActionWeights:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'NpcMindsetNotDraftError' }
     | { __typename: 'NpcMindsetNotFoundError' }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'SetNpcMindsetActionWeightsSuccess', id: string, revision: string }
@@ -2517,7 +2480,6 @@ export type SetNpcMindsetCriterionWeightsMutationVariables = Exact<{
 
 export type SetNpcMindsetCriterionWeightsMutation = { setNpcMindsetCriterionWeights:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'NpcMindsetNotDraftError' }
     | { __typename: 'NpcMindsetNotFoundError' }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'SetNpcMindsetCriterionWeightsSuccess', id: string, revision: string }
@@ -3015,6 +2977,10 @@ export const BoardDocument = new TypedDocumentString(`
       status
       width
       height
+      sizeRange {
+        min
+        max
+      }
       tiles {
         __typename
         x
@@ -3080,19 +3046,6 @@ export const BoardDocument = new TypedDocumentString(`
       updatedAt
     }
   }
-  studioRules(first: 1) {
-    __typename
-    ... on StudioRuleConnection {
-      edges {
-        node {
-          boardSpec {
-            minSize
-            maxSize
-          }
-        }
-      }
-    }
-  }
 }
     `) as unknown as TypedDocumentString<BoardQuery, BoardQueryVariables>;
 export const BoardRevisionDocument = new TypedDocumentString(`
@@ -3133,29 +3086,6 @@ export const PublishBoardDocument = new TypedDocumentString(`
     ... on PublishBoardSuccess {
       id
       revision
-    }
-    ... on BoardNotPublishableError {
-      problems {
-        __typename
-        ... on BaseCountProblem {
-          positions {
-            x
-            y
-          }
-        }
-        ... on UnreachableTilesProblem {
-          positions {
-            x
-            y
-          }
-        }
-        ... on UnpairedTilesProblem {
-          positions {
-            x
-            y
-          }
-        }
-      }
     }
   }
 }
@@ -4141,11 +4071,6 @@ export const PublishNpcAvatarDocument = new TypedDocumentString(`
     ... on PublishNpcAvatarSuccess {
       id
       revision
-    }
-    ... on ValidationErrors {
-      errors {
-        __typename
-      }
     }
   }
 }

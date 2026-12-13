@@ -34,6 +34,10 @@ const boardQuery = graphql(`
         status
         width
         height
+        sizeRange {
+          min
+          max
+        }
         tiles {
           __typename
           x
@@ -99,21 +103,6 @@ const boardQuery = graphql(`
         updatedAt
       }
     }
-    # どのルールでボードを作るかは、core がボードを作り直す Step（core#223 の次）で決める。それまでは並びの最初のルール
-    # （起動時に登録する「デフォルト」だけのとき、それになる）を読む
-    studioRules(first: 1) {
-      __typename
-      ... on StudioRuleConnection {
-        edges {
-          node {
-            boardSpec {
-              minSize
-              maxSize
-            }
-          }
-        }
-      }
-    }
   }
 `);
 
@@ -168,7 +157,6 @@ export default async function BoardPage({ params }: PageProps<"/boards/[id]">) {
     );
   }
   const board = result.data.board;
-  const rules = result.data.studioRules;
   switch (board.__typename) {
     case "ForbiddenError":
       return <Forbidden />;
@@ -177,42 +165,23 @@ export default async function BoardPage({ params }: PageProps<"/boards/[id]">) {
     case "Board":
       break;
   }
-  if (rules.__typename === "ForbiddenError") {
-    return <Forbidden />;
-  }
-  const boardSpec =
-    rules.__typename === "StudioRuleConnection"
-      ? rules.edges[0]?.node.boardSpec
-      : undefined;
-  if (boardSpec === undefined) {
-    return (
-      <PageShell title="ボード" links={backLink}>
-        <ErrorText>
-          ボードの大きさの決まりを読めません。時間をおいて再読み込みしてください。{" "}
-          <TextLink href={`/boards/${id}`}>再読み込み</TextLink>
-        </ErrorText>
-      </PageShell>
-    );
-  }
 
   const isDraft = board.status === "DRAFT";
-  // 最初は今の設定だけを見せ、名前・レイアウト・既定のルールは準備中だけ「〜を編集する」から開くダイアログで変える
-  // （2026-11-30 オーナー。game#130 の形を広げた。studio#111）。レイアウトは広い編集の部品なので画面いっぱいに開く。
-  // 公開・使用不可・削除は状態の行に置く
+  // 最初は今の設定だけを見せ、名前・レイアウト・既定のルールは「〜を編集する」から開くダイアログで変える
+  // （2026-11-30 オーナー。game#130 の形を広げた。studio#111）。どの状態でも変えられ、削除だけが準備中に限られる（core#226）。
+  // レイアウトは広い編集の部品なので画面いっぱいに開く。公開・使用不可・削除は状態の行に置く
   return (
     <PageShell
       title={board.name}
       titleAside={
-        isDraft && (
-          <EditDialog label="名前を編集する" title="名前">
-            <RenameDeckForm
-              action={renameBoard}
-              id={board.id}
-              revision={board.revision}
-              name={board.name}
-            />
-          </EditDialog>
-        )
+        <EditDialog label="名前を編集する" title="名前">
+          <RenameDeckForm
+            action={renameBoard}
+            id={board.id}
+            revision={board.revision}
+            name={board.name}
+          />
+        </EditDialog>
       }
       links={backLink}
     >
@@ -275,29 +244,24 @@ export default async function BoardPage({ params }: PageProps<"/boards/[id]">) {
           <Stack component="section" gap="sm" aria-labelledby="layout-heading">
             <Group gap="md">
               <SectionTitle id="layout-heading">レイアウト</SectionTitle>
-              {isDraft && (
-                <EditDialog
-                  label="レイアウトを編集する"
-                  title="レイアウト"
-                  fullScreen
-                >
-                  <LayoutEditor
-                    action={changeBoardLayout}
-                    id={board.id}
-                    revision={board.revision}
-                    width={board.width}
-                    height={board.height}
-                    sizeRange={{
-                      min: boardSpec.minSize,
-                      max: boardSpec.maxSize,
-                    }}
-                    tiles={board.tiles}
-                    connections={board.connections}
-                    pairs={board.pairs}
-                    problems={board.publishProblems}
-                  />
-                </EditDialog>
-              )}
+              <EditDialog
+                label="レイアウトを編集する"
+                title="レイアウト"
+                fullScreen
+              >
+                <LayoutEditor
+                  action={changeBoardLayout}
+                  id={board.id}
+                  revision={board.revision}
+                  width={board.width}
+                  height={board.height}
+                  sizeRange={board.sizeRange}
+                  tiles={board.tiles}
+                  connections={board.connections}
+                  pairs={board.pairs}
+                  problems={board.publishProblems}
+                />
+              </EditDialog>
             </Group>
             {/* 盤面は画面の残りの高さに合わせ、ページを縦にスクロールさせない */}
             <div
@@ -319,22 +283,20 @@ export default async function BoardPage({ params }: PageProps<"/boards/[id]">) {
           <Stack component="section" gap="sm" aria-labelledby="rules-heading">
             <Group gap="md">
               <SectionTitle id="rules-heading">既定のルール</SectionTitle>
-              {isDraft && (
-                <EditDialog
-                  label="既定のルールを編集する"
-                  title="既定のルール"
-                  size={1100}
-                >
-                  {/* 説明はダイアログの中に置く（詳細の右の列に置くと、ページが縦にスクロールした） */}
-                  <Text>対戦を始めるときに変えられる、既定の値です。</Text>
-                  <RulesEditor
-                    action={changeBoardDefaultRules}
-                    id={board.id}
-                    revision={board.revision}
-                    rules={board.defaultRules}
-                  />
-                </EditDialog>
-              )}
+              <EditDialog
+                label="既定のルールを編集する"
+                title="既定のルール"
+                size={1100}
+              >
+                {/* 説明はダイアログの中に置く（詳細の右の列に置くと、ページが縦にスクロールした） */}
+                <Text>対戦を始めるときに変えられる、既定の値です。</Text>
+                <RulesEditor
+                  action={changeBoardDefaultRules}
+                  id={board.id}
+                  revision={board.revision}
+                  rules={board.defaultRules}
+                />
+              </EditDialog>
             </Group>
             <dl className="ds-dl">
               {(Object.keys(RULE_LABELS) as RuleField[]).map((field) => (
