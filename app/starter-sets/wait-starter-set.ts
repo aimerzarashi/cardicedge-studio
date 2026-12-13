@@ -1,8 +1,9 @@
 import "server-only";
+import { revisionReached } from "@/app/revision";
 import { starterSetRevisionQuery } from "@/app/starter-sets/operations";
 import { callCore } from "@/lib/core";
 
-// app/preset-decks/wait-preset-deck.ts と同じ。投影の遅れは数 ms のため、ふつうは 1〜2 回で届く。届かないのは投影が止まっているときなので、長くは待たない
+// app/grant-decks/wait-grant-deck.ts と同じ。投影の遅れは数 ms のため、ふつうは 1〜2 回で届く。届かないのは投影が止まっているときなので、長くは待たない
 const TIMEOUT_MS = 3_000;
 const INTERVAL_MS = 50;
 
@@ -11,7 +12,7 @@ const INTERVAL_MS = 50;
 // 登録の直後は、届くまで詳細が「見つからない」になる
 export async function waitStarterSet(
   id: string,
-  revision: number,
+  revision: string,
 ): Promise<"reached" | "timeout"> {
   const deadline = Date.now() + TIMEOUT_MS;
   while (Date.now() < deadline) {
@@ -19,7 +20,7 @@ export async function waitStarterSet(
     if (
       result.ok &&
       result.data.starterSet.__typename === "StarterSet" &&
-      result.data.starterSet.revision >= revision
+      revisionReached(result.data.starterSet.revision, revision)
     ) {
       return "reached";
     }

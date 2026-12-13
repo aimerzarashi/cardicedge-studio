@@ -4,6 +4,7 @@ import {
   publishCardMutation,
   registerCreatureMutation,
 } from "@/app/cards/operations";
+import { revisionReached } from "@/app/revision";
 import { login, seedOperator } from "./account";
 import { callCore, expectSuccess, untilReached } from "./core";
 import { expect } from "./fixtures";
@@ -66,7 +67,7 @@ export async function retireCard(page: Page, name: string) {
 export async function createCreature(
   page: Page,
   name: string,
-): Promise<{ id: string; revision: number }> {
+): Promise<{ id: string; revision: string }> {
   const data = await callCore(page, registerCreatureMutation, {
     input: { name },
   });
@@ -76,8 +77,8 @@ export async function createCreature(
 
 async function publishCardByCore(
   page: Page,
-  card: { id: string; revision: number },
-): Promise<number> {
+  card: { id: string; revision: string },
+): Promise<string> {
   const data = await callCore(page, publishCardMutation, { input: card });
   expectSuccess(data.publishCard, "PublishCardSuccess");
   return data.publishCard.revision;
@@ -87,24 +88,25 @@ async function publishCardByCore(
 async function untilCardsReached(
   page: Page,
   nameContains: string,
-  expected: { id: string; revision: number }[],
+  expected: { id: string; revision: string }[],
 ) {
   await untilReached(`カード ${nameContains} が一覧に届く`, async () => {
     const data = await callCore(page, cardsRevisionQuery, {
       name: nameContains,
     });
     if (data.cards.__typename !== "CardConnection") return false;
-    const seen = new Map<string, number>(
+    const seen = new Map<string, string>(
       data.cards.edges.map(
-        ({ node }: { node: { id: string; revision: number } }) => [
+        ({ node }: { node: { id: string; revision: string } }) => [
           node.id,
           node.revision,
         ],
       ),
     );
-    return expected.every(
-      ({ id, revision }) => (seen.get(id) ?? 0) >= revision,
-    );
+    return expected.every(({ id, revision }) => {
+      const current = seen.get(id);
+      return current !== undefined && revisionReached(current, revision);
+    });
   });
 }
 

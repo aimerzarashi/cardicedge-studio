@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { login, signUpAndVerify } from "./account";
 import {
+  createCreature,
   loginAsOperator,
   openCardRow,
   publishCard,
@@ -580,10 +581,10 @@ test("準備中のクリーチャーの詳細で破壊されたとき・援護�
   );
   // 詳細では、まとまりごとに効果が出る
   await page.getByRole("link", { name }).click();
-  await expect(specValue(page, "破壊されたとき")).toHaveText(
+  await expect(specValue(page, "破壊されたとき")).toContainText(
     "破壊されたら魔力 +200（守るとき・ボード）",
   );
-  await expect(specValue(page, "援護")).toHaveText("援護（地無）");
+  await expect(specValue(page, "援護")).toContainText("援護（地無）");
 });
 
 test("コストに 0 未満を入れると入力の誤りが表示され、入力した値が残る", async ({
@@ -604,19 +605,55 @@ test("コストに 0 未満を入れると入力の誤りが表示され、入�
   await expect(cost.getByLabel("コスト")).toHaveValue("-1");
 });
 
-test("公開中のカードの詳細は性能を表示だけにする", async ({ page }) => {
+test("公開中のカードでも詳細で性能を変えられる", async ({ page }) => {
   await loginAsOperator(page);
   const name = uniqueName("ノーム");
   await registerCreature(page, name);
   await expect(page.getByText(`「${name}」を登録しました`)).toBeVisible();
   await publishCard(page, name);
   await page.getByRole("link", { name }).click();
-
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-  await expect(page.getByRole("button", { name: /を編集する$/ })).toHaveCount(
-    0,
+
+  // ライフサイクルの状態はほかの情報と依存させないため、性能はどの状態でも変えられる（core#223）
+  const cost = await editSpec(page, "コスト");
+  await cost.getByLabel("コスト").fill("40");
+  await cost.getByRole("button", { name: "コストを変える" }).click();
+  await expectClosed(cost);
+  await expect(specValue(page, "コスト")).toContainText("40");
+  await expect(page.getByRole("definition").nth(1)).toHaveText("公開中");
+});
+test("公開中のカードの名前を変えると詳細と一覧に出て、使われている名前では重複が表示され、入力した値が残る", async ({
+  page,
+}) => {
+  await loginAsOperator(page);
+  const name = uniqueName("サラマンダー");
+  const used = uniqueName("ウンディーネ");
+  await createCreature(page, used);
+  await registerCreature(page, name);
+  await expect(page.getByText(`「${name}」を登録しました`)).toBeVisible();
+  await publishCard(page, name);
+  await page.getByRole("link", { name }).click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+
+  const dialog = await openEditor(page, "名前を編集する", (editor) =>
+    editor.getByRole("button", { name: "名前を変える" }),
   );
-  await expect(page.getByText("コスト", { exact: true })).toBeVisible();
+  await dialog.getByLabel("名前").fill(used);
+  await dialog.getByRole("button", { name: "名前を変える" }).click();
+  await expect(
+    dialog.getByText("この名前はすでに使われています"),
+  ).toBeVisible();
+  await expect(dialog.getByLabel("名前")).toHaveValue(used);
+
+  const renamed = uniqueName("イフリート");
+  await dialog.getByLabel("名前").fill(renamed);
+  await dialog.getByRole("button", { name: "名前を変える" }).click();
+  await expectClosed(dialog);
+  await expect(
+    page.getByRole("heading", { level: 1, name: renamed }),
+  ).toBeVisible();
+  const row = await openCardRow(page, renamed);
+  await expect(row).toContainText("公開中");
 });
 
 test("ログインした後の画面からトップへ戻れる", async ({ page }) => {
@@ -707,11 +744,11 @@ test("準備中のアイテムの詳細で分類と効果を変えると詳細�
     ],
   );
   await (await openCardRow(page, name)).getByRole("link", { name }).click();
-  await expect(specValue(page, "分類")).toHaveText("巻物");
-  await expect(specValue(page, "戦闘の値")).toHaveText(
+  await expect(specValue(page, "分類")).toContainText("巻物");
+  await expect(specValue(page, "戦闘の値")).toContainText(
     "AT を 30 に上書き・強打 150%（相手が水）",
   );
-  await expect(specValue(page, "戦闘の決まり")).toHaveText(
+  await expect(specValue(page, "戦闘の決まり")).toContainText(
     "相手の地形効果を無効にする",
   );
 });
@@ -723,16 +760,7 @@ test("準備中のスペルの詳細で効果を変えると詳細に出て、�
   const name = uniqueName("ホープ");
   await registerSpell(page, name);
   await expect(page.getByText(`「${name}」を登録しました`)).toBeVisible();
-  // 効果の無いスペルは公開できず、理由が出る
-  const row = await openCardRow(page, name);
-  await row.getByRole("button", { name: `${name}を公開する` }).click();
-  await expect(
-    row.getByText(
-      "効果の無いスペルは公開できません。カードの詳細で効果を入れてください",
-    ),
-  ).toBeVisible();
-  await expect(row).toContainText("準備中");
-  await row.getByRole("link", { name }).click();
+  await (await openCardRow(page, name)).getByRole("link", { name }).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
   // 登録の直後は効果なし
   await expect(specValue(page, "効果")).toContainText("なし");

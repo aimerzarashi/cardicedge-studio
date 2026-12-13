@@ -12,7 +12,6 @@ import {
   INVALID_TARGET,
   NOT_REFLECTED,
   REVISION_CONFLICT,
-  SPELL_EFFECT_REQUIRED,
 } from "../messages";
 import { waitCard } from "./wait-card";
 
@@ -30,7 +29,7 @@ const retireCardMutation = graphql(`
 
 async function showChanged(
   card: { id: string },
-  revision: number,
+  revision: string,
   status: string,
 ): Promise<Notice> {
   const reached = await waitCard(card.id, revision);
@@ -64,8 +63,6 @@ export async function publishCard(
     case "InvalidCardStatusTransitionError":
       refresh();
       return { error: INVALID_STATUS_TRANSITION };
-    case "SpellEffectRequiredError":
-      return { error: SPELL_EFFECT_REQUIRED };
     case "CardNotFoundError":
       refresh();
       return { error: "このカードは見つかりません" };

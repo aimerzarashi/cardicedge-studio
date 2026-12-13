@@ -198,24 +198,46 @@ test("拠点を 2 つ置くと保存せずに数が一覧に出て、つなが�
   );
 });
 
-test("公開しようとして理由が残っていると、公開の操作にも同じ一覧が出て準備中のまま", async ({
+// 公開中・使用不可でも、名前・レイアウト・既定のルールの編集は出し、削除だけを出さない（core#226）
+async function expectEditorsWithoutDelete(page: Page) {
+  for (const name of [
+    "名前を編集する",
+    "レイアウトを編集する",
+    "既定のルールを編集する",
+  ]) {
+    await expect(page.getByRole("button", { name })).toBeVisible();
+  }
+  await expect(
+    statusActions(page).getByRole("button", { name: "削除する" }),
+  ).toHaveCount(0);
+}
+
+test("公開の条件を満たさない理由が残っていても公開でき、公開中・使用不可でも既定のルールを変えられ、削除だけができない", async ({
   page,
 }) => {
   await loginAsOperator(page);
-  await registerBoard(page, uniqueName("公開の失敗"));
+  await registerBoard(page, uniqueName("行けない"));
   await setBoardLayout(page, unreachableLayout);
 
+  // 公開の条件は使うとき・選ぶときに確かめるため、公開では確かめない（core#226）
   const publish = statusActions(page);
   await publish.getByRole("button", { name: "公開する" }).click();
+  await expect(publish.getByText("公開しました")).toBeVisible();
+  await expect(detail(page, "状態")).toHaveText("公開中");
+  await expectEditorsWithoutDelete(page);
 
-  const list = publish.getByRole("list", { name: "公開できない理由" });
-  await expect(
-    list.getByText("拠点から行けないマスが 2 つあります"),
-  ).toBeVisible();
-  // 公開の操作の一覧は文言だけで、座標の文字の羅列は出さない
-  await expect(list.getByRole("button")).toHaveCount(0);
-  await expect(list).not.toContainText("(2, 3)");
-  await expect(detail(page, "状態")).toHaveText("準備中");
+  await publish.getByRole("button", { name: "使用不可にする" }).click();
+  await expect(publish.getByText("使用不可にしました")).toBeVisible();
+  await expect(detail(page, "状態")).toHaveText("使用不可");
+  await expectEditorsWithoutDelete(page);
+  const rules = await openRulesEditor(page);
+  await rules.getByLabel("目標の魔力").fill("9000");
+  await rules.getByRole("button", { name: "ルールを保存する" }).click();
+  await expectClosed(rules);
+  await expect(detail(page, "目標の魔力")).toHaveText("9000");
+
+  await publish.getByRole("button", { name: "公開する" }).click();
+  await expect(detail(page, "状態")).toHaveText("公開中");
 });
 
 test("画面でマスを置いて間の印でつながりを切る・つなぐと、保存した数が詳細に出て、公開できる", async ({
@@ -345,7 +367,7 @@ test("転送円と橋の対を置いて保存すると、詳細を開き直し�
   );
 });
 
-test("公開中は、格子も既定のルールも表示だけで出て、編集の操作と入力欄は出ない", async ({
+test("公開中の詳細は、格子も既定のルールも表示だけで出て、入力欄は出ない", async ({
   page,
 }) => {
   await loginAsOperator(page);
@@ -363,12 +385,6 @@ test("公開中は、格子も既定のルールも表示だけで出て、編�
     "aria-pressed",
     "true",
   );
-  await expect(
-    page.getByRole("button", { name: "レイアウトを編集する" }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: "既定のルールを編集する" }),
-  ).toHaveCount(0);
 
   await expect(detail(page, "目標の魔力")).toHaveText("8000");
   await expect(detail(page, "開始時の魔力")).toHaveText("600");
@@ -410,42 +426,6 @@ test("置いてあるマスより幅を小さくした値では保存できず�
   await putTiles(page, "消す", [[5, 0]]);
   await expect(tileButton(page, 3, 0)).toHaveCount(0);
   await expect(tileButton(page, 2, 0)).toBeVisible();
-});
-
-// 公開中・使用不可では、名前・レイアウト・既定のルールの編集と削除を出さない
-async function expectNoEditors(page: Page) {
-  for (const name of [
-    "名前を編集する",
-    "レイアウトを編集する",
-    "既定のルールを編集する",
-  ]) {
-    await expect(page.getByRole("button", { name })).toHaveCount(0);
-  }
-  await expect(
-    statusActions(page).getByRole("button", { name: "削除する" }),
-  ).toHaveCount(0);
-}
-
-test("公開すると変更と削除ができなくなり、使用不可にすると公開し直せる", async ({
-  page,
-}) => {
-  await loginAsOperator(page);
-  await registerBoard(page, uniqueName("一本道"));
-  await savePublishableLayout(page);
-
-  const publish = statusActions(page);
-  await publish.getByRole("button", { name: "公開する" }).click();
-  await expect(publish.getByText("公開しました")).toBeVisible();
-  await expect(detail(page, "状態")).toHaveText("公開中");
-  await expectNoEditors(page);
-
-  await publish.getByRole("button", { name: "使用不可にする" }).click();
-  await expect(publish.getByText("使用不可にしました")).toBeVisible();
-  await expect(detail(page, "状態")).toHaveText("使用不可");
-  await expectNoEditors(page);
-
-  await publish.getByRole("button", { name: "公開する" }).click();
-  await expect(detail(page, "状態")).toHaveText("公開中");
 });
 
 test("状態で絞り込むと、その状態のボードだけが出る", async ({ page }) => {
@@ -494,33 +474,36 @@ test("削除を確かめてから削除すると一覧の画面に移り、詳�
   }).toPass();
 });
 
-test("ほかの画面で先に公開されていると、名前は変わらず、最新の状態に切り替わって変更の欄が無くなる", async ({
+test("ほかの画面で先に名前を変えられていると、名前は変わらず、最新の名前に切り替わる", async ({
   page,
 }) => {
   await loginAsOperator(page);
-  const name = uniqueName("一本道");
-  await registerBoard(page, name);
-  await savePublishableLayout(page);
+  await registerBoard(page, uniqueName("一本道"));
   const other = await page.context().newPage();
   await other.goto(page.url());
-  await expect(other.getByRole("heading", { level: 1 })).toHaveText(name);
   const stale = other.getByRole("dialog");
   await expect(async () => {
     await other.getByRole("button", { name: "名前を編集する" }).click();
     await expect(stale.getByLabel("名前")).toBeVisible({ timeout: 1000 });
   }).toPass();
-  const publish = statusActions(page);
-  await publish.getByRole("button", { name: "公開する" }).click();
-  await expect(publish.getByText("公開しました")).toBeVisible();
+  const first = uniqueName("高原");
+  const rename = await openEditor(page, "名前を編集する", (d) =>
+    d.getByLabel("名前"),
+  );
+  await rename.getByLabel("名前").fill(first);
+  await rename.getByRole("button", { name: "名前を変える" }).click();
+  await expectClosed(rename);
 
   // もう 1 つのページは、変わる前の詳細のままダイアログを開いておいた（開き直すと読み直して、変わった後の版になる）
-  await stale.getByLabel("名前").fill(uniqueName("高原"));
+  await stale.getByLabel("名前").fill(uniqueName("草原"));
   await stale.getByRole("button", { name: "名前を変える" }).click();
 
-  // 公開すると revision が進むため、先に変えられたことになり、出し直した画面は公開中のものになる
-  await expect(detail(other, "状態")).toHaveText("公開中");
-  await expect(stale).toHaveCount(0);
-  await expect(other.getByRole("heading", { level: 1 })).toHaveText(name);
+  // 名前の変更どうしは同じ名前の持ち主のタグを書くため、先に変えられたことになり、出し直した画面は先の名前になる。
+  // 名前はどの状態でも変えられるので、ダイアログは開いたまま理由を出す
+  await expect(
+    stale.getByText("ほかの操作で変わっていたため、変えませんでした"),
+  ).toBeVisible();
+  await expect(other.getByRole("heading", { level: 1 })).toHaveText(first);
 });
 
 // 「既定のルールを編集する」のダイアログを開く

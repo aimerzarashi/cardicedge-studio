@@ -20,7 +20,7 @@ export function CardStatusButton({
   action: (previous: Notice, form: FormData) => Promise<Notice>;
   label: string;
   id: string;
-  revision: number;
+  revision: string;
   name: string;
   tone?: ButtonTone;
 }) {

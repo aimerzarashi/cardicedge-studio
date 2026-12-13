@@ -72,7 +72,7 @@ const retireNpcMindsetMutation = graphql(`
 // 操作の結果の revision が詳細に届いてから出し直す（届く前に出し直すと、古い revision のまま次の操作をしてしまう）
 async function showChanged(
   id: string,
-  revision: number,
+  revision: string,
   status: string,
 ): Promise<Notice> {
   const reached = await waitNpcMindset(id, revision);
@@ -113,9 +113,6 @@ export async function renameNpcMindset(
         value: name,
         nameError: NAME_ALREADY_IN_USE,
       };
-    case "NpcMindsetNotDraftError":
-      refresh();
-      return { error: NPC_MINDSET_NOT_DRAFT };
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
@@ -166,9 +163,6 @@ export async function setNpcMindsetActionWeights(
         values,
         ...weightsErrors(changed.errors, weights),
       };
-    case "NpcMindsetNotDraftError":
-      refresh();
-      return { error: NPC_MINDSET_NOT_DRAFT };
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
@@ -218,9 +212,6 @@ export async function setNpcMindsetCriterionWeights(
         values,
         ...weightsErrors(changed.errors, weights),
       };
-    case "NpcMindsetNotDraftError":
-      refresh();
-      return { error: NPC_MINDSET_NOT_DRAFT };
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };

@@ -8,16 +8,10 @@ import {
 } from "@/app/boards/operations";
 import { graphql } from "@/graphql";
 import { callCore } from "@/lib/core";
-import {
-  type Notice,
-  type PublishState,
-  type RenameDeckState,
-  target,
-} from "../../deck-form";
+import { type Notice, type RenameDeckState, target } from "../../deck-form";
 import {
   BOARD_CHECK_FAILED,
   BOARD_NOT_DRAFT,
-  BOARD_NOT_PUBLISHABLE,
   boardRuleErrorMessage,
   CORE_UNAVAILABLE,
   FORBIDDEN,
@@ -146,7 +140,7 @@ const retireBoardMutation = graphql(`
 // 操作の結果の revision が詳細に届いてから出し直す（届く前に出し直すと、古い revision のまま次の操作をしてしまう）
 async function showChanged(
   id: string,
-  revision: number,
+  revision: string,
   status: string,
 ): Promise<Notice> {
   const reached = await waitBoard(id, revision);
@@ -187,9 +181,6 @@ export async function renameBoard(
         value: name,
         nameError: NAME_ALREADY_IN_USE,
       };
-    case "BoardNotDraftError":
-      refresh();
-      return { error: BOARD_NOT_DRAFT };
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
@@ -234,9 +225,6 @@ export async function changeBoardDefaultRules(
         ) as ChangeRulesState["values"],
         ruleErrors: changed.errors.map(boardRuleErrorMessage),
       };
-    case "BoardNotDraftError":
-      refresh();
-      return { error: BOARD_NOT_DRAFT };
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
@@ -278,9 +266,6 @@ export async function changeBoardLayout(
         revision: board.revision,
         layoutErrors: layoutErrors(changed.errors, layout),
       };
-    case "BoardNotDraftError":
-      refresh();
-      return { error: BOARD_NOT_DRAFT };
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
@@ -354,9 +339,9 @@ export async function deleteBoard(
 }
 
 export async function publishBoard(
-  _previous: PublishState,
+  _previous: Notice,
   form: FormData,
-): Promise<PublishState> {
+): Promise<Notice> {
   const board = target(form);
   if (board === undefined) {
     return { error: INVALID_TARGET };
@@ -371,12 +356,6 @@ export async function publishBoard(
   switch (published.__typename) {
     case "PublishBoardSuccess":
       return showChanged(published.id, published.revision, "公開しました");
-    case "BoardNotPublishableError":
-      return {
-        error: BOARD_NOT_PUBLISHABLE,
-        revision: board.revision,
-        problems: published.problems,
-      };
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };

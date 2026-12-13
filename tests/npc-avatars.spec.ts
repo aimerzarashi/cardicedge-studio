@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { loginAsOperator, uniqueName } from "./card";
+import { section } from "./deck";
 import {
   closeEditor,
   expectClosed,
@@ -7,10 +8,9 @@ import {
   statusActions,
 } from "./edit-dialog";
 import { expect, test } from "./fixtures";
-import { createNpcAvatar, createPublishableNpcAvatar } from "./npc-avatar";
+import { createNpcAvatar } from "./npc-avatar";
 import { createPublishedNpcDeck } from "./npc-deck";
 import { createPublishedNpcMindset } from "./npc-mindset";
-import { section } from "./preset-deck";
 
 // 前準備の NPC のアバターは GraphQL で入れ（tests/npc-avatar.ts）、確かめる画面の操作だけを画面でする。
 // 画面で登録する流れは、1 本目のテストで確かめている。名前は 20 文字までのため、uniqueName の元は短くする
@@ -26,15 +26,13 @@ function detail(page: Page, term: string) {
     .locator("xpath=following-sibling::dd[1]");
 }
 
-// 公開中・使用不可では、名前・使うデッキ・使う思考パターンの編集と削除を出さない
-async function expectNoEditors(page: Page) {
-  for (const name of [
-    "名前を編集する",
-    "使うデッキを編集する",
-    "使う思考パターンを編集する",
-  ]) {
-    await expect(page.getByRole("button", { name })).toHaveCount(0);
-    await expect(page.getByRole("link", { name })).toHaveCount(0);
+// 公開中・使用不可でも、名前・使うデッキ・使う思考パターンの編集は出し、削除だけを出さない（core#226）
+async function expectEditorsWithoutDelete(page: Page) {
+  await expect(
+    page.getByRole("button", { name: "名前を編集する" }),
+  ).toBeVisible();
+  for (const name of ["使うデッキを編集する", "使う思考パターンを編集する"]) {
+    await expect(page.getByRole("link", { name })).toBeVisible();
   }
   await expect(
     statusActions(page).getByRole("button", { name: "削除する" }),
@@ -96,24 +94,31 @@ test("名前を変えると詳細の見出しと入力欄が新しい名前に�
   await expect(reopened.getByLabel("名前")).toHaveValue(renamed);
 });
 
-test("公開すると変更と削除ができなくなり、使用不可にすると公開し直せる", async ({
+test("デッキを割り当てていなくても公開でき、公開中・使用不可でも名前と割り当てを変えられ、削除だけができない", async ({
   page,
 }) => {
   await loginAsOperator(page);
-  await page.goto(
-    await createPublishableNpcAvatar(page, uniqueName("炎の剣士")),
-  );
+  await page.goto(await createNpcAvatar(page, uniqueName("炎の剣士")));
 
+  // 使うデッキ・思考パターンが使えるかは部屋の席で選ぶときに確かめるため、公開では確かめない（core#226）
   const publish = statusActions(page);
   await publish.getByRole("button", { name: "公開する" }).click();
   await expect(publish.getByText("公開しました")).toBeVisible();
   await expect(detail(page, "状態")).toHaveText("公開中");
-  await expectNoEditors(page);
+  await expectEditorsWithoutDelete(page);
 
   await publish.getByRole("button", { name: "使用不可にする" }).click();
   await expect(publish.getByText("使用不可にしました")).toBeVisible();
   await expect(detail(page, "状態")).toHaveText("使用不可");
-  await expectNoEditors(page);
+  await expectEditorsWithoutDelete(page);
+  const renamed = uniqueName("森の番人");
+  const rename = await openEditor(page, "名前を編集する", (d) =>
+    d.getByLabel("名前"),
+  );
+  await rename.getByLabel("名前").fill(renamed);
+  await rename.getByRole("button", { name: "名前を変える" }).click();
+  await expectClosed(rename);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(renamed);
 
   await publish.getByRole("button", { name: "公開する" }).click();
   await expect(detail(page, "状態")).toHaveText("公開中");
@@ -209,20 +214,6 @@ test("公開中の NPC の思考パターンを探して割り当てると使う
   ).toBeVisible();
 });
 
-test("デッキを割り当てていない NPC のアバターを公開しようとすると、割り当ての誤りが出て準備中のまま", async ({
-  page,
-}) => {
-  await loginAsOperator(page);
-  await page.goto(await createNpcAvatar(page, uniqueName("見習い")));
-
-  await statusActions(page).getByRole("button", { name: "公開する" }).click();
-
-  await expect(
-    statusActions(page).getByText("使うデッキを割り当ててから公開してください"),
-  ).toBeVisible();
-  await expect(detail(page, "状態")).toHaveText("準備中");
-});
-
 test("状態で絞り込むと、その状態の NPC のアバターだけが出る", async ({
   page,
 }) => {
@@ -271,31 +262,35 @@ test("削除を確かめてから削除すると一覧の画面に移り、詳�
   }).toPass();
 });
 
-test("ほかの画面で先に公開されていると、名前は変わらず、最新の状態に切り替わって変更の欄が無くなる", async ({
+test("ほかの画面で先に名前を変えられていると、名前は変わらず、最新の名前に切り替わる", async ({
   page,
 }) => {
   await loginAsOperator(page);
-  const name = uniqueName("炎の剣士");
-  const avatarURL = await createPublishableNpcAvatar(page, name);
+  const avatarURL = await createNpcAvatar(page, uniqueName("炎の剣士"));
   await page.goto(avatarURL);
   const other = await page.context().newPage();
   await other.goto(avatarURL);
-  await expect(other.getByRole("heading", { level: 1 })).toHaveText(name);
   const stale = other.getByRole("dialog");
   await expect(async () => {
     await other.getByRole("button", { name: "名前を編集する" }).click();
     await expect(stale.getByLabel("名前")).toBeVisible({ timeout: 1000 });
   }).toPass();
-  const publish = statusActions(page);
-  await publish.getByRole("button", { name: "公開する" }).click();
-  await expect(publish.getByText("公開しました")).toBeVisible();
+  const first = uniqueName("森の番人");
+  const rename = await openEditor(page, "名前を編集する", (d) =>
+    d.getByLabel("名前"),
+  );
+  await rename.getByLabel("名前").fill(first);
+  await rename.getByRole("button", { name: "名前を変える" }).click();
+  await expectClosed(rename);
 
   // もう 1 つのページは、変わる前の詳細のままダイアログを開いておいた（開き直すと読み直して、変わった後の版になる）
-  await stale.getByLabel("名前").fill(uniqueName("森の番人"));
+  await stale.getByLabel("名前").fill(uniqueName("見習い"));
   await stale.getByRole("button", { name: "名前を変える" }).click();
 
-  // 公開すると revision が進むため、先に変えられたことになり、出し直した画面は公開中のものになる
-  await expect(detail(other, "状態")).toHaveText("公開中");
-  await expect(stale).toHaveCount(0);
-  await expect(other.getByRole("heading", { level: 1 })).toHaveText(name);
+  // 名前の変更どうしは同じ名前の持ち主のタグを書くため、先に変えられたことになり、出し直した画面は先の名前になる。
+  // 名前はどの状態でも変えられるので、ダイアログは開いたまま理由を出す
+  await expect(
+    stale.getByText("ほかの操作で変わっていたため、変えませんでした"),
+  ).toBeVisible();
+  await expect(other.getByRole("heading", { level: 1 })).toHaveText(first);
 });

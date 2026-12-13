@@ -22,7 +22,6 @@ import {
   STARTER_SET_NOT_DRAFT,
   starterSetItemErrorMessage,
   starterSetLimitReachedMessage,
-  starterSetPublishErrorMessage,
 } from "../../messages";
 import { waitStarterSet } from "../wait-starter-set";
 
@@ -65,11 +64,6 @@ const publishStarterSetMutation = graphql(`
       ... on StarterSetLimitReachedError {
         max
       }
-      ... on ValidationErrors {
-        errors {
-          __typename
-        }
-      }
     }
   }
 `);
@@ -89,7 +83,7 @@ const retireStarterSetMutation = graphql(`
 // 操作の結果の revision が詳細に届いてから出し直す（届く前に出し直すと、古い revision のまま次の操作をしてしまう）
 async function showChanged(
   id: string,
-  revision: number,
+  revision: string,
   status: string,
 ): Promise<Notice> {
   const reached = await waitStarterSet(id, revision);
@@ -130,9 +124,6 @@ export async function renameStarterSet(
         value: name,
         nameError: NAME_ALREADY_IN_USE,
       };
-    case "StarterSetNotDraftError":
-      refresh();
-      return { error: STARTER_SET_NOT_DRAFT };
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
@@ -196,8 +187,6 @@ export async function publishStarterSet(
   switch (published.__typename) {
     case "PublishStarterSetSuccess":
       return showChanged(published.id, published.revision, "公開しました");
-    case "ValidationErrors":
-      return { error: starterSetPublishErrorMessage(published.errors) };
     case "StarterSetLimitReachedError":
       return { error: starterSetLimitReachedMessage(published.max) };
     case "RevisionConflictError":
@@ -290,9 +279,6 @@ export async function setStarterSetGrantDecks(
     case "ValidationErrors":
       refresh();
       return { error: starterSetItemErrorMessage(changed.errors, "デッキ") };
-    case "StarterSetNotDraftError":
-      refresh();
-      return { error: STARTER_SET_NOT_DRAFT };
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
@@ -331,9 +317,6 @@ export async function setStarterSetUnlockBoards(
     case "ValidationErrors":
       refresh();
       return { error: starterSetItemErrorMessage(changed.errors, "ボード") };
-    case "StarterSetNotDraftError":
-      refresh();
-      return { error: STARTER_SET_NOT_DRAFT };
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
@@ -372,9 +355,6 @@ export async function setStarterSetUnlockNpcAvatars(
     case "ValidationErrors":
       refresh();
       return { error: starterSetItemErrorMessage(changed.errors, "NPC") };
-    case "StarterSetNotDraftError":
-      refresh();
-      return { error: STARTER_SET_NOT_DRAFT };
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
