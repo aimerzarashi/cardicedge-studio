@@ -142,6 +142,8 @@ export default async function NpcDeckPage({
       ...(name !== "" && { nameContains: name }),
       // 1 つも選ばなければすべての種類（core は空のリストを入力の誤りにするため送らない）
       ...(types.length > 0 && { types }),
+      // 新しく入れられるのは公開中のカードだけで（core#228）、入れられないカードを候補に出さないため
+      statuses: ["PUBLISHED"],
     },
     // 1 ページは 3 列 × 4 段（ダイアログを縦にスクロールさせない。見せ方の都合の値。2026-11-30 オーナー。studio#111）
     first: 12,

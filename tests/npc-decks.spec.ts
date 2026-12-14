@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { loginAsOperator, uniqueName } from "./card";
+import { createDraftCreatures, loginAsOperator, uniqueName } from "./card";
 import { searchCards, section } from "./deck";
 import { expectClosed, openEditor, statusActions } from "./edit-dialog";
 import { expect, test } from "./fixtures";
@@ -67,13 +67,18 @@ test("名前を変えると詳細の見出しと入力欄が新しい名前に�
   await expect(reopened.getByLabel("名前")).toHaveValue(renamed);
 });
 
-test("カードを探して枚数を保存すると入れたカードに出て、0 にすると外れる", async ({
+test("公開中のカードだけを探して枚数を保存すると入れたカードに出て、0 にすると外れる", async ({
   page,
 }) => {
   await loginAsOperator(page);
   const { id, names: cards } = await createTenCreatures(page);
+  // 新しく入れられるのは公開中のカードだけなので（core#228）、同じ名前で探しても準備中のカードは出ない
+  await createDraftCreatures(page, [`draft-${id}`], id);
   const deckURL = await createNpcDeck(page, uniqueName("火・地"));
   await searchCards(page, deckURL, id, 10);
+  await expect(
+    section(page, "カードを探す").getByText(`draft-${id}`),
+  ).toHaveCount(0);
   const candidates = section(page, "カードを探す");
   for (const card of cards) {
     await candidates.getByLabel(`${card}の枚数`).fill("4");
