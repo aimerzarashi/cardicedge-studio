@@ -61,6 +61,8 @@ export function cardErrorMessage(error: FieldError): string {
       return "このカードは見つかりません";
     case "FieldDuplicated":
       return "同じカードが 2 回入っています";
+    case "FieldUnavailable":
+      return "公開中でないカードは新しく入れられません";
     default:
       return "入力が正しくありません";
   }

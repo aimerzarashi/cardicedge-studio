@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import {
   boardPublishProblemMessage,
   boardRuleErrorMessage,
+  cardErrorMessage,
   elementsErrorMessage,
   NAME_ALREADY_IN_USE,
   nameErrorMessage,
@@ -323,6 +324,15 @@ describe("weightErrorMessage", () => {
     assert.equal(
       weightErrorMessage({ __typename: "FieldOutOfRange", min: 0, max: 100 }),
       "重みは 0〜100 の整数にしてください",
+    );
+  });
+});
+
+describe("cardErrorMessage", () => {
+  it("公開中でないカードは、新しく入れられないと知らせる", () => {
+    assert.equal(
+      cardErrorMessage({ __typename: "FieldUnavailable" }),
+      "公開中でないカードは新しく入れられません",
     );
   });
 });
