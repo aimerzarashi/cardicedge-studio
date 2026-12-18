@@ -85,27 +85,13 @@ const changeCardRarityMutation = graphql(`
   }
 `);
 
-const changeCreatureItemRestrictionsMutation = graphql(`
-  mutation ChangeCreatureItemRestrictions(
-    $input: ChangeCreatureItemRestrictionsInput!
+const changeCreatureRestrictionsMutation = graphql(`
+  mutation ChangeCreatureRestrictions(
+    $input: ChangeCreatureRestrictionsInput!
   ) {
-    changeCreatureItemRestrictions(input: $input) {
+    changeCreatureRestrictions(input: $input) {
       __typename
-      ... on ChangeCreatureItemRestrictionsSuccess {
-        id
-        revision
-      }
-    }
-  }
-`);
-
-const changeCreaturePlacementRestrictionsMutation = graphql(`
-  mutation ChangeCreaturePlacementRestrictions(
-    $input: ChangeCreaturePlacementRestrictionsInput!
-  ) {
-    changeCreaturePlacementRestrictions(input: $input) {
-      __typename
-      ... on ChangeCreaturePlacementRestrictionsSuccess {
+      ... on ChangeCreatureRestrictionsSuccess {
         id
         revision
       }
@@ -387,54 +373,40 @@ export async function changeCreatureElements(
   }
 }
 
-export async function changeCreatureItemRestrictions(
+export async function changeCreatureRestrictions(
   _previous: Notice,
   form: FormData,
 ): Promise<Notice> {
   const card = target(form);
-  const values = form.getAll("itemRestrictions").map(String);
+  const itemValues = form.getAll("itemRestrictions").map(String);
+  const placementValues = form.getAll("placementRestrictions").map(String);
   // 知らない値は改ざんされた送信なので送らない
-  const itemRestrictions = values.filter(isItemCategory);
-  if (card === undefined || itemRestrictions.length !== values.length) {
+  const itemRestrictions = itemValues.filter(isItemCategory);
+  const placementRestrictions = placementValues.filter(
+    isPlacementRestrictionElement,
+  );
+  if (
+    card === undefined ||
+    itemRestrictions.length !== itemValues.length ||
+    placementRestrictions.length !== placementValues.length
+  ) {
     return { error: INVALID_TARGET };
   }
 
-  const result = await callCore(changeCreatureItemRestrictionsMutation, {
-    input: { id: card.id, revision: card.revision, itemRestrictions },
+  const result = await callCore(changeCreatureRestrictionsMutation, {
+    input: {
+      id: card.id,
+      revision: card.revision,
+      itemRestrictions,
+      placementRestrictions,
+    },
   });
   if (!result.ok) {
     return { error: CORE_UNAVAILABLE };
   }
-  const changed = result.data.changeCreatureItemRestrictions;
+  const changed = result.data.changeCreatureRestrictions;
   switch (changed.__typename) {
-    case "ChangeCreatureItemRestrictionsSuccess":
-      return showChanged(card.id, changed.revision);
-    default:
-      return failed(changed.__typename);
-  }
-}
-
-export async function changeCreaturePlacementRestrictions(
-  _previous: Notice,
-  form: FormData,
-): Promise<Notice> {
-  const card = target(form);
-  const values = form.getAll("placementRestrictions").map(String);
-  // 知らない値は改ざんされた送信なので送らない
-  const placementRestrictions = values.filter(isPlacementRestrictionElement);
-  if (card === undefined || placementRestrictions.length !== values.length) {
-    return { error: INVALID_TARGET };
-  }
-
-  const result = await callCore(changeCreaturePlacementRestrictionsMutation, {
-    input: { id: card.id, revision: card.revision, placementRestrictions },
-  });
-  if (!result.ok) {
-    return { error: CORE_UNAVAILABLE };
-  }
-  const changed = result.data.changeCreaturePlacementRestrictions;
-  switch (changed.__typename) {
-    case "ChangeCreaturePlacementRestrictionsSuccess":
+    case "ChangeCreatureRestrictionsSuccess":
       return showChanged(card.id, changed.revision);
     default:
       return failed(changed.__typename);
