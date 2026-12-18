@@ -12,6 +12,7 @@ import { callCore } from "@/lib/core";
 import { type Notice, type RenameDeckState, target } from "../../deck-form";
 import {
   CORE_UNAVAILABLE,
+  DELETED,
   FORBIDDEN,
   INVALID_STATUS_TRANSITION,
   INVALID_TARGET,
@@ -127,6 +128,9 @@ export async function renameStarterSet(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
+    // 出し直すと「見つからない」になり、削除されたことが分からないため、出し直さずに知らせる
+    case "StarterSetDeletedError":
+      return { error: DELETED };
     // 画面を出し直すと「見つからない」になる
     case "StarterSetNotFoundError":
       refresh();
@@ -161,6 +165,8 @@ export async function deleteStarterSet(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
+    case "StarterSetDeletedError":
+      return { error: DELETED };
     case "StarterSetNotFoundError":
       refresh();
       return {};
@@ -192,6 +198,8 @@ export async function publishStarterSet(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
+    case "StarterSetDeletedError":
+      return { error: DELETED };
     case "StarterSetNotFoundError":
       refresh();
       return {};
@@ -224,6 +232,8 @@ export async function retireStarterSet(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
+    case "StarterSetDeletedError":
+      return { error: DELETED };
     case "StarterSetNotFoundError":
       refresh();
       return {};
@@ -282,6 +292,8 @@ export async function setStarterSetGrantDecks(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
+    case "StarterSetDeletedError":
+      return { error: DELETED };
     case "StarterSetNotFoundError":
       refresh();
       return {};
@@ -320,6 +332,8 @@ export async function setStarterSetUnlockBoards(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
+    case "StarterSetDeletedError":
+      return { error: DELETED };
     case "StarterSetNotFoundError":
       refresh();
       return {};
@@ -358,6 +372,8 @@ export async function setStarterSetUnlockNpcAvatars(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
+    case "StarterSetDeletedError":
+      return { error: DELETED };
     case "StarterSetNotFoundError":
       refresh();
       return {};

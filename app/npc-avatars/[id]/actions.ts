@@ -12,6 +12,7 @@ import { callCore } from "@/lib/core";
 import { type Notice, type RenameDeckState, target } from "../../deck-form";
 import {
   CORE_UNAVAILABLE,
+  DELETED,
   FORBIDDEN,
   INVALID_STATUS_TRANSITION,
   INVALID_TARGET,
@@ -112,6 +113,9 @@ export async function renameNpcAvatar(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
+    // 出し直すと「見つからない」になり、削除されたことが分からないため、出し直さずに知らせる
+    case "NpcAvatarDeletedError":
+      return { error: DELETED };
     // 画面を出し直すと「見つからない」になる
     case "NpcAvatarNotFoundError":
       refresh();
@@ -146,6 +150,8 @@ export async function deleteNpcAvatar(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
+    case "NpcAvatarDeletedError":
+      return { error: DELETED };
     case "NpcAvatarNotFoundError":
       refresh();
       return {};
@@ -175,6 +181,8 @@ export async function publishNpcAvatar(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
+    case "NpcAvatarDeletedError":
+      return { error: DELETED };
     case "NpcAvatarNotFoundError":
       refresh();
       return {};
@@ -207,6 +215,8 @@ export async function retireNpcAvatar(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
+    case "NpcAvatarDeletedError":
+      return { error: DELETED };
     case "NpcAvatarNotFoundError":
       refresh();
       return {};
@@ -254,6 +264,8 @@ export async function setNpcAvatarDecks(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
+    case "NpcAvatarDeletedError":
+      return { error: DELETED };
     case "NpcAvatarNotFoundError":
       refresh();
       return {};
@@ -301,6 +313,8 @@ export async function setNpcAvatarMindsets(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
+    case "NpcAvatarDeletedError":
+      return { error: DELETED };
     case "NpcAvatarNotFoundError":
       refresh();
       return {};

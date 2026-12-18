@@ -14,6 +14,7 @@ import {
   BOARD_NOT_DRAFT,
   boardRuleErrorMessage,
   CORE_UNAVAILABLE,
+  DELETED,
   FORBIDDEN,
   INVALID_STATUS_TRANSITION,
   INVALID_TARGET,
@@ -184,6 +185,9 @@ export async function renameBoard(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
+    // 出し直すと「見つからない」になり、削除されたことが分からないため、出し直さずに知らせる
+    case "BoardDeletedError":
+      return { error: DELETED };
     // 画面を出し直すと「見つからない」になる
     case "BoardNotFoundError":
       refresh();
@@ -228,6 +232,8 @@ export async function changeBoardDefaultRules(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
+    case "BoardDeletedError":
+      return { error: DELETED };
     case "BoardNotFoundError":
       refresh();
       return {};
@@ -269,6 +275,8 @@ export async function changeBoardLayout(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
+    case "BoardDeletedError":
+      return { error: DELETED };
     case "BoardNotFoundError":
       refresh();
       return {};
@@ -330,6 +338,8 @@ export async function deleteBoard(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
+    case "BoardDeletedError":
+      return { error: DELETED };
     case "BoardNotFoundError":
       refresh();
       return {};
@@ -359,6 +369,8 @@ export async function publishBoard(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
+    case "BoardDeletedError":
+      return { error: DELETED };
     case "BoardNotFoundError":
       refresh();
       return {};
@@ -391,6 +403,8 @@ export async function retireBoard(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
+    case "BoardDeletedError":
+      return { error: DELETED };
     case "BoardNotFoundError":
       refresh();
       return {};

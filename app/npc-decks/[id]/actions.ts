@@ -18,6 +18,7 @@ import {
 } from "../../deck-form";
 import {
   CORE_UNAVAILABLE,
+  DELETED,
   FORBIDDEN,
   INVALID_STATUS_TRANSITION,
   INVALID_TARGET,
@@ -116,6 +117,9 @@ export async function renameNpcDeck(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
+    // 出し直すと「見つからない」になり、削除されたことが分からないため、出し直さずに知らせる
+    case "NpcDeckDeletedError":
+      return { error: DELETED };
     // 画面を出し直すと「見つからない」になる
     case "NpcDeckNotFoundError":
       refresh();
@@ -163,6 +167,8 @@ export async function setNpcDeckCardCounts(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
+    case "NpcDeckDeletedError":
+      return { error: DELETED };
     case "NpcDeckNotFoundError":
       refresh();
       return {};
@@ -196,6 +202,8 @@ export async function deleteNpcDeck(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
+    case "NpcDeckDeletedError":
+      return { error: DELETED };
     case "NpcDeckNotFoundError":
       refresh();
       return {};
@@ -225,6 +233,8 @@ export async function publishNpcDeck(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
+    case "NpcDeckDeletedError":
+      return { error: DELETED };
     case "NpcDeckNotFoundError":
       refresh();
       return {};
@@ -257,6 +267,8 @@ export async function retireNpcDeck(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
+    case "NpcDeckDeletedError":
+      return { error: DELETED };
     case "NpcDeckNotFoundError":
       refresh();
       return {};
