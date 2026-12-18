@@ -210,20 +210,12 @@ export type ChangeCreatureElementsInput = {
   revision: string;
 };
 
-/** クリーチャーのアイテム制限を変える入力 */
-export type ChangeCreatureItemRestrictionsInput = {
+/** クリーチャーのアイテム制限と配置制限を変える入力（2 つは一緒に変える。片方だけ変えるときも、もう片方は今の値を渡す） */
+export type ChangeCreatureRestrictionsInput = {
   /** クリーチャーの公開用の ID */
   id: string;
   /** 変えた後のアイテム制限（持てないアイテムの分類。重複なし。無しは空） */
   itemRestrictions: Array<ItemCategory>;
-  /** 画面が見ていたクリーチャーの revision */
-  revision: string;
-};
-
-/** クリーチャーの配置制限を変える入力 */
-export type ChangeCreaturePlacementRestrictionsInput = {
-  /** クリーチャーの公開用の ID */
-  id: string;
   /** 変えた後の配置制限（置けない土地の属性。火・地・水・風で重複なし。無しは空） */
   placementRestrictions: Array<BoardTileElement>;
   /** 画面が見ていたクリーチャーの revision */
@@ -467,8 +459,8 @@ export type GrantDeckFilter = {
 };
 
 /**
- * 配布デッキの状態。名前・カードはどの状態でも変えられる。準備中は決まり（40 枚等）を満たさなくてよい。公開中は決まりを満たし（カードの枚数を変えるときも公開と同じ決まりで確かめる）、
- * 新しいプレイヤーに配る。使用不可は配らない（配り済みのデッキはプレイヤーの持ち物なので変わらない）
+ * 配布デッキの状態。名前・カードはどの状態でも変えられ、決まり（40 枚等）は公開のときに確かめない（配るときに確かめる）。
+ * 公開中は新しいプレイヤーに配る。使用不可は配らない（配り済みのデッキはプレイヤーの持ち物なので変わらない）
  */
 export type GrantDeckStatus =
   /** 準備中（登録したときの状態） */
@@ -575,7 +567,7 @@ export type NpcDeckFilter = {
 };
 
 /**
- * NPC のデッキの状態。名前・カードはどの状態でも変えられる。準備中は決まり（40 枚等）を満たさなくてよい。公開中は決まりを満たす（カードの枚数を変えるときも公開と同じ決まりで確かめる）。
+ * NPC のデッキの状態。名前・カードはどの状態でも変えられ、決まり（40 枚等）は公開のときに確かめない（使うときに確かめる）。
  * 公開中の数に上限は無い。使用不可は新しい対戦に使わない
  */
 export type NpcDeckStatus =
@@ -869,7 +861,7 @@ export type RetireStarterSetInput = {
 
 /** 配布デッキのカードの枚数を変える入力 */
 export type SetGrantDeckCardCountsInput = {
-  /** 変えるカードだけの一覧（40 件まで。変えないカードは含めなくてよい。同じカードを 2 回入れると入力の誤り。空なら何も変えない。変えた後の枚数の合計が 40 を超えると入力の誤り。新しく入れる・増やすカードは公開中だけ。公開中のデッキは、変えた後の合計がちょうど 40 枚で、入っているカードがすべて公開中でなければ、公開と同じく項目 cards の入力の誤り） */
+  /** 変えるカードだけの一覧（40 件まで。変えないカードは含めなくてよい。同じカードを 2 回入れると入力の誤り。空なら何も変えない。変えた後の枚数の合計が 40 を超えると入力の誤り。新しく入れるカード（今入っていないカード）は公開中だけで、準備中・使用不可は cards.N.cardId の FieldUnavailable。今入っているカードは使用不可になっていても残せ、枚数も変えられる） */
   cards: Array<DeckCardCountInput>;
   /** 配布デッキの公開用の ID */
   id: string;
@@ -899,7 +891,7 @@ export type SetNpcAvatarMindsetsInput = {
 
 /** NPC のデッキのカードの枚数を変える入力 */
 export type SetNpcDeckCardCountsInput = {
-  /** 変えるカードだけの一覧（40 件まで。変えないカードは含めなくてよい。同じカードを 2 回入れると入力の誤り。空なら何も変えない。変えた後の枚数の合計が 40 を超えると入力の誤り。新しく入れる・増やすカードは公開中だけ。公開中のデッキは、変えた後の合計がちょうど 40 枚で、入っているカードがすべて公開中でなければ、公開と同じく項目 cards の入力の誤り） */
+  /** 変えるカードだけの一覧（40 件まで。変えないカードは含めなくてよい。同じカードを 2 回入れると入力の誤り。空なら何も変えない。変えた後の枚数の合計が 40 を超えると入力の誤り。新しく入れるカード（今入っていないカード）は公開中だけで、準備中・使用不可は cards.N.cardId の FieldUnavailable。今入っているカードは使用不可になっていても残せ、枚数も変えられる） */
   cards: Array<DeckCardCountInput>;
   /** NPC のデッキの公開用の ID */
   id: string;
@@ -1004,6 +996,7 @@ export type RenameBoardMutationVariables = Exact<{
 
 
 export type RenameBoardMutation = { renameBoard:
+    | { __typename: 'BoardDeletedError' }
     | { __typename: 'BoardNameAlreadyInUseError' }
     | { __typename: 'BoardNotFoundError' }
     | { __typename: 'ForbiddenError' }
@@ -1036,6 +1029,7 @@ export type ChangeBoardDefaultRulesMutationVariables = Exact<{
 
 
 export type ChangeBoardDefaultRulesMutation = { changeBoardDefaultRules:
+    | { __typename: 'BoardDeletedError' }
     | { __typename: 'BoardNotFoundError' }
     | { __typename: 'ChangeBoardDefaultRulesSuccess', id: string, revision: string }
     | { __typename: 'ForbiddenError' }
@@ -1101,6 +1095,7 @@ export type DeleteBoardMutationVariables = Exact<{
 
 
 export type DeleteBoardMutation = { deleteBoard:
+    | { __typename: 'BoardDeletedError' }
     | { __typename: 'BoardNotDraftError' }
     | { __typename: 'BoardNotFoundError' }
     | { __typename: 'DeleteBoardSuccess' }
@@ -1114,6 +1109,7 @@ export type RetireBoardMutationVariables = Exact<{
 
 
 export type RetireBoardMutation = { retireBoard:
+    | { __typename: 'BoardDeletedError' }
     | { __typename: 'BoardNotFoundError' }
     | { __typename: 'ForbiddenError' }
     | { __typename: 'InvalidBoardStatusTransitionError' }
@@ -1164,6 +1160,7 @@ export type ChangeBoardLayoutMutationVariables = Exact<{
 
 
 export type ChangeBoardLayoutMutation = { changeBoardLayout:
+    | { __typename: 'BoardDeletedError' }
     | { __typename: 'BoardNotFoundError' }
     | { __typename: 'ChangeBoardLayoutSuccess', id: string, revision: string }
     | { __typename: 'ForbiddenError' }
@@ -1195,6 +1192,7 @@ export type PublishBoardMutationVariables = Exact<{
 
 
 export type PublishBoardMutation = { publishBoard:
+    | { __typename: 'BoardDeletedError' }
     | { __typename: 'BoardNotFoundError' }
     | { __typename: 'ForbiddenError' }
     | { __typename: 'PublishBoardSuccess', id: string, revision: string }
@@ -1291,27 +1289,14 @@ export type ChangeCardRarityMutation = { changeCardRarity:
     | { __typename: 'RevisionConflictError' }
    };
 
-export type ChangeCreatureItemRestrictionsMutationVariables = Exact<{
-  input: ChangeCreatureItemRestrictionsInput;
+export type ChangeCreatureRestrictionsMutationVariables = Exact<{
+  input: ChangeCreatureRestrictionsInput;
 }>;
 
 
-export type ChangeCreatureItemRestrictionsMutation = { changeCreatureItemRestrictions:
+export type ChangeCreatureRestrictionsMutation = { changeCreatureRestrictions:
     | { __typename: 'CardNotFoundError' }
-    | { __typename: 'ChangeCreatureItemRestrictionsSuccess', id: string, revision: string }
-    | { __typename: 'ForbiddenError' }
-    | { __typename: 'RevisionConflictError' }
-    | { __typename: 'ValidationErrors' }
-   };
-
-export type ChangeCreaturePlacementRestrictionsMutationVariables = Exact<{
-  input: ChangeCreaturePlacementRestrictionsInput;
-}>;
-
-
-export type ChangeCreaturePlacementRestrictionsMutation = { changeCreaturePlacementRestrictions:
-    | { __typename: 'CardNotFoundError' }
-    | { __typename: 'ChangeCreaturePlacementRestrictionsSuccess', id: string, revision: string }
+    | { __typename: 'ChangeCreatureRestrictionsSuccess', id: string, revision: string }
     | { __typename: 'ForbiddenError' }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'ValidationErrors' }
@@ -1715,6 +1700,7 @@ export type RenameGrantDeckMutationVariables = Exact<{
 
 export type RenameGrantDeckMutation = { renameGrantDeck:
     | { __typename: 'ForbiddenError' }
+    | { __typename: 'GrantDeckDeletedError' }
     | { __typename: 'GrantDeckNameAlreadyInUseError' }
     | { __typename: 'GrantDeckNotFoundError' }
     | { __typename: 'RenameGrantDeckSuccess', id: string, revision: string }
@@ -1748,6 +1734,7 @@ export type DeleteGrantDeckMutationVariables = Exact<{
 export type DeleteGrantDeckMutation = { deleteGrantDeck:
     | { __typename: 'DeleteGrantDeckSuccess' }
     | { __typename: 'ForbiddenError' }
+    | { __typename: 'GrantDeckDeletedError' }
     | { __typename: 'GrantDeckNotDraftError' }
     | { __typename: 'GrantDeckNotFoundError' }
     | { __typename: 'RevisionConflictError' }
@@ -1760,6 +1747,7 @@ export type RetireGrantDeckMutationVariables = Exact<{
 
 export type RetireGrantDeckMutation = { retireGrantDeck:
     | { __typename: 'ForbiddenError' }
+    | { __typename: 'GrantDeckDeletedError' }
     | { __typename: 'GrantDeckNotFoundError' }
     | { __typename: 'InvalidGrantDeckStatusTransitionError' }
     | { __typename: 'RetireGrantDeckSuccess', id: string, revision: string }
@@ -1846,6 +1834,7 @@ export type SetGrantDeckCardCountsMutationVariables = Exact<{
 
 export type SetGrantDeckCardCountsMutation = { setGrantDeckCardCounts:
     | { __typename: 'ForbiddenError' }
+    | { __typename: 'GrantDeckDeletedError' }
     | { __typename: 'GrantDeckNotFoundError' }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'SetGrantDeckCardCountsSuccess', id: string, revision: string }
@@ -1877,6 +1866,7 @@ export type PublishGrantDeckMutationVariables = Exact<{
 
 export type PublishGrantDeckMutation = { publishGrantDeck:
     | { __typename: 'ForbiddenError' }
+    | { __typename: 'GrantDeckDeletedError' }
     | { __typename: 'GrantDeckNotFoundError' }
     | { __typename: 'PublishGrantDeckSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
@@ -1931,6 +1921,7 @@ export type RenameNpcAvatarMutationVariables = Exact<{
 
 export type RenameNpcAvatarMutation = { renameNpcAvatar:
     | { __typename: 'ForbiddenError' }
+    | { __typename: 'NpcAvatarDeletedError' }
     | { __typename: 'NpcAvatarNameAlreadyInUseError' }
     | { __typename: 'NpcAvatarNotFoundError' }
     | { __typename: 'RenameNpcAvatarSuccess', id: string, revision: string }
@@ -1964,6 +1955,7 @@ export type DeleteNpcAvatarMutationVariables = Exact<{
 export type DeleteNpcAvatarMutation = { deleteNpcAvatar:
     | { __typename: 'DeleteNpcAvatarSuccess' }
     | { __typename: 'ForbiddenError' }
+    | { __typename: 'NpcAvatarDeletedError' }
     | { __typename: 'NpcAvatarNotDraftError' }
     | { __typename: 'NpcAvatarNotFoundError' }
     | { __typename: 'RevisionConflictError' }
@@ -1977,6 +1969,7 @@ export type RetireNpcAvatarMutationVariables = Exact<{
 export type RetireNpcAvatarMutation = { retireNpcAvatar:
     | { __typename: 'ForbiddenError' }
     | { __typename: 'InvalidNpcAvatarStatusTransitionError' }
+    | { __typename: 'NpcAvatarDeletedError' }
     | { __typename: 'NpcAvatarNotFoundError' }
     | { __typename: 'RetireNpcAvatarSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
@@ -2067,6 +2060,7 @@ export type SetNpcAvatarDecksMutationVariables = Exact<{
 
 export type SetNpcAvatarDecksMutation = { setNpcAvatarDecks:
     | { __typename: 'ForbiddenError' }
+    | { __typename: 'NpcAvatarDeletedError' }
     | { __typename: 'NpcAvatarNotFoundError' }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'SetNpcAvatarDecksSuccess', id: string, revision: string }
@@ -2098,6 +2092,7 @@ export type SetNpcAvatarMindsetsMutationVariables = Exact<{
 
 export type SetNpcAvatarMindsetsMutation = { setNpcAvatarMindsets:
     | { __typename: 'ForbiddenError' }
+    | { __typename: 'NpcAvatarDeletedError' }
     | { __typename: 'NpcAvatarNotFoundError' }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'SetNpcAvatarMindsetsSuccess', id: string, revision: string }
@@ -2129,6 +2124,7 @@ export type PublishNpcAvatarMutationVariables = Exact<{
 
 export type PublishNpcAvatarMutation = { publishNpcAvatar:
     | { __typename: 'ForbiddenError' }
+    | { __typename: 'NpcAvatarDeletedError' }
     | { __typename: 'NpcAvatarNotFoundError' }
     | { __typename: 'PublishNpcAvatarSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
@@ -2153,6 +2149,7 @@ export type RenameNpcDeckMutationVariables = Exact<{
 
 export type RenameNpcDeckMutation = { renameNpcDeck:
     | { __typename: 'ForbiddenError' }
+    | { __typename: 'NpcDeckDeletedError' }
     | { __typename: 'NpcDeckNameAlreadyInUseError' }
     | { __typename: 'NpcDeckNotFoundError' }
     | { __typename: 'RenameNpcDeckSuccess', id: string, revision: string }
@@ -2186,6 +2183,7 @@ export type DeleteNpcDeckMutationVariables = Exact<{
 export type DeleteNpcDeckMutation = { deleteNpcDeck:
     | { __typename: 'DeleteNpcDeckSuccess' }
     | { __typename: 'ForbiddenError' }
+    | { __typename: 'NpcDeckDeletedError' }
     | { __typename: 'NpcDeckNotDraftError' }
     | { __typename: 'NpcDeckNotFoundError' }
     | { __typename: 'RevisionConflictError' }
@@ -2199,6 +2197,7 @@ export type RetireNpcDeckMutationVariables = Exact<{
 export type RetireNpcDeckMutation = { retireNpcDeck:
     | { __typename: 'ForbiddenError' }
     | { __typename: 'InvalidNpcDeckStatusTransitionError' }
+    | { __typename: 'NpcDeckDeletedError' }
     | { __typename: 'NpcDeckNotFoundError' }
     | { __typename: 'RetireNpcDeckSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
@@ -2284,6 +2283,7 @@ export type SetNpcDeckCardCountsMutationVariables = Exact<{
 
 export type SetNpcDeckCardCountsMutation = { setNpcDeckCardCounts:
     | { __typename: 'ForbiddenError' }
+    | { __typename: 'NpcDeckDeletedError' }
     | { __typename: 'NpcDeckNotFoundError' }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'SetNpcDeckCardCountsSuccess', id: string, revision: string }
@@ -2315,6 +2315,7 @@ export type PublishNpcDeckMutationVariables = Exact<{
 
 export type PublishNpcDeckMutation = { publishNpcDeck:
     | { __typename: 'ForbiddenError' }
+    | { __typename: 'NpcDeckDeletedError' }
     | { __typename: 'NpcDeckNotFoundError' }
     | { __typename: 'PublishNpcDeckSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
@@ -2339,6 +2340,7 @@ export type RenameNpcMindsetMutationVariables = Exact<{
 
 export type RenameNpcMindsetMutation = { renameNpcMindset:
     | { __typename: 'ForbiddenError' }
+    | { __typename: 'NpcMindsetDeletedError' }
     | { __typename: 'NpcMindsetNameAlreadyInUseError' }
     | { __typename: 'NpcMindsetNotFoundError' }
     | { __typename: 'RenameNpcMindsetSuccess', id: string, revision: string }
@@ -2372,6 +2374,7 @@ export type DeleteNpcMindsetMutationVariables = Exact<{
 export type DeleteNpcMindsetMutation = { deleteNpcMindset:
     | { __typename: 'DeleteNpcMindsetSuccess' }
     | { __typename: 'ForbiddenError' }
+    | { __typename: 'NpcMindsetDeletedError' }
     | { __typename: 'NpcMindsetNotDraftError' }
     | { __typename: 'NpcMindsetNotFoundError' }
     | { __typename: 'RevisionConflictError' }
@@ -2385,6 +2388,7 @@ export type RetireNpcMindsetMutationVariables = Exact<{
 export type RetireNpcMindsetMutation = { retireNpcMindset:
     | { __typename: 'ForbiddenError' }
     | { __typename: 'InvalidNpcMindsetStatusTransitionError' }
+    | { __typename: 'NpcMindsetDeletedError' }
     | { __typename: 'NpcMindsetNotFoundError' }
     | { __typename: 'RetireNpcMindsetSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
@@ -2449,6 +2453,7 @@ export type SetNpcMindsetActionWeightsMutationVariables = Exact<{
 
 export type SetNpcMindsetActionWeightsMutation = { setNpcMindsetActionWeights:
     | { __typename: 'ForbiddenError' }
+    | { __typename: 'NpcMindsetDeletedError' }
     | { __typename: 'NpcMindsetNotFoundError' }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'SetNpcMindsetActionWeightsSuccess', id: string, revision: string }
@@ -2480,6 +2485,7 @@ export type SetNpcMindsetCriterionWeightsMutationVariables = Exact<{
 
 export type SetNpcMindsetCriterionWeightsMutation = { setNpcMindsetCriterionWeights:
     | { __typename: 'ForbiddenError' }
+    | { __typename: 'NpcMindsetDeletedError' }
     | { __typename: 'NpcMindsetNotFoundError' }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'SetNpcMindsetCriterionWeightsSuccess', id: string, revision: string }
@@ -2511,6 +2517,7 @@ export type PublishNpcMindsetMutationVariables = Exact<{
 
 export type PublishNpcMindsetMutation = { publishNpcMindset:
     | { __typename: 'ForbiddenError' }
+    | { __typename: 'NpcMindsetDeletedError' }
     | { __typename: 'NpcMindsetNotFoundError' }
     | { __typename: 'PublishNpcMindsetSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
@@ -2567,6 +2574,7 @@ export type RenameStarterSetMutation = { renameStarterSet:
     | { __typename: 'ForbiddenError' }
     | { __typename: 'RenameStarterSetSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
+    | { __typename: 'StarterSetDeletedError' }
     | { __typename: 'StarterSetNameAlreadyInUseError' }
     | { __typename: 'StarterSetNotFoundError' }
     | { __typename: 'ValidationErrors', errors: Array<
@@ -2599,6 +2607,7 @@ export type DeleteStarterSetMutation = { deleteStarterSet:
     | { __typename: 'DeleteStarterSetSuccess' }
     | { __typename: 'ForbiddenError' }
     | { __typename: 'RevisionConflictError' }
+    | { __typename: 'StarterSetDeletedError' }
     | { __typename: 'StarterSetNotDraftError' }
     | { __typename: 'StarterSetNotFoundError' }
    };
@@ -2612,6 +2621,7 @@ export type PublishStarterSetMutation = { publishStarterSet:
     | { __typename: 'ForbiddenError' }
     | { __typename: 'PublishStarterSetSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
+    | { __typename: 'StarterSetDeletedError' }
     | { __typename: 'StarterSetLimitReachedError', max: number }
     | { __typename: 'StarterSetNotFoundError' }
    };
@@ -2626,6 +2636,7 @@ export type RetireStarterSetMutation = { retireStarterSet:
     | { __typename: 'InvalidStarterSetStatusTransitionError' }
     | { __typename: 'RetireStarterSetSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
+    | { __typename: 'StarterSetDeletedError' }
     | { __typename: 'StarterSetNotFoundError' }
    };
 
@@ -2729,6 +2740,7 @@ export type SetStarterSetGrantDecksMutation = { setStarterSetGrantDecks:
     | { __typename: 'ForbiddenError' }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'SetStarterSetGrantDecksSuccess', id: string, revision: string }
+    | { __typename: 'StarterSetDeletedError' }
     | { __typename: 'StarterSetNotFoundError' }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated' }
@@ -2760,6 +2772,7 @@ export type SetStarterSetUnlockBoardsMutation = { setStarterSetUnlockBoards:
     | { __typename: 'ForbiddenError' }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'SetStarterSetUnlockBoardsSuccess', id: string, revision: string }
+    | { __typename: 'StarterSetDeletedError' }
     | { __typename: 'StarterSetNotFoundError' }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated' }
@@ -2791,6 +2804,7 @@ export type SetStarterSetUnlockNpcAvatarsMutation = { setStarterSetUnlockNpcAvat
     | { __typename: 'ForbiddenError' }
     | { __typename: 'RevisionConflictError' }
     | { __typename: 'SetStarterSetUnlockNpcAvatarsSuccess', id: string, revision: string }
+    | { __typename: 'StarterSetDeletedError' }
     | { __typename: 'StarterSetNotFoundError' }
     | { __typename: 'ValidationErrors', errors: Array<
         | { __typename: 'FieldDuplicated' }
@@ -3172,28 +3186,17 @@ export const ChangeCardRarityDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<ChangeCardRarityMutation, ChangeCardRarityMutationVariables>;
-export const ChangeCreatureItemRestrictionsDocument = new TypedDocumentString(`
-    mutation ChangeCreatureItemRestrictions($input: ChangeCreatureItemRestrictionsInput!) {
-  changeCreatureItemRestrictions(input: $input) {
+export const ChangeCreatureRestrictionsDocument = new TypedDocumentString(`
+    mutation ChangeCreatureRestrictions($input: ChangeCreatureRestrictionsInput!) {
+  changeCreatureRestrictions(input: $input) {
     __typename
-    ... on ChangeCreatureItemRestrictionsSuccess {
+    ... on ChangeCreatureRestrictionsSuccess {
       id
       revision
     }
   }
 }
-    `) as unknown as TypedDocumentString<ChangeCreatureItemRestrictionsMutation, ChangeCreatureItemRestrictionsMutationVariables>;
-export const ChangeCreaturePlacementRestrictionsDocument = new TypedDocumentString(`
-    mutation ChangeCreaturePlacementRestrictions($input: ChangeCreaturePlacementRestrictionsInput!) {
-  changeCreaturePlacementRestrictions(input: $input) {
-    __typename
-    ... on ChangeCreaturePlacementRestrictionsSuccess {
-      id
-      revision
-    }
-  }
-}
-    `) as unknown as TypedDocumentString<ChangeCreaturePlacementRestrictionsMutation, ChangeCreaturePlacementRestrictionsMutationVariables>;
+    `) as unknown as TypedDocumentString<ChangeCreatureRestrictionsMutation, ChangeCreatureRestrictionsMutationVariables>;
 export const ChangeCreatureElementsDocument = new TypedDocumentString(`
     mutation ChangeCreatureElements($input: ChangeCreatureElementsInput!) {
   changeCreatureElements(input: $input) {

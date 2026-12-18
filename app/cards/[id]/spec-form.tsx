@@ -232,64 +232,20 @@ export function ElementsForm({
   );
 }
 
-// 置けない土地の属性をチェックする。チェックなしは制限なし（2026-11-11 オーナー。core#155）。選び方の誤りは画面の操作では起きない
-export function PlacementRestrictionsForm({
+// 持てない分類と置けない土地の属性をチェックする。チェックなしは制限なし（2026-11-11 オーナー。core#154・core#155）。
+// core の操作が 2 つを一緒に変える（core#229）ので、片方だけを古い値で上書きしないよう 1 つのフォームで送る。選び方の誤りは画面の操作では起きない
+export function RestrictionsForm({
   action,
   id,
   revision,
+  itemRestrictions,
   placementRestrictions,
 }: {
   action: (previous: Notice, form: FormData) => Promise<Notice>;
   id: string;
   revision: string;
-  placementRestrictions: BoardTileElement[];
-}) {
-  const [state, formAction, isPending] = useActionState(action, initialState);
-  useCloseOnSaved(state, initialState);
-
-  return (
-    <Stack gap="xs">
-      {state.status && <StatusText>{state.status}</StatusText>}
-      {state.error && <ErrorText>{state.error}</ErrorText>}
-      <form key={revision} action={formAction}>
-        <input type="hidden" name="id" value={id} />
-        <input type="hidden" name="revision" value={revision} />
-        <Stack gap="sm">
-          <Fieldset legend="配置制限（チェックした属性の土地には置けない）">
-            <Stack gap="xs">
-              {PLACEMENT_RESTRICTION_ELEMENTS.map((value) => (
-                <Checkbox
-                  key={value}
-                  name="placementRestrictions"
-                  value={value}
-                  label={LAND_ELEMENT_LABELS[value]}
-                  defaultChecked={placementRestrictions.includes(value)}
-                />
-              ))}
-            </Stack>
-          </Fieldset>
-          <div>
-            <Button type="submit" variant="filled" loading={isPending}>
-              配置制限を変える
-            </Button>
-          </div>
-        </Stack>
-      </form>
-    </Stack>
-  );
-}
-
-// 持てない分類をチェックする。チェックなしは制限なし（2026-11-11 オーナー。core#154）。選び方の誤りは画面の操作では起きない
-export function ItemRestrictionsForm({
-  action,
-  id,
-  revision,
-  itemRestrictions,
-}: {
-  action: (previous: Notice, form: FormData) => Promise<Notice>;
-  id: string;
-  revision: string;
   itemRestrictions: ItemCategory[];
+  placementRestrictions: BoardTileElement[];
 }) {
   const [state, formAction, isPending] = useActionState(action, initialState);
   useCloseOnSaved(state, initialState);
@@ -315,9 +271,22 @@ export function ItemRestrictionsForm({
               ))}
             </Stack>
           </Fieldset>
+          <Fieldset legend="配置制限（チェックした属性の土地には置けない）">
+            <Stack gap="xs">
+              {PLACEMENT_RESTRICTION_ELEMENTS.map((value) => (
+                <Checkbox
+                  key={value}
+                  name="placementRestrictions"
+                  value={value}
+                  label={LAND_ELEMENT_LABELS[value]}
+                  defaultChecked={placementRestrictions.includes(value)}
+                />
+              ))}
+            </Stack>
+          </Fieldset>
           <div>
             <Button type="submit" variant="filled" loading={isPending}>
-              アイテム制限を変える
+              制限を変える
             </Button>
           </div>
         </Stack>
