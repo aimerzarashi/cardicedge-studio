@@ -383,26 +383,22 @@ test("準備中のクリーチャーの詳細で属性・AT と HP・制限を�
   await expectClosed(stats);
   await expect(specValue(page, "AT・HP")).toContainText("AT 40・HP 50");
 
-  // アイテム制限は既定で無く、チェックした分類を持てなくする
-  const items = await editSpec(page, "アイテム制限");
+  // アイテム制限と配置制限は既定で無く、1 つのダイアログで一緒に変える（core#229）。
+  // アイテム制限はチェックした分類を持てなくし、配置制限はチェックした属性の土地に置けなくする（無は選べない）
+  const restrictions = await editSpec(page, "制限");
+  const items = restrictions.getByRole("group", { name: /^アイテム制限/ });
+  const placement = restrictions.getByRole("group", { name: /^配置制限/ });
   await expect(items.getByLabel("防具", { exact: true })).not.toBeChecked();
   await items.getByLabel("防具", { exact: true }).check();
   await items.getByLabel("巻物", { exact: true }).check();
-  await items.getByRole("button", { name: "アイテム制限を変える" }).click();
-  await expectClosed(items);
-  await expect(specValue(page, "アイテム制限")).toContainText("防具・巻物");
-
-  // 配置制限は既定で無く、チェックした属性の土地に置けなくする（無は選べない）
-  const placementDialog = await editSpec(page, "配置制限");
-  const placement = placementDialog.getByRole("group", { name: /^配置制限/ });
   await expect(placement.getByLabel("無", { exact: true })).toHaveCount(0);
   await placement.getByLabel("地", { exact: true }).check();
   await placement.getByLabel("風", { exact: true }).check();
-  await placementDialog
-    .getByRole("button", { name: "配置制限を変える" })
-    .click();
-  await expectClosed(placementDialog);
-  await expect(specValue(page, "配置制限")).toContainText("地風");
+  await restrictions.getByRole("button", { name: "制限を変える" }).click();
+  await expectClosed(restrictions);
+  await expect(specValue(page, "制限")).toContainText(
+    "アイテム制限 防具・巻物／配置制限 地風",
+  );
 
   // 一覧にも、属性・AT・HP と、持っている制限が出る（studio#73）
   await expect((await openCardRow(page, name)).getByRole("cell")).toContainText(

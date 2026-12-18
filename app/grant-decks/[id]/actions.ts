@@ -18,6 +18,7 @@ import {
 } from "../../deck-form";
 import {
   CORE_UNAVAILABLE,
+  DELETED,
   FORBIDDEN,
   GRANT_DECK_NOT_DRAFT,
   INVALID_STATUS_TRANSITION,
@@ -116,6 +117,9 @@ export async function renameGrantDeck(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
+    // 出し直すと「見つからない」になり、削除されたことが分からないため、出し直さずに知らせる
+    case "GrantDeckDeletedError":
+      return { error: DELETED };
     // 画面を出し直すと「見つからない」になる
     case "GrantDeckNotFoundError":
       refresh();
@@ -163,6 +167,8 @@ export async function setGrantDeckCardCounts(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
+    case "GrantDeckDeletedError":
+      return { error: DELETED };
     case "GrantDeckNotFoundError":
       refresh();
       return {};
@@ -196,6 +202,8 @@ export async function deleteGrantDeck(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
+    case "GrantDeckDeletedError":
+      return { error: DELETED };
     case "GrantDeckNotFoundError":
       refresh();
       return {};
@@ -225,6 +233,8 @@ export async function publishGrantDeck(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
+    case "GrantDeckDeletedError":
+      return { error: DELETED };
     case "GrantDeckNotFoundError":
       refresh();
       return {};
@@ -257,6 +267,8 @@ export async function retireGrantDeck(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
+    case "GrantDeckDeletedError":
+      return { error: DELETED };
     case "GrantDeckNotFoundError":
       refresh();
       return {};

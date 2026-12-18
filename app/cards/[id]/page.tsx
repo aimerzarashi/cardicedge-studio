@@ -28,8 +28,7 @@ import {
   changeCardRarity,
   changeCreatureEffects,
   changeCreatureElements,
-  changeCreatureItemRestrictions,
-  changeCreaturePlacementRestrictions,
+  changeCreatureRestrictions,
   changeCreatureStats,
   changeItemCategory,
   changeItemEffects,
@@ -42,9 +41,8 @@ import {
   EffectForm,
   EffectsForm,
   ElementsForm,
-  ItemRestrictionsForm,
-  PlacementRestrictionsForm,
   RarityForm,
+  RestrictionsForm,
   StatsForm,
 } from "./spec-form";
 
@@ -364,28 +362,16 @@ export default async function CardPage({ params }: PageProps<"/cards/[id]">) {
                   />,
                 ),
               )}
-              <dt>アイテム制限</dt>
+              <dt>制限</dt>
               {value(
-                itemRestrictionsLabel(card.itemRestrictions),
+                `アイテム制限 ${itemRestrictionsLabel(card.itemRestrictions)}／配置制限 ${placementRestrictionsLabel(card.placementRestrictions)}`,
                 edit(
-                  "アイテム制限",
-                  <ItemRestrictionsForm
-                    action={changeCreatureItemRestrictions}
+                  "制限",
+                  <RestrictionsForm
+                    action={changeCreatureRestrictions}
                     id={card.id}
                     revision={card.revision}
                     itemRestrictions={card.itemRestrictions}
-                  />,
-                ),
-              )}
-              <dt>配置制限</dt>
-              {value(
-                placementRestrictionsLabel(card.placementRestrictions),
-                edit(
-                  "配置制限",
-                  <PlacementRestrictionsForm
-                    action={changeCreaturePlacementRestrictions}
-                    id={card.id}
-                    revision={card.revision}
                     placementRestrictions={card.placementRestrictions}
                   />,
                 ),

@@ -12,6 +12,7 @@ import { callCore } from "@/lib/core";
 import { type Notice, type RenameDeckState, target } from "../../deck-form";
 import {
   CORE_UNAVAILABLE,
+  DELETED,
   FORBIDDEN,
   INVALID_STATUS_TRANSITION,
   INVALID_TARGET,
@@ -116,6 +117,9 @@ export async function renameNpcMindset(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
+    // 出し直すと「見つからない」になり、削除されたことが分からないため、出し直さずに知らせる
+    case "NpcMindsetDeletedError":
+      return { error: DELETED };
     // 画面を出し直すと「見つからない」になる
     case "NpcMindsetNotFoundError":
       refresh();
@@ -166,6 +170,8 @@ export async function setNpcMindsetActionWeights(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
+    case "NpcMindsetDeletedError":
+      return { error: DELETED };
     case "NpcMindsetNotFoundError":
       refresh();
       return {};
@@ -215,6 +221,8 @@ export async function setNpcMindsetCriterionWeights(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
+    case "NpcMindsetDeletedError":
+      return { error: DELETED };
     case "NpcMindsetNotFoundError":
       refresh();
       return {};
@@ -248,6 +256,8 @@ export async function deleteNpcMindset(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
+    case "NpcMindsetDeletedError":
+      return { error: DELETED };
     case "NpcMindsetNotFoundError":
       refresh();
       return {};
@@ -277,6 +287,8 @@ export async function publishNpcMindset(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
+    case "NpcMindsetDeletedError":
+      return { error: DELETED };
     case "NpcMindsetNotFoundError":
       refresh();
       return {};
@@ -309,6 +321,8 @@ export async function retireNpcMindset(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
+    case "NpcMindsetDeletedError":
+      return { error: DELETED };
     case "NpcMindsetNotFoundError":
       refresh();
       return {};

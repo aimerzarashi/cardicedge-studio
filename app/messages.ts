@@ -477,3 +477,5 @@ export function spellEffectLabel(effect: SpellEffectView): string {
       return "なし";
   }
 }
+
+export const DELETED = "すでに削除されています";

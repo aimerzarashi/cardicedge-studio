@@ -191,6 +191,29 @@ test("削除を確かめてから削除すると一覧の画面に移り、詳�
   }).toPass();
 });
 
+test("ほかの画面で先に削除されていると、古い画面からの操作は出し直さずに削除済みと知らせる", async ({
+  page,
+}) => {
+  await loginAsOperator(page);
+  const name = uniqueName("火・地");
+  const deckURL = await createGrantDeck(page, name);
+  await page.goto(deckURL);
+  const other = await page.context().newPage();
+  await other.goto(deckURL);
+  await expect(other.getByRole("heading", { level: 1 })).toHaveText(name);
+
+  const del = statusActions(page);
+  await del.getByRole("button", { name: "削除する" }).click();
+  await del.getByRole("button", { name: "削除する" }).click();
+  await expect(page).toHaveURL(/\/grant-decks$/);
+
+  // 6 つのリソースの画面は同じ形で削除済みを扱うので、配布デッキで代表して確かめる（studio#116）。
+  // 出し直すと「見つからない」になり削除されたと分からないため、古い画面のまま文言を出す
+  await statusActions(other).getByRole("button", { name: "公開する" }).click();
+  await expect(other.getByText("すでに削除されています")).toBeVisible();
+  await expect(other.getByRole("heading", { level: 1 })).toHaveText(name);
+});
+
 test("ほかの画面で先に名前を変えられていると、名前は変わらず、最新の名前に切り替わる", async ({
   page,
 }) => {
