@@ -3,12 +3,12 @@ import { createDraftCreatures, loginAsOperator, uniqueName } from "./card";
 import { searchCards, section } from "./deck";
 import { expectClosed, openEditor, statusActions } from "./edit-dialog";
 import { expect, test } from "./fixtures";
-import { createTenCreatures } from "./grant-deck";
 import { createNpcDeck } from "./npc-deck";
+import { createTenCreatures } from "./preset-deck";
 
 // 前準備（カード・NPC のデッキ）は GraphQL で入れ（tests/npc-deck.ts）、確かめる画面の操作だけを画面でする。
 // 画面で空から登録する流れは、1 本目のテストで確かめている。公開中の NPC のデッキの数に上限は無いため、公開したまま終わってよい。
-// 部品を共有する配布デッキの画面で確かめている流れ（名前の重複・先に変えられたとき・公開中・使用不可での名前の変更）は重ねない
+// 部品を共有するプリセットデッキの画面で確かめている流れ（名前の重複・先に変えられたとき・公開中・使用不可での名前の変更）は重ねない
 
 function deckRows(page: Page) {
   return page.locator("tbody tr");

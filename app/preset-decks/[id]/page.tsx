@@ -14,8 +14,8 @@ import Form from "next/form";
 import { graphql } from "@/graphql";
 import type {
   CardType,
-  GrantDeckCandidateCardsQuery,
-  GrantDeckCandidateCardsQueryVariables,
+  PresetDeckCandidateCardsQuery,
+  PresetDeckCandidateCardsQueryVariables,
 } from "@/graphql/graphql";
 import { CARD_TYPE_LABELS, CARD_TYPES, isCardType } from "@/lib/card-type";
 import { type CoreResult, callCore } from "@/lib/core";
@@ -31,18 +31,18 @@ import { RenameDeckForm } from "../../rename-deck-form";
 import { StatusButton } from "../../status-button";
 import { ErrorText, PageShell, SectionTitle, TextLink } from "../../ui";
 import {
-  deleteGrantDeck,
-  publishGrantDeck,
-  renameGrantDeck,
-  retireGrantDeck,
-  setGrantDeckCardCounts,
+  deletePresetDeck,
+  publishPresetDeck,
+  renamePresetDeck,
+  retirePresetDeck,
+  setPresetDeckCardCounts,
 } from "./actions";
 
-const grantDeckQuery = graphql(`
-  query GrantDeck($id: UUID!) {
-    grantDeck(id: $id) {
+const presetDeckQuery = graphql(`
+  query PresetDeck($id: UUID!) {
+    presetDeck(id: $id) {
       __typename
-      ... on GrantDeck {
+      ... on PresetDeck {
         id
         name
         cards {
@@ -64,7 +64,7 @@ const grantDeckQuery = graphql(`
 `);
 
 const deckCandidateCardsQuery = graphql(`
-  query GrantDeckCandidateCards($filter: CardFilter, $first: Int, $after: String) {
+  query PresetDeckCandidateCards($filter: CardFilter, $first: Int, $after: String) {
     cards(filter: $filter, first: $first, after: $after) {
       __typename
       ... on CardConnection {
@@ -106,24 +106,24 @@ function pageURL(
   if (after !== undefined) {
     params.set("after", after);
   }
-  return `/grant-decks/${id}?${params.toString()}`;
+  return `/preset-decks/${id}?${params.toString()}`;
 }
 
 function NotFound() {
   return (
     <PageShell
-      title="配布デッキ"
-      links={<TextLink href="/grant-decks">配布デッキの一覧へ</TextLink>}
+      title="プリセットデッキ"
+      links={<TextLink href="/preset-decks">プリセットデッキの一覧へ</TextLink>}
     >
-      <ErrorText>この配布デッキは見つかりません</ErrorText>
+      <ErrorText>このプリセットデッキは見つかりません</ErrorText>
     </PageShell>
   );
 }
 
-export default async function GrantDeckPage({
+export default async function PresetDeckPage({
   params,
   searchParams,
-}: PageProps<"/grant-decks/[id]">) {
+}: PageProps<"/preset-decks/[id]">) {
   const { id } = await params;
   if (!UUID_PATTERN.test(id)) {
     return <NotFound />;
@@ -136,7 +136,7 @@ export default async function GrantDeckPage({
   // 入れたカードのダイアログが開いているか（探す欄とページを URL に持つため、開いていることも URL に持つ）
   const editing = first(search.edit) === "cards";
 
-  const variables: GrantDeckCandidateCardsQueryVariables = {
+  const variables: PresetDeckCandidateCardsQueryVariables = {
     filter: {
       // 空の入力欄は「絞り込まない」。空白だけは core が入力の誤りにする
       ...(name !== "" && { nameContains: name }),
@@ -150,13 +150,13 @@ export default async function GrantDeckPage({
     after,
   };
   const [deckResult, candidates] = await Promise.all([
-    callCore(grantDeckQuery, { id }),
+    callCore(presetDeckQuery, { id }),
     callCore(deckCandidateCardsQuery, variables),
   ]);
 
   if (!deckResult.ok) {
     return (
-      <PageShell title="配布デッキ">
+      <PageShell title="プリセットデッキ">
         <ErrorText>
           core に接続できません。時間をおいて再読み込みしてください。{" "}
           <TextLink href={pageURL(id, name, types, after)}>再読み込み</TextLink>
@@ -164,17 +164,17 @@ export default async function GrantDeckPage({
       </PageShell>
     );
   }
-  const deck = deckResult.data.grantDeck;
+  const deck = deckResult.data.presetDeck;
   switch (deck.__typename) {
     case "ForbiddenError":
       return (
-        <PageShell title="配布デッキ">
+        <PageShell title="プリセットデッキ">
           <ErrorText>この操作をする権限がありません</ErrorText>
         </PageShell>
       );
-    case "GrantDeckNotFoundError":
+    case "PresetDeckNotFoundError":
       return <NotFound />;
-    case "GrantDeck":
+    case "PresetDeck":
       break;
   }
 
@@ -196,14 +196,14 @@ export default async function GrantDeckPage({
       titleAside={
         <EditDialog label="名前を編集する" title="名前">
           <RenameDeckForm
-            action={renameGrantDeck}
+            action={renamePresetDeck}
             id={deck.id}
             revision={deck.revision}
             name={deck.name}
           />
         </EditDialog>
       }
-      links={<TextLink href="/grant-decks">配布デッキの一覧へ</TextLink>}
+      links={<TextLink href="/preset-decks">プリセットデッキの一覧へ</TextLink>}
     >
       <dl className="ds-dl" style={inlineDl(4, { noWrap: true })}>
         <dt>状態</dt>
@@ -219,7 +219,7 @@ export default async function GrantDeckPage({
       <Group gap="md" align="flex-start" role="group" aria-label="状態の操作">
         {deck.status === "PUBLISHED" ? (
           <StatusButton
-            action={retireGrantDeck}
+            action={retirePresetDeck}
             label="使用不可にする"
             tone="danger"
             id={deck.id}
@@ -227,7 +227,7 @@ export default async function GrantDeckPage({
           />
         ) : (
           <StatusButton
-            action={publishGrantDeck}
+            action={publishPresetDeck}
             label="公開する"
             id={deck.id}
             revision={deck.revision}
@@ -235,7 +235,7 @@ export default async function GrantDeckPage({
         )}
         {isDraft && (
           <DeleteDeck
-            action={deleteGrantDeck}
+            action={deletePresetDeck}
             id={deck.id}
             revision={deck.revision}
             name={deck.name}
@@ -265,7 +265,7 @@ export default async function GrantDeckPage({
                       </Text>
                     ) : (
                       <CardCountsForm
-                        action={setGrantDeckCardCounts}
+                        action={setPresetDeckCardCounts}
                         id={deck.id}
                         revision={deck.revision}
                         rows={deckRows}
@@ -284,7 +284,7 @@ export default async function GrantDeckPage({
                   <Text id="candidates-heading" fw={700}>
                     カードを探す
                   </Text>
-                  <Form action={`/grant-decks/${deck.id}`}>
+                  <Form action={`/preset-decks/${deck.id}`}>
                     <input type="hidden" name="edit" value="cards" />
                     {/* 名前・種類・絞り込むを 1 行に並べ、札の場所を空ける */}
                     <Group gap="md" align="flex-end" wrap="nowrap">
@@ -344,7 +344,7 @@ function Candidates({
   name,
   types,
 }: {
-  result: CoreResult<GrantDeckCandidateCardsQuery>;
+  result: CoreResult<PresetDeckCandidateCardsQuery>;
   deckId: string;
   revision: string;
   counts: Map<string, number>;
@@ -367,7 +367,7 @@ function Candidates({
       return (
         <ErrorText>
           条件が正しくありません。{" "}
-          <TextLink href={`/grant-decks/${deckId}`}>条件を外す</TextLink>
+          <TextLink href={`/preset-decks/${deckId}`}>条件を外す</TextLink>
         </ErrorText>
       );
     case "CardConnection":
@@ -377,7 +377,7 @@ function Candidates({
             <Text>カードがありません</Text>
           ) : (
             <CardCountsForm
-              action={setGrantDeckCardCounts}
+              action={setPresetDeckCardCounts}
               id={deckId}
               revision={revision}
               columns={3}

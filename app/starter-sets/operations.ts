@@ -34,11 +34,11 @@ export const registerStarterSetMutation = graphql(`
   }
 `);
 
-export const setStarterSetGrantDecksMutation = graphql(`
-  mutation SetStarterSetGrantDecks($input: SetStarterSetGrantDecksInput!) {
-    setStarterSetGrantDecks(input: $input) {
+export const setStarterSetUnlockPresetDecksMutation = graphql(`
+  mutation SetStarterSetUnlockPresetDecks($input: SetStarterSetUnlockPresetDecksInput!) {
+    setStarterSetUnlockPresetDecks(input: $input) {
       __typename
-      ... on SetStarterSetGrantDecksSuccess {
+      ... on SetStarterSetUnlockPresetDecksSuccess {
         id
         revision
       }

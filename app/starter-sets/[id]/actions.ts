@@ -3,9 +3,9 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import {
-  setStarterSetGrantDecksMutation,
   setStarterSetUnlockBoardsMutation,
   setStarterSetUnlockNpcAvatarsMutation,
+  setStarterSetUnlockPresetDecksMutation,
 } from "@/app/starter-sets/operations";
 import { graphql } from "@/graphql";
 import { callCore } from "@/lib/core";
@@ -262,25 +262,25 @@ function changedMessage(kind: string): string {
   return kind === "assign" ? "割り当てました" : "外しました";
 }
 
-export async function setStarterSetGrantDecks(
+export async function setStarterSetUnlockPresetDecks(
   _previous: Notice,
   form: FormData,
 ): Promise<Notice> {
-  const parsed = parseItems(form, "grantDeckId");
+  const parsed = parseItems(form, "presetDeckId");
   if (parsed === undefined) {
     return { error: INVALID_TARGET };
   }
 
-  const result = await callCore(setStarterSetGrantDecksMutation, {
-    input: { ...parsed.set, grantDeckIds: parsed.ids },
+  const result = await callCore(setStarterSetUnlockPresetDecksMutation, {
+    input: { ...parsed.set, unlockPresetDeckIds: parsed.ids },
   });
   if (!result.ok) {
     return { error: CORE_UNAVAILABLE };
   }
 
-  const changed = result.data.setStarterSetGrantDecks;
+  const changed = result.data.setStarterSetUnlockPresetDecks;
   switch (changed.__typename) {
-    case "SetStarterSetGrantDecksSuccess":
+    case "SetStarterSetUnlockPresetDecksSuccess":
       return showChanged(
         changed.id,
         changed.revision,

@@ -68,7 +68,7 @@ export function cardErrorMessage(error: FieldError): string {
   }
 }
 
-export const GRANT_DECK_NOT_DRAFT =
+export const PRESET_DECK_NOT_DRAFT =
   "準備中でないため、削除できません。最新の状態を表示しています";
 
 export const BOARD_NOT_DRAFT =
@@ -180,7 +180,7 @@ export function npcAvatarDeckErrorMessage(
 export const STARTER_SET_NOT_DRAFT =
   "準備中でないため、削除できません。最新の状態を表示しています";
 
-// スターターセットに配るデッキ・解放するボード・解放する NPC を指定できないときの誤り（項目は <項目名>.<番号>。画面は 1 つずつ足し引きするため、番号は出さない）。
+// スターターセットに解放するプリセットデッキ・解放するボード・解放する NPC を指定できないときの誤り（項目は <項目名>.<番号>。画面は 1 つずつ足し引きするため、番号は出さない）。
 // what は指定するものの呼び方（「デッキ」など）
 export function starterSetItemErrorMessage(
   errors: { __typename: string }[],

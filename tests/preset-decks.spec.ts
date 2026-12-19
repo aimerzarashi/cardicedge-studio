@@ -4,12 +4,12 @@ import { searchCards, section } from "./deck";
 import { expectClosed, openEditor, statusActions } from "./edit-dialog";
 import { expect, test } from "./fixtures";
 import {
-  createGrantDeck,
+  createPresetDeck,
   createTenCreatures,
-  registerGrantDeck,
-} from "./grant-deck";
+  registerPresetDeck,
+} from "./preset-deck";
 
-// 前準備（カード・配布デッキ）は GraphQL で入れ（tests/core.ts）、確かめる画面の操作だけを画面でする。
+// 前準備（カード・プリセットデッキ）は GraphQL で入れ（tests/core.ts）、確かめる画面の操作だけを画面でする。
 // 画面で空から登録する流れは、1 本目のテストで確かめている
 
 function deckRows(page: Page) {
@@ -22,15 +22,15 @@ test("空から登録すると詳細の画面に移り、一覧に準備中・�
   await loginAsOperator(page);
   const name = uniqueName("火・地");
 
-  await registerGrantDeck(page, name);
+  await registerPresetDeck(page, name);
 
-  await expect(page).toHaveURL(/\/grant-decks\/[0-9a-f-]{36}$/);
+  await expect(page).toHaveURL(/\/preset-decks\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("definition").first()).toHaveText("準備中");
   await expect(section(page, "入れたカード")).toContainText(
     "カードが入っていません",
   );
   await expect(async () => {
-    await page.goto(`/grant-decks?name=${encodeURIComponent(name)}`);
+    await page.goto(`/preset-decks?name=${encodeURIComponent(name)}`);
     await expect(deckRows(page)).toHaveCount(1, { timeout: 1_000 });
   }).toPass();
   await expect(deckRows(page).first()).toContainText(name);
@@ -43,9 +43,9 @@ test("使われている名前で登録すると名前の重複が表示され�
 }) => {
   await loginAsOperator(page);
   const name = uniqueName("水・風");
-  await createGrantDeck(page, name);
+  await createPresetDeck(page, name);
 
-  await page.goto("/grant-decks/new");
+  await page.goto("/preset-decks/new");
   await page.getByLabel("名前").fill(name);
   await page.getByRole("button", { name: "登録する" }).click();
 
@@ -57,7 +57,7 @@ test("名前を変えると詳細の見出しと入力欄が新しい名前に�
   page,
 }) => {
   await loginAsOperator(page);
-  await page.goto(await createGrantDeck(page, uniqueName("火・地")));
+  await page.goto(await createPresetDeck(page, uniqueName("火・地")));
   const renamed = uniqueName("炎・大地");
 
   const rename = await openEditor(page, "名前を編集する", (d) =>
@@ -81,7 +81,7 @@ test("公開中のカードだけを探して枚数を保存すると入れた�
   const { id, names: cards } = await createTenCreatures(page);
   // 新しく入れられるのは公開中のカードだけなので（core#228）、同じ名前で探しても準備中のカードは出ない
   await createDraftCreatures(page, [`draft-${id}`], id);
-  const deckURL = await createGrantDeck(page, uniqueName("火・地"));
+  const deckURL = await createPresetDeck(page, uniqueName("火・地"));
   await searchCards(page, deckURL, id, 10);
   await expect(
     section(page, "カードを探す").getByText(`draft-${id}`),
@@ -110,7 +110,7 @@ test("合計が 40 枚でなくても公開でき、公開中・使用不可で�
   page,
 }) => {
   await loginAsOperator(page);
-  await page.goto(await createGrantDeck(page, uniqueName("作りかけ")));
+  await page.goto(await createPresetDeck(page, uniqueName("作りかけ")));
 
   // 公開の条件（合計・カードの状態）は使うとき・選ぶときに確かめるため、公開では確かめない（core#223）
   const publish = statusActions(page);
@@ -145,19 +145,21 @@ test("合計が 40 枚でなくても公開でき、公開中・使用不可で�
   await publish.getByRole("button", { name: "使用不可にする" }).click();
   await expect(page.getByRole("definition").first()).toHaveText("使用不可");
 });
-test("状態で絞り込むと、その状態の配布デッキだけが出る", async ({ page }) => {
+test("状態で絞り込むと、その状態のプリセットデッキだけが出る", async ({
+  page,
+}) => {
   await loginAsOperator(page);
   const name = uniqueName("火・地");
-  await createGrantDeck(page, name);
+  await createPresetDeck(page, name);
   await expect(async () => {
-    await page.goto(`/grant-decks?name=${encodeURIComponent(name)}`);
+    await page.goto(`/preset-decks?name=${encodeURIComponent(name)}`);
     await expect(deckRows(page)).toHaveCount(1, { timeout: 1_000 });
   }).toPass();
 
   await page.getByLabel("公開中").check();
   await page.getByRole("button", { name: "絞り込む" }).click();
   await expect(page).toHaveURL(/status=PUBLISHED/);
-  await expect(page.getByText("配布デッキがありません")).toBeVisible();
+  await expect(page.getByText("プリセットデッキがありません")).toBeVisible();
 
   await page.getByLabel("公開中").uncheck();
   await page.getByLabel("準備中").check();
@@ -172,7 +174,7 @@ test("削除を確かめてから削除すると一覧の画面に移り、詳�
 }) => {
   await loginAsOperator(page);
   const name = uniqueName("水・風");
-  const deckURL = await createGrantDeck(page, name);
+  const deckURL = await createPresetDeck(page, name);
   await page.goto(deckURL);
 
   const del = statusActions(page);
@@ -182,10 +184,12 @@ test("削除を確かめてから削除すると一覧の画面に移り、詳�
   ).toBeVisible();
   await del.getByRole("button", { name: "削除する" }).click();
 
-  await expect(page).toHaveURL(/\/grant-decks$/);
+  await expect(page).toHaveURL(/\/preset-decks$/);
   await expect(async () => {
     await page.goto(deckURL);
-    await expect(page.getByText("この配布デッキは見つかりません")).toBeVisible({
+    await expect(
+      page.getByText("このプリセットデッキは見つかりません"),
+    ).toBeVisible({
       timeout: 1_000,
     });
   }).toPass();
@@ -196,7 +200,7 @@ test("ほかの画面で先に削除されていると、古い画面からの�
 }) => {
   await loginAsOperator(page);
   const name = uniqueName("火・地");
-  const deckURL = await createGrantDeck(page, name);
+  const deckURL = await createPresetDeck(page, name);
   await page.goto(deckURL);
   const other = await page.context().newPage();
   await other.goto(deckURL);
@@ -205,9 +209,9 @@ test("ほかの画面で先に削除されていると、古い画面からの�
   const del = statusActions(page);
   await del.getByRole("button", { name: "削除する" }).click();
   await del.getByRole("button", { name: "削除する" }).click();
-  await expect(page).toHaveURL(/\/grant-decks$/);
+  await expect(page).toHaveURL(/\/preset-decks$/);
 
-  // 6 つのリソースの画面は同じ形で削除済みを扱うので、配布デッキで代表して確かめる（studio#116）。
+  // 6 つのリソースの画面は同じ形で削除済みを扱うので、プリセットデッキで代表して確かめる（studio#116）。
   // 出し直すと「見つからない」になり削除されたと分からないため、古い画面のまま文言を出す
   await statusActions(other).getByRole("button", { name: "公開する" }).click();
   await expect(other.getByText("すでに削除されています")).toBeVisible();
@@ -218,7 +222,7 @@ test("ほかの画面で先に名前を変えられていると、名前は変�
   page,
 }) => {
   await loginAsOperator(page);
-  const deckURL = await createGrantDeck(page, uniqueName("火・地"));
+  const deckURL = await createPresetDeck(page, uniqueName("火・地"));
   await page.goto(deckURL);
   const other = await page.context().newPage();
   await other.goto(deckURL);

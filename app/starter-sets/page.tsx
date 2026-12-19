@@ -38,7 +38,7 @@ const starterSetsQuery = graphql(`
             id
             name
             status
-            grantDecks {
+            unlockPresetDecks {
               id
               name
             }
@@ -194,7 +194,7 @@ function StarterSetsResult({
                   <TableTr>
                     <TableTh>名前</TableTh>
                     <TableTh>状態</TableTh>
-                    <TableTh>配るデッキ</TableTh>
+                    <TableTh>解放するプリセットデッキ</TableTh>
                     <TableTh>解放するボード</TableTh>
                     <TableTh>解放する NPC</TableTh>
                     <TableTh>登録日時</TableTh>
@@ -212,8 +212,8 @@ function StarterSetsResult({
                       <TableTd>{STATUS_LABELS[node.status]}</TableTd>
                       <TableTd>
                         <NameLinks
-                          items={node.grantDecks}
-                          base="/grant-decks"
+                          items={node.unlockPresetDecks}
+                          base="/preset-decks"
                         />
                       </TableTd>
                       <TableTd>

@@ -18,8 +18,8 @@ import Form from "next/form";
 import { graphql } from "@/graphql";
 import type {
   CardStatus,
-  GrantDecksQuery,
-  GrantDecksQueryVariables,
+  PresetDecksQuery,
+  PresetDecksQueryVariables,
 } from "@/graphql/graphql";
 import { type CoreResult, callCore } from "@/lib/core";
 import { dateTimeFormat } from "@/lib/format";
@@ -27,11 +27,11 @@ import { all, first } from "@/lib/search-params";
 import { isStatus, STATUS_LABELS, STATUSES } from "@/lib/status";
 import { ErrorText, LinkButton, PageShell, TextLink } from "../ui";
 
-const grantDecksQuery = graphql(`
-  query GrantDecks($filter: GrantDeckFilter, $after: String) {
-    grantDecks(filter: $filter, after: $after) {
+const presetDecksQuery = graphql(`
+  query PresetDecks($filter: PresetDeckFilter, $after: String) {
+    presetDecks(filter: $filter, after: $after) {
       __typename
-      ... on GrantDeckConnection {
+      ... on PresetDeckConnection {
         edges {
           node {
             id
@@ -64,19 +64,19 @@ function pageURL(name: string, statuses: CardStatus[], after?: string): string {
     params.set("after", after);
   }
   const query = params.toString();
-  return query === "" ? "/grant-decks" : `/grant-decks?${query}`;
+  return query === "" ? "/preset-decks" : `/preset-decks?${query}`;
 }
 
-export default async function GrantDecksPage({
+export default async function PresetDecksPage({
   searchParams,
-}: PageProps<"/grant-decks">) {
+}: PageProps<"/preset-decks">) {
   const params = await searchParams;
   const name = first(params.name) ?? "";
   // 形だけを確かめる（知らない値を core に渡すと GraphQL の誤りになり、想定外として扱われるため）
   const statuses = all(params.status).filter(isStatus);
   const after = first(params.after);
 
-  const variables: GrantDecksQueryVariables = {
+  const variables: PresetDecksQueryVariables = {
     filter: {
       // 空の入力欄は「絞り込まない」。空白だけは core が入力の誤りにする
       ...(name !== "" && { nameContains: name }),
@@ -85,19 +85,19 @@ export default async function GrantDecksPage({
     },
     after,
   };
-  const result = await callCore(grantDecksQuery, variables);
+  const result = await callCore(presetDecksQuery, variables);
 
   return (
     <PageShell
-      title="配布デッキの一覧"
+      title="プリセットデッキの一覧"
       links={
-        <LinkButton href="/grant-decks/new" size="xs">
-          配布デッキを登録
+        <LinkButton href="/preset-decks/new" size="xs">
+          プリセットデッキを登録
         </LinkButton>
       }
     >
       <Paper p="md">
-        <Form action="/grant-decks">
+        <Form action="/preset-decks">
           <Group align="flex-end">
             <TextInput label="名前" name="name" defaultValue={name} />
             <Fieldset legend="状態" variant="unstyled">
@@ -119,17 +119,17 @@ export default async function GrantDecksPage({
           </Group>
         </Form>
       </Paper>
-      <GrantDecksResult result={result} name={name} statuses={statuses} />
+      <PresetDecksResult result={result} name={name} statuses={statuses} />
     </PageShell>
   );
 }
 
-function GrantDecksResult({
+function PresetDecksResult({
   result,
   name,
   statuses,
 }: {
-  result: CoreResult<GrantDecksQuery>;
+  result: CoreResult<PresetDecksQuery>;
   name: string;
   statuses: CardStatus[];
 }) {
@@ -141,7 +141,7 @@ function GrantDecksResult({
       </ErrorText>
     );
   }
-  const decks = result.data.grantDecks;
+  const decks = result.data.presetDecks;
   switch (decks.__typename) {
     case "ForbiddenError":
       return <ErrorText>この操作をする権限がありません</ErrorText>;
@@ -149,14 +149,14 @@ function GrantDecksResult({
       return (
         <ErrorText>
           条件が正しくありません。{" "}
-          <TextLink href="/grant-decks">最初のページへ</TextLink>
+          <TextLink href="/preset-decks">最初のページへ</TextLink>
         </ErrorText>
       );
-    case "GrantDeckConnection":
+    case "PresetDeckConnection":
       return (
         <>
           {decks.edges.length === 0 ? (
-            <Text>配布デッキがありません</Text>
+            <Text>プリセットデッキがありません</Text>
           ) : (
             <TableScrollContainer minWidth={640}>
               <Table>
@@ -173,7 +173,7 @@ function GrantDecksResult({
                   {decks.edges.map(({ node }) => (
                     <TableTr key={node.id}>
                       <TableTd>
-                        <TextLink href={`/grant-decks/${node.id}`}>
+                        <TextLink href={`/preset-decks/${node.id}`}>
                           {node.name}
                         </TextLink>
                       </TableTd>
