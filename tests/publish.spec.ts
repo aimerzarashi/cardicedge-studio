@@ -12,7 +12,7 @@ import {
 import { callCore, expectSuccess } from "./core";
 import { statusActions } from "./edit-dialog";
 import { expect, test } from "./fixtures";
-import { createPresetDeck } from "./preset-deck";
+import { createPresetDeck, untilPresetDeckReached } from "./preset-deck";
 
 // 一覧には、並列に動くほかのテストが作ったものも出るため、名前で行を絞って確かめる
 
@@ -60,6 +60,12 @@ test("新しいカードとそのカードを入れた新しいデッキを、�
   expectSuccess(
     filled.setPresetDeckCardCounts,
     "SetPresetDeckCardCountsSuccess",
+  );
+  // 枚数の変更が届く前に一覧を開くと、古い revision を送って断られる
+  await untilPresetDeckReached(
+    page,
+    registered.registerPresetDeck.id,
+    filled.setPresetDeckCardCounts.revision,
   );
 
   await openPublishPage(page, [deckName, ...cardNames]);
@@ -153,4 +159,47 @@ test("一覧を読んだ後に変わったものは公開されずに理由が�
   await expect(candidateRow(page, name)).toContainText("更新あり");
   await publishButton(page).click();
   await expect(page.getByText("1 件を公開しました")).toBeVisible();
+});
+
+test("種類と名前で絞り込んでも選択は残り、隠れているものは公開されない", async ({
+  page,
+}) => {
+  await loginAsOperator(page);
+  const id = crypto.randomUUID().slice(0, 8);
+  const cardNames = [`絞る-${id}`, `隠れる-${id}`];
+  const deckName = `デッキ-${id}`;
+  await createUnpublishedCreatures(page, cardNames, id);
+  await createPresetDeck(page, deckName);
+  await openPublishPage(page, [...cardNames, deckName]);
+  for (const name of cardNames) {
+    await checkbox(page, "カード", name).check();
+  }
+
+  await page.getByRole("textbox", { name: "名前" }).fill(`絞る-${id}`);
+  await page.getByRole("button", { name: "絞り込む" }).click();
+
+  await expect(page).toHaveURL(/name=/);
+  await expect(page.locator("tbody tr")).toHaveCount(1);
+  await expect(checkbox(page, "カード", cardNames[0])).toBeChecked();
+  await expect(
+    page.getByText("1 件を選んでいます", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("ほかに 1 件を選んでいます")).toBeVisible();
+  await publishButton(page).click();
+  await expect(page.getByText("1 件を公開しました")).toBeVisible();
+  await expect(page.getByText("条件に合うものはありません")).toBeVisible();
+
+  await page.getByRole("textbox", { name: "名前" }).fill(id);
+  await page.getByRole("button", { name: "絞り込む" }).click();
+  await expect(page.locator("tbody tr")).toHaveCount(2);
+  await expect(checkbox(page, "カード", cardNames[1])).toBeChecked();
+  await expect(page.getByText("ほかに")).toHaveCount(0);
+
+  await page
+    .getByRole("checkbox", { name: "プリセットデッキ", exact: true })
+    .check();
+  await page.getByRole("button", { name: "絞り込む" }).click();
+  await expect(page).toHaveURL(/kind=PRESET_DECK/);
+  await expect(page.locator("tbody tr")).toHaveCount(1);
+  await expect(candidateRow(page, deckName)).toHaveCount(1);
 });

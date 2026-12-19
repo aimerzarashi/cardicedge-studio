@@ -341,10 +341,10 @@ test("カードの詳細でコストと希少度を変えると、詳細と一�
   await expectClosed(rarity);
   await expect(specValue(page, "希少度")).toContainText("R");
 
-  // 一覧の列は カード名・種類・状態・コスト・希少度 の順
+  // 一覧の列は カード名・種類・使用可否・公開・コスト・希少度 の順
   const row = await openCardRow(page, name);
-  await expect(row.locator("td").nth(3)).toHaveText("30");
-  await expect(row.locator("td").nth(4)).toHaveText("R");
+  await expect(row.locator("td").nth(4)).toHaveText("30");
+  await expect(row.locator("td").nth(5)).toHaveText("R");
 });
 
 test("クリーチャーの詳細で属性・AT と HP・制限を変えると詳細と一覧に出て、属性の誤りは入力したまま残る", async ({
@@ -621,7 +621,7 @@ test("公開済みのカードでも詳細で性能を変えられ、変更あ�
   await registerCreature(page, name);
   await expect(page.getByText(`「${name}」を登録しました`)).toBeVisible();
   await publishCard(page, name);
-  await page.getByRole("link", { name }).click();
+  await (await openCardRow(page, name)).getByRole("link", { name }).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 
   // ライフサイクルの状態はほかの情報と依存させないため、性能はどの状態でも変えられる（core#223）
@@ -643,7 +643,7 @@ test("公開済みのカードの名前を変えると詳細と一覧に出て�
   await registerCreature(page, name);
   await expect(page.getByText(`「${name}」を登録しました`)).toBeVisible();
   await publishCard(page, name);
-  await page.getByRole("link", { name }).click();
+  await (await openCardRow(page, name)).getByRole("link", { name }).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 
   const dialog = await openEditor(page, "名前を編集する", (editor) =>

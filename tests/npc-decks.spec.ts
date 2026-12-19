@@ -49,7 +49,7 @@ test("空から登録すると詳細の画面に移り、一覧に使用可・�
   }).toPass();
   await expect(deckRows(page).first()).toContainText(name);
   await expect(deckRows(page).first()).toContainText("未公開");
-  await expect(deckRows(page).first().locator("td").nth(2)).toHaveText("0");
+  await expect(deckRows(page).first().locator("td").nth(3)).toHaveText("0");
 });
 
 test("名前を変えると詳細の見出しと入力欄が新しい名前になる", async ({

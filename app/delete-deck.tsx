@@ -21,15 +21,22 @@ export function DeleteDeck({
   id,
   revision,
   name,
+  deletable,
 }: {
   action: (previous: Notice, form: FormData) => Promise<Notice>;
   id: string;
   revision: string;
   name: string;
+  // 一度も公開していないか。公開したものは消せないので false にし、ボタンを出さない。部品ごと外すと、
+  // ほかの画面で先に公開されて断られたときに、最新を出し直したところで断った理由まで消えてしまう
+  deletable: boolean;
 }) {
   const [confirmingAt, setConfirmingAt] = useState<string>();
   const [state, formAction, isPending] = useActionState(action, initialState);
   const confirming = confirmingAt === revision;
+  if (!deletable) {
+    return state.error ? <ErrorText>{state.error}</ErrorText> : null;
+  }
 
   return (
     <Stack gap="xs" align="flex-start">

@@ -51,7 +51,7 @@ test("空から登録すると詳細の画面に移り、一覧に使用可・�
   }).toPass();
   await expect(deckRows(page).first()).toContainText(name);
   await expect(deckRows(page).first()).toContainText("未公開");
-  await expect(deckRows(page).first().locator("td").nth(2)).toHaveText("0");
+  await expect(deckRows(page).first().locator("td").nth(3)).toHaveText("0");
 });
 
 test("使われている名前で登録すると名前の重複が表示され、入力した値が残る", async ({

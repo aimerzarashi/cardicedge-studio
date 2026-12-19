@@ -36,7 +36,9 @@ async function waitPublished(
 ): Promise<"reached" | "timeout"> {
   const deadline = Date.now() + TIMEOUT_MS;
   while (Date.now() < deadline) {
-    const result = await callCore(publishCandidatesQuery);
+    const result = await callCore(publishCandidatesQuery, {
+      filter: null,
+    });
     if (
       result.ok &&
       result.data.publishCandidates.__typename === "PublishCandidates" &&

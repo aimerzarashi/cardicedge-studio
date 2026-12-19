@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { masterField, parseMasters } from "./selection.ts";
+import {
+  countSelected,
+  masterField,
+  masterKey,
+  parseMasters,
+} from "./selection.ts";
 
 const id = "0199c2a4-0000-7000-8000-000000000001";
 
@@ -25,4 +30,27 @@ describe("parseMasters", () => {
       assert.equal(parseMasters([`CARD:${id}:42`, value]), undefined);
     });
   }
+});
+
+describe("countSelected", () => {
+  const shown = { kind: "CARD", id } as const;
+  const other = {
+    kind: "BOARD",
+    id: "0199c2a4-0000-7000-8000-000000000002",
+  } as const;
+  const selected = new Set([masterKey(shown), masterKey(other)]);
+
+  it("絞り込んでいれば、一覧に無いものを隠れているものとして数える", () => {
+    assert.deepEqual(countSelected(selected, [shown], true), {
+      visible: 1,
+      hidden: 1,
+    });
+  });
+
+  it("絞り込んでいなければ、一覧から消えたものは数えない", () => {
+    assert.deepEqual(countSelected(selected, [shown], false), {
+      visible: 1,
+      hidden: 0,
+    });
+  });
 });

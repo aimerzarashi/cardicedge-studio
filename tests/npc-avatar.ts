@@ -3,10 +3,13 @@ import {
   npcAvatarRevisionQuery,
   registerNpcAvatarMutation,
   setNpcAvatarDecksMutation,
+  setNpcAvatarMindsetsMutation,
 } from "@/app/npc-avatars/operations";
 import { revisionReached } from "@/app/revision";
+import { uniqueName } from "./card";
 import { callCore, expectSuccess, untilReached } from "./core";
 import { createPublishedNpcDeck } from "./npc-deck";
+import { createPublishedNpcMindset } from "./npc-mindset";
 import { publishByCore } from "./publish";
 
 // 確かめたいことの前準備として NPC のアバターを入れる道具。画面で登録する流れは npc-avatars.spec.ts で確かめている。
@@ -32,12 +35,14 @@ export async function createNpcAvatar(
   return `/npc-avatars/${id}`;
 }
 
-// 公開済みの NPC のデッキを 1 つ割り当てた NPC のアバター（未公開。公開できる）を入れ、詳細の URL（パス）を返す
+// 公開済みの NPC のデッキと思考パターンを 1 つずつ割り当てた NPC のアバター（未公開。公開できる）を入れ、詳細の URL（パス）を返す
 export async function createPublishableNpcAvatar(
   page: Page,
   name: string,
 ): Promise<string> {
   const deckId = await createPublishedNpcDeck(page, `${name}のデッキ`);
+  // 思考パターンの名前は 20 文字までなので、アバターの名前に足さない
+  const mindsetId = await createPublishedNpcMindset(page, uniqueName("均衡"));
   const avatarURL = await createNpcAvatar(page, name);
   const id = avatarURL.replace("/npc-avatars/", "");
   const detail = await callCore(page, npcAvatarRevisionQuery, { id });
@@ -46,7 +51,15 @@ export async function createPublishableNpcAvatar(
     input: { id, revision: detail.npcAvatar.revision, deckIds: [deckId] },
   });
   expectSuccess(data.setNpcAvatarDecks, "SetNpcAvatarDecksSuccess");
-  const revision = data.setNpcAvatarDecks.revision;
+  const assigned = await callCore(page, setNpcAvatarMindsetsMutation, {
+    input: {
+      id,
+      revision: detail.npcAvatar.revision,
+      mindsetIds: [mindsetId],
+    },
+  });
+  expectSuccess(assigned.setNpcAvatarMindsets, "SetNpcAvatarMindsetsSuccess");
+  const revision = assigned.setNpcAvatarMindsets.revision;
   await untilReached(`NPC のアバター ${id} が詳細に届く`, async () => {
     const reached = await callCore(page, npcAvatarRevisionQuery, { id });
     return (

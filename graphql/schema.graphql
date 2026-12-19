@@ -4198,6 +4198,19 @@ type PublishCandidate {
 	revision: BigInt!
 }
 """
+公開の候補の絞り込み
+"""
+input PublishCandidateFilter {
+	"""
+	名前に含まれる文字（前後の空白を除き、全角・半角、大文字・小文字の違いは無視する。空・空白だけは入力の誤り。50 文字まで）
+	"""
+	nameContains: String
+	"""
+	種類（指定が無ければすべて。空のリストは入力の誤り）
+	"""
+	kinds: [MasterKind!]
+}
+"""
 公開の候補の一覧
 """
 type PublishCandidates {
@@ -4209,7 +4222,7 @@ type PublishCandidates {
 """
 公開の候補の一覧の結果
 """
-union PublishCandidatesResult = PublishCandidates | ForbiddenError
+union PublishCandidatesResult = PublishCandidates | ForbiddenError | ValidationErrors
 """
 公開するマスタの 1 件
 """
@@ -4501,7 +4514,12 @@ type Query {
 	"""
 	公開の候補の一覧（紐づいたオペレーターだけ）
 	"""
-	publishCandidates: PublishCandidatesResult!
+	publishCandidates(
+		"""
+		絞り込み
+		"""
+		filter: PublishCandidateFilter
+	): PublishCandidatesResult!
 	"""
 	スターターセットの一覧（紐づいたオペレーターだけ）
 	"""

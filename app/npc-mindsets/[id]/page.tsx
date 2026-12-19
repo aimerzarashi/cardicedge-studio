@@ -160,14 +160,13 @@ export default async function NpcMindsetPage({
           revision={mindset.revision}
           availability={mindset.availability}
         />
-        {isUnpublished && (
-          <DeleteDeck
-            action={deleteNpcMindset}
-            id={mindset.id}
-            revision={mindset.revision}
-            name={mindset.name}
-          />
-        )}
+        <DeleteDeck
+          action={deleteNpcMindset}
+          id={mindset.id}
+          revision={mindset.revision}
+          name={mindset.name}
+          deletable={isUnpublished}
+        />
       </Group>
 
       {/* 行動の種類（19）は広い左の列に 4 列で、採点基準（3）は右の細い列に並べる */}

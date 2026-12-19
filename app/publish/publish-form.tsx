@@ -22,7 +22,7 @@ import { AVAILABILITY_LABELS, PUBLICATION_LABELS } from "@/lib/master-state";
 import { useHydrated } from "@/lib/use-hydrated";
 import { ErrorText, StatusText, TextLink } from "../ui";
 import { type PublishState, publishMasters } from "./actions";
-import { masterField, masterKey } from "./selection";
+import { countSelected, masterField, masterKey } from "./selection";
 
 type Candidate = Extract<
   PublishCandidatesQuery["publishCandidates"],
@@ -31,20 +31,33 @@ type Candidate = Extract<
 
 const initialState: PublishState = {};
 
-export function PublishForm({ candidates }: { candidates: Candidate[] }) {
+export function PublishForm({
+  candidates,
+  filtered,
+}: {
+  candidates: Candidate[];
+  // 種類か名前で絞り込んでいるか
+  filtered: boolean;
+}) {
   const router = useRouter();
   const hydrated = useHydrated();
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
-  // 開いたときに見えていた revision。読み直しで変わった行に「更新あり」を付けるため、開いたときのまま持つ
-  const [opened] = useState(
-    () =>
-      new Map(
-        candidates.map((candidate) => [
-          masterKey(candidate),
-          candidate.revision,
-        ]),
-      ),
+  // 行を初めて見たときの revision。読み直しで変わった行に「更新あり」を付けるため、後から変えない。
+  // 絞り込みを変えて初めて出た行は、そのときに足す
+  const [opened, setOpened] = useState<ReadonlyMap<string, string>>(new Map());
+  const unseen = candidates.filter(
+    (candidate) => !opened.has(masterKey(candidate)),
   );
+  if (unseen.length > 0) {
+    setOpened(
+      new Map([
+        ...opened,
+        ...unseen.map(
+          (candidate) => [masterKey(candidate), candidate.revision] as const,
+        ),
+      ]),
+    );
+  }
   const [state, formAction, isPending] = useActionState(
     async (previous: PublishState, form: FormData) => {
       const next = await publishMasters(previous, form);
@@ -79,17 +92,22 @@ export function PublishForm({ candidates }: { candidates: Candidate[] }) {
       }
       return next;
     });
-  // 読み直しで一覧から消えたもの（ほかの画面で公開・削除された）は数えない
-  const count = candidates.filter((candidate) =>
-    selected.has(masterKey(candidate)),
-  ).length;
+  const count = countSelected(selected, candidates, filtered);
 
   return (
     <Stack gap="md">
       {state.status && <StatusText>{state.status}</StatusText>}
       {state.error && <ErrorText>{state.error}</ErrorText>}
+      {count.hidden > 0 && (
+        <Text>
+          ほかに {count.hidden}{" "}
+          件を選んでいます（絞り込みで隠れているものは公開しません）
+        </Text>
+      )}
       {candidates.length === 0 ? (
-        <Text>公開するものはありません</Text>
+        <Text>
+          {filtered ? "条件に合うものはありません" : "公開するものはありません"}
+        </Text>
       ) : (
         // action で送ると、React が送信の後にフォームをリセットし、公開できずに選んだまま残した行のチェックが外れて見える。
         // チェックはハイドレーションの後にしか付けられないので、その前に送れる必要は無い
@@ -106,11 +124,11 @@ export function PublishForm({ candidates }: { candidates: Candidate[] }) {
                 type="submit"
                 variant="filled"
                 loading={isPending}
-                disabled={count === 0}
+                disabled={count.visible === 0}
               >
                 選んだものを公開する
               </Button>
-              <Text>{count} 件を選んでいます</Text>
+              <Text>{count.visible} 件を選んでいます</Text>
             </Group>
             <TableScrollContainer minWidth={640}>
               <Table>

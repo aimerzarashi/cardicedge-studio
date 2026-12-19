@@ -39,3 +39,16 @@ export function parseMasters(
   }
   return masters;
 }
+
+// 選んだものを、一覧に見えているものと、絞り込みで隠れているものに分けて数える。公開するのは見えているものだけ。
+// 絞り込んでいないのに一覧に無いものは、ほかの画面で公開・削除されたものなので、隠れているとは数えない
+export function countSelected(
+  selected: ReadonlySet<string>,
+  candidates: { kind: MasterKind; id: string }[],
+  filtered: boolean,
+): { visible: number; hidden: number } {
+  const visible = candidates.filter((candidate) =>
+    selected.has(masterKey(candidate)),
+  ).length;
+  return { visible, hidden: filtered ? selected.size - visible : 0 };
+}

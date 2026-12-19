@@ -311,14 +311,13 @@ export default async function StarterSetPage({
           revision={set.revision}
           availability={set.availability}
         />
-        {set.publication === "UNPUBLISHED" && (
-          <DeleteDeck
-            action={deleteStarterSet}
-            id={set.id}
-            revision={set.revision}
-            name={set.name}
-          />
-        )}
+        <DeleteDeck
+          action={deleteStarterSet}
+          id={set.id}
+          revision={set.revision}
+          name={set.name}
+          deletable={set.publication === "UNPUBLISHED"}
+        />
       </Group>
 
       {/* 3 つを横に並べ、ページを縦にスクロールさせない */}

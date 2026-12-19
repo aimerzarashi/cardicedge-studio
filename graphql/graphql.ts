@@ -666,6 +666,14 @@ export type Publication =
   /** 未公開（一度も公開していない） */
   | 'UNPUBLISHED';
 
+/** 公開の候補の絞り込み */
+export type PublishCandidateFilter = {
+  /** 種類（指定が無ければすべて。空のリストは入力の誤り） */
+  kinds?: Array<MasterKind> | null | undefined;
+  /** 名前に含まれる文字（前後の空白を除き、全角・半角、大文字・小文字の違いは無視する。空・空白だけは入力の誤り。50 文字まで） */
+  nameContains?: string | null | undefined;
+};
+
 /** 公開するマスタの 1 件 */
 export type PublishMasterInput = {
   /** 公開用の ID */
@@ -2391,12 +2399,15 @@ export type PresetDecksQuery = { presetDecks:
     | { __typename: 'ValidationErrors' }
    };
 
-export type PublishCandidatesQueryVariables = Exact<{ [key: string]: never; }>;
+export type PublishCandidatesQueryVariables = Exact<{
+  filter?: PublishCandidateFilter | null | undefined;
+}>;
 
 
 export type PublishCandidatesQuery = { publishCandidates:
     | { __typename: 'ForbiddenError' }
     | { __typename: 'PublishCandidates', candidates: Array<{ kind: MasterKind, id: string, name: string, availability: Availability, publication: Publication, revision: string }> }
+    | { __typename: 'ValidationErrors' }
    };
 
 export type PublishMastersMutationVariables = Exact<{
@@ -4247,8 +4258,8 @@ export const PresetDecksDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<PresetDecksQuery, PresetDecksQueryVariables>;
 export const PublishCandidatesDocument = new TypedDocumentString(`
-    query PublishCandidates {
-  publishCandidates {
+    query PublishCandidates($filter: PublishCandidateFilter) {
+  publishCandidates(filter: $filter) {
     __typename
     ... on PublishCandidates {
       candidates {

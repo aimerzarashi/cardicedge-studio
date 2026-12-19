@@ -215,14 +215,13 @@ export default async function BoardPage({ params }: PageProps<"/boards/[id]">) {
             revision={board.revision}
             availability={board.availability}
           />
-          {isUnpublished && (
-            <DeleteDeck
-              action={deleteBoard}
-              id={board.id}
-              revision={board.revision}
-              name={board.name}
-            />
-          )}
+          <DeleteDeck
+            action={deleteBoard}
+            id={board.id}
+            revision={board.revision}
+            name={board.name}
+            deletable={isUnpublished}
+          />
         </Group>
         {showsProblems && (
           <Group gap="xs" align="flex-start">

@@ -275,14 +275,13 @@ export default async function NpcAvatarPage({
           revision={avatar.revision}
           availability={avatar.availability}
         />
-        {isUnpublished && (
-          <DeleteDeck
-            action={deleteNpcAvatar}
-            id={avatar.id}
-            revision={avatar.revision}
-            name={avatar.name}
-          />
-        )}
+        <DeleteDeck
+          action={deleteNpcAvatar}
+          id={avatar.id}
+          revision={avatar.revision}
+          name={avatar.name}
+          deletable={isUnpublished}
+        />
       </Group>
 
       <Grid gap="xl" align="flex-start">

@@ -1,39 +1,116 @@
-import { Text } from "@mantine/core";
-import { callCore } from "@/lib/core";
+import {
+  Button,
+  Checkbox,
+  Fieldset,
+  Group,
+  Paper,
+  Stack,
+  Text,
+  TextInput,
+} from "@mantine/core";
+import Form from "next/form";
+import type {
+  MasterKind,
+  PublishCandidatesQuery,
+  PublishCandidatesQueryVariables,
+} from "@/graphql/graphql";
+import { type CoreResult, callCore } from "@/lib/core";
+import { isMasterKind, MASTER_KINDS } from "@/lib/master-kind";
+import { all, first } from "@/lib/search-params";
 import { ErrorText, PageShell, TextLink } from "../ui";
 import { publishCandidatesQuery } from "./operations";
 import { PublishForm } from "./publish-form";
 
 // 公開の操作はこの画面だけに置く。公開には順番があり（デッキの前に中のカード）、リソースごとの画面では渡り歩くことになるため
 // （2026-12-19 オーナー。studio#119）
-export default async function PublishPage() {
-  const result = await callCore(publishCandidatesQuery);
+export default async function PublishPage({
+  searchParams,
+}: PageProps<"/publish">) {
+  const params = await searchParams;
+  const name = first(params.name) ?? "";
+  // 形だけを確かめる（知らない値を core に渡すと GraphQL の誤りになり、想定外として扱われるため）
+  const kinds = all(params.kind).filter(isMasterKind);
+  const variables: PublishCandidatesQueryVariables = {
+    filter: {
+      // 空の入力欄は「絞り込まない」。空白だけは core が入力の誤りにする
+      ...(name !== "" && { nameContains: name }),
+      ...(kinds.length > 0 && { kinds }),
+    },
+  };
+  const result = await callCore(publishCandidatesQuery, variables);
+
+  return (
+    <PageShell title="公開">
+      <Text>
+        未公開か、最後に公開した後に変えたものの一覧です。一緒に選んだものは、使われる側から順に公開します
+      </Text>
+      <Paper p="md">
+        <Form action="/publish">
+          <Stack gap="sm">
+            <TextInput label="名前" name="name" defaultValue={name} />
+            <Fieldset legend="種類" variant="unstyled">
+              <Group gap="md">
+                {(
+                  Object.entries(MASTER_KINDS) as [
+                    MasterKind,
+                    { label: string },
+                  ][]
+                ).map(([kind, { label }]) => (
+                  <Checkbox
+                    key={kind}
+                    name="kind"
+                    value={kind}
+                    label={label}
+                    defaultChecked={kinds.includes(kind)}
+                  />
+                ))}
+              </Group>
+            </Fieldset>
+            <div>
+              <Button type="submit" variant="default">
+                絞り込む
+              </Button>
+            </div>
+          </Stack>
+        </Form>
+      </Paper>
+      <PublishResult
+        result={result}
+        filtered={name !== "" || kinds.length > 0}
+      />
+    </PageShell>
+  );
+}
+
+function PublishResult({
+  result,
+  filtered,
+}: {
+  result: CoreResult<PublishCandidatesQuery>;
+  filtered: boolean;
+}) {
   if (!result.ok) {
     return (
-      <PageShell title="公開">
-        <ErrorText>
-          core に接続できません。時間をおいて再読み込みしてください。{" "}
-          <TextLink href="/publish">再読み込み</TextLink>
-        </ErrorText>
-      </PageShell>
+      <ErrorText>
+        core に接続できません。時間をおいて再読み込みしてください。{" "}
+        <TextLink href="/publish">再読み込み</TextLink>
+      </ErrorText>
     );
   }
   const candidates = result.data.publishCandidates;
   switch (candidates.__typename) {
     case "ForbiddenError":
+      return <ErrorText>この操作をする権限がありません</ErrorText>;
+    case "ValidationErrors":
       return (
-        <PageShell title="公開">
-          <ErrorText>この操作をする権限がありません</ErrorText>
-        </PageShell>
+        <ErrorText>
+          条件が正しくありません。{" "}
+          <TextLink href="/publish">絞り込みを外す</TextLink>
+        </ErrorText>
       );
     case "PublishCandidates":
       return (
-        <PageShell title="公開">
-          <Text>
-            未公開か、最後に公開した後に変えたものの一覧です。一緒に選んだものは、使われる側から順に公開します
-          </Text>
-          <PublishForm candidates={candidates.candidates} />
-        </PageShell>
+        <PublishForm candidates={candidates.candidates} filtered={filtered} />
       );
   }
 }

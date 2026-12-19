@@ -20,7 +20,7 @@ export async function registerPresetDeck(page: Page, name: string) {
 
 // ここから下は、確かめたいことの前準備としてプリセットデッキを入れる道具。画面で空から登録する流れは preset-decks.spec.ts で確かめている。
 // ログインしてから呼ぶ。投影に届くまで待つため、返した URL をすぐ開ける
-async function untilPresetDeckReached(
+export async function untilPresetDeckReached(
   page: Page,
   id: string,
   revision: string,

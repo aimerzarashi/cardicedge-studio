@@ -4,8 +4,8 @@
 import { graphql } from "@/graphql";
 
 export const publishCandidatesQuery = graphql(`
-  query PublishCandidates {
-    publishCandidates {
+  query PublishCandidates($filter: PublishCandidateFilter) {
+    publishCandidates(filter: $filter) {
       __typename
       ... on PublishCandidates {
         candidates {

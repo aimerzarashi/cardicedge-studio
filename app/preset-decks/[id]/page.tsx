@@ -226,14 +226,13 @@ export default async function PresetDeckPage({
           revision={deck.revision}
           availability={deck.availability}
         />
-        {isUnpublished && (
-          <DeleteDeck
-            action={deletePresetDeck}
-            id={deck.id}
-            revision={deck.revision}
-            name={deck.name}
-          />
-        )}
+        <DeleteDeck
+          action={deletePresetDeck}
+          id={deck.id}
+          revision={deck.revision}
+          name={deck.name}
+          deletable={isUnpublished}
+        />
       </Group>
 
       <Stack component="section" gap="xs" aria-labelledby="deck-cards-heading">
