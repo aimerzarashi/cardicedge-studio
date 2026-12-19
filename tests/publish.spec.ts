@@ -4,6 +4,7 @@ import {
   setPresetDeckCardCountsMutation,
 } from "@/app/preset-decks/operations";
 import {
+  createPublishedCreatures,
   createUnpublishedCreatures,
   loginAsOperator,
   openCardRow,
@@ -202,4 +203,35 @@ test("種類と名前で絞り込んでも選択は残り、隠れているも�
   await expect(page).toHaveURL(/kind=PRESET_DECK/);
   await expect(page.locator("tbody tr")).toHaveCount(1);
   await expect(candidateRow(page, deckName)).toHaveCount(1);
+});
+
+test("公開済みで絞り込むと、公開済みのものが選ぶ欄なしで並び、公開したものもそこに残る", async ({
+  page,
+}) => {
+  await loginAsOperator(page);
+  const id = crypto.randomUUID().slice(0, 8);
+  const publishedName = `済み-${id}`;
+  const unpublishedName = `まだ-${id}`;
+  await createPublishedCreatures(page, [publishedName], publishedName);
+  await createUnpublishedCreatures(page, [unpublishedName], unpublishedName);
+  await openPublishPage(page, [unpublishedName]);
+  await expect(candidateRow(page, publishedName)).toHaveCount(0);
+
+  await page.getByRole("textbox", { name: "名前" }).fill(id);
+  await page.getByRole("checkbox", { name: "公開済み", exact: true }).check();
+  await page.getByRole("checkbox", { name: "未公開", exact: true }).check();
+  await page.getByRole("button", { name: "絞り込む" }).click();
+
+  await expect(page.locator("tbody tr")).toHaveCount(2);
+  await expect(candidateRow(page, publishedName)).toContainText("公開済み");
+  await expect(checkbox(page, "カード", publishedName)).toHaveCount(0);
+  await checkbox(page, "カード", unpublishedName).check();
+  await publishButton(page).click();
+
+  await expect(page.getByText("1 件を公開しました")).toBeVisible();
+  await expect(candidateRow(page, unpublishedName)).toContainText("公開済み");
+  await expect(candidateRow(page, unpublishedName)).not.toContainText(
+    "更新あり",
+  );
+  await expect(checkbox(page, "カード", unpublishedName)).toHaveCount(0);
 });

@@ -4169,7 +4169,7 @@ enum Publication {
 	CHANGED
 }
 """
-公開の候補（未公開か、変更ありのマスタ）
+公開の候補（公開済みのものは、絞り込みで求めたときだけ入る）
 """
 type PublishCandidate {
 	"""
@@ -4189,7 +4189,7 @@ type PublishCandidate {
 	"""
 	availability: Availability!
 	"""
-	公開の状態（未公開か変更あり）
+	公開の状態
 	"""
 	publication: Publication!
 	"""
@@ -4209,13 +4209,17 @@ input PublishCandidateFilter {
 	種類（指定が無ければすべて。空のリストは入力の誤り）
 	"""
 	kinds: [MasterKind!]
+	"""
+	公開の状態（指定が無ければ未公開と変更あり。空のリストは入力の誤り）
+	"""
+	publications: [Publication!]
 }
 """
 公開の候補の一覧
 """
 type PublishCandidates {
 	"""
-	候補のすべて（種類の順（MasterKind の並び）、同じ種類の中は名前の順）
+	条件に合うもののすべて（種類の順（MasterKind の並び）、同じ種類の中は名前の順）
 	"""
 	candidates: [PublishCandidate!]!
 }

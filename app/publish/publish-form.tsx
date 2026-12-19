@@ -22,7 +22,12 @@ import { AVAILABILITY_LABELS, PUBLICATION_LABELS } from "@/lib/master-state";
 import { useHydrated } from "@/lib/use-hydrated";
 import { ErrorText, StatusText, TextLink } from "../ui";
 import { type PublishState, publishMasters } from "./actions";
-import { countSelected, masterField, masterKey } from "./selection";
+import {
+  countSelected,
+  isPublishable,
+  masterField,
+  masterKey,
+} from "./selection";
 
 type Candidate = Extract<
   PublishCandidatesQuery["publishCandidates"],
@@ -36,7 +41,7 @@ export function PublishForm({
   filtered,
 }: {
   candidates: Candidate[];
-  // 種類か名前で絞り込んでいるか
+  // 種類・名前・公開のどれかで絞り込んでいるか
   filtered: boolean;
 }) {
   const router = useRouter();
@@ -151,8 +156,11 @@ export function PublishForm({
                         checked={selected.has(key)}
                         onChange={(checked) => toggle(key, checked)}
                         disabled={!hydrated || isPending}
+                        // 公開そのものでも revision が進むため、公開済みの行には付けない
                         updated={
-                          seen !== undefined && seen !== candidate.revision
+                          isPublishable(candidate) &&
+                          seen !== undefined &&
+                          seen !== candidate.revision
                         }
                         refusals={state.refusals?.[key] ?? []}
                       />
@@ -187,14 +195,16 @@ function CandidateRow({
   return (
     <TableTr>
       <TableTd>
-        <Checkbox
-          name="master"
-          value={masterField(candidate)}
-          aria-label={`${label}「${candidate.name}」を選ぶ`}
-          checked={checked}
-          onChange={(event) => onChange(event.currentTarget.checked)}
-          disabled={disabled}
-        />
+        {isPublishable(candidate) && (
+          <Checkbox
+            name="master"
+            value={masterField(candidate)}
+            aria-label={`${label}「${candidate.name}」を選ぶ`}
+            checked={checked}
+            onChange={(event) => onChange(event.currentTarget.checked)}
+            disabled={disabled}
+          />
+        )}
       </TableTd>
       <TableTd>{label}</TableTd>
       <TableTd>
