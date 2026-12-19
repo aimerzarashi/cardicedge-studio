@@ -1529,32 +1529,6 @@ type DeleteBoardSuccess {
 	id: UUID!
 }
 """
-配布デッキを削除する入力
-"""
-input DeleteGrantDeckInput {
-	"""
-	配布デッキの公開用の ID
-	"""
-	id: UUID!
-	"""
-	画面が見ていた配布デッキの revision
-	"""
-	revision: BigInt!
-}
-"""
-配布デッキの削除の結果（準備中のものだけ消せる）
-"""
-union DeleteGrantDeckResult = DeleteGrantDeckSuccess | GrantDeckNotFoundError | GrantDeckDeletedError | GrantDeckNotDraftError | RevisionConflictError | ForbiddenError
-"""
-配布デッキを削除した（名前はほかの配布デッキが使えるようになる）
-"""
-type DeleteGrantDeckSuccess {
-	"""
-	削除した配布デッキの公開用の ID
-	"""
-	id: UUID!
-}
-"""
 NPC のアバターを削除する入力
 """
 input DeleteNpcAvatarInput {
@@ -1629,6 +1603,32 @@ NPC の思考パターンを削除した（名前はほかの NPC の思考パ�
 type DeleteNpcMindsetSuccess {
 	"""
 	削除した NPC の思考パターンの公開用の ID
+	"""
+	id: UUID!
+}
+"""
+プリセットデッキを削除する入力
+"""
+input DeletePresetDeckInput {
+	"""
+	プリセットデッキの公開用の ID
+	"""
+	id: UUID!
+	"""
+	画面が見ていたプリセットデッキの revision
+	"""
+	revision: BigInt!
+}
+"""
+プリセットデッキの削除の結果（準備中のものだけ消せる）
+"""
+union DeletePresetDeckResult = DeletePresetDeckSuccess | PresetDeckNotFoundError | PresetDeckDeletedError | PresetDeckNotDraftError | RevisionConflictError | ForbiddenError
+"""
+プリセットデッキを削除した（名前はほかのプリセットデッキが使えるようになる）
+"""
+type DeletePresetDeckSuccess {
+	"""
+	削除したプリセットデッキの公開用の ID
 	"""
 	id: UUID!
 }
@@ -2003,7 +2003,7 @@ type FieldTooSmall implements FieldError {
 	min: Int!
 }
 """
-合計がちょうど決まった値でない（公開する配布デッキの枚数の合計等。多すぎるのも足りないのも同じ理由）
+合計がちょうど決まった値でない（公開するプリセットデッキの枚数の合計等。多すぎるのも足りないのも同じ理由）
 """
 type FieldTotalMismatch implements FieldError {
 	"""
@@ -2285,144 +2285,6 @@ union GameRuleResult = GameRule | GameRuleNotFoundError | ForbiddenError
 """
 union GameRulesResult = GameRuleConnection | ValidationErrors | ForbiddenError
 """
-配布デッキ
-"""
-type GrantDeck {
-	"""
-	公開用の ID
-	"""
-	id: UUID!
-	"""
-	名前（登録・変更したときの表記。前後の空白は除く。状態によらず、すべての配布デッキの中で一意）
-	"""
-	name: String!
-	"""
-	状態（準備中・公開中・使用不可）
-	"""
-	status: GrantDeckStatus!
-	"""
-	入れたカードと枚数（カードの一覧と同じ並び: 種類の順（Creature → Item → Spell）、同じ種類の中は名前の順）
-	"""
-	cards: [DeckCard!]!
-	"""
-	カードの枚数の合計
-	"""
-	totalCount: Int!
-	"""
-	更新の番号（画面が見ていた版。変える・消す操作の入力にそのまま渡す。利用者には見せない）
-	"""
-	revision: BigInt!
-	"""
-	登録した日時
-	"""
-	registeredAt: DateTime!
-	"""
-	最後に変更した日時（変更していなければ登録した日時）
-	"""
-	updatedAt: DateTime!
-}
-"""
-配布デッキの一覧の 1 ページ（名前の順）
-"""
-type GrantDeckConnection {
-	"""
-	このページの配布デッキ
-	"""
-	edges: [GrantDeckEdge!]!
-	"""
-	ページの情報
-	"""
-	pageInfo: PageInfo!
-}
-"""
-配布デッキはもう削除されている（既にある配布デッキを指す操作でだけ返す。削除した後は、どの操作も受け付けない）
-"""
-type GrantDeckDeletedError {
-	"""
-	開発者向けの説明（画面にそのまま出す文言ではない）
-	"""
-	message: String!
-}
-"""
-配布デッキの一覧の 1 件と、その位置
-"""
-type GrantDeckEdge {
-	"""
-	この 1 件の位置（次のページを取るときに after に渡す）
-	"""
-	cursor: String!
-	"""
-	配布デッキ
-	"""
-	node: GrantDeck!
-}
-"""
-配布デッキの一覧の絞り込み
-"""
-input GrantDeckFilter {
-	"""
-	名前に含まれる文字（前後の空白を除き、全角・半角、大文字・小文字の違いは無視する。空・空白だけは入力の誤り。50 文字まで）
-	"""
-	nameContains: String
-	"""
-	状態（指定が無ければすべて。空のリストは入力の誤り）
-	"""
-	statuses: [GrantDeckStatus!]
-}
-"""
-名前が、ほかの配布デッキですでに使われている（状態によらない）。カード名と同じ比べ方（前後の空白を除き、全角・半角、大文字・小文字の違いを同じとみなす）
-"""
-type GrantDeckNameAlreadyInUseError {
-	"""
-	開発者向けの説明（画面にそのまま出す文言ではない）
-	"""
-	message: String!
-}
-"""
-準備中でない配布デッキを削除しようとした（削除できるのは準備中のものだけ）
-"""
-type GrantDeckNotDraftError {
-	"""
-	開発者向けの説明（画面にそのまま出す文言ではない）
-	"""
-	message: String!
-}
-"""
-配布デッキが無い（問い合わせでは削除したものを含む。操作では、登録していない ID）
-"""
-type GrantDeckNotFoundError {
-	"""
-	開発者向けの説明（画面にそのまま出す文言ではない）
-	"""
-	message: String!
-}
-"""
-配布デッキの詳細の結果
-"""
-union GrantDeckResult = GrantDeck | GrantDeckNotFoundError | ForbiddenError
-"""
-配布デッキの状態。名前・カードはどの状態でも変えられ、決まり（40 枚等）は公開のときに確かめない（配るときに確かめる）。
-公開中は新しいプレイヤーに配る。使用不可は配らない（配り済みのデッキはプレイヤーの持ち物なので変わらない）
-"""
-enum GrantDeckStatus {
-	"""
-	準備中（登録したときの状態）
-	"""
-	DRAFT
-	"""
-	公開中
-	"""
-	PUBLISHED
-	"""
-	使用不可
-	"""
-	RETIRED
-}
-"""
-配布デッキの一覧の結果
-"""
-union GrantDecksResult = GrantDeckConnection | ValidationErrors | ForbiddenError
-"""
 HP の増減
 """
 type HitPointsModifierEffect implements Effect {
@@ -2471,15 +2333,6 @@ type InvalidCardStatusTransitionError {
 	message: String!
 }
 """
-準備中の配布デッキを使用不可にしようとした（準備中から移れるのは公開中だけ）
-"""
-type InvalidGrantDeckStatusTransitionError {
-	"""
-	開発者向けの説明（画面にそのまま出す文言ではない）
-	"""
-	message: String!
-}
-"""
 準備中の NPC のアバターを使用不可にしようとした（準備中から移れるのは公開中だけ）
 """
 type InvalidNpcAvatarStatusTransitionError {
@@ -2501,6 +2354,15 @@ type InvalidNpcDeckStatusTransitionError {
 準備中の NPC の思考パターンを使用不可にしようとした（準備中から移れるのは公開中だけ）
 """
 type InvalidNpcMindsetStatusTransitionError {
+	"""
+	開発者向けの説明（画面にそのまま出す文言ではない）
+	"""
+	message: String!
+}
+"""
+準備中のプリセットデッキを使用不可にしようとした（準備中から移れるのは公開中だけ）
+"""
+type InvalidPresetDeckStatusTransitionError {
 	"""
 	開発者向けの説明（画面にそのまま出す文言ではない）
 	"""
@@ -2917,60 +2779,6 @@ type Mutation {
 		input: ChangeGameRuleMatchSpecInput!
 	): ChangeGameRuleMatchSpecResult!
 	"""
-	配布デッキを空から登録する（準備中。紐づいたオペレーターだけ）
-	"""
-	registerGrantDeck(
-		"""
-		登録する配布デッキ
-		"""
-		input: RegisterGrantDeckInput!
-	): RegisterGrantDeckResult!
-	"""
-	配布デッキの名前を変える（紐づいたオペレーターだけ）
-	"""
-	renameGrantDeck(
-		"""
-		変える内容
-		"""
-		input: RenameGrantDeckInput!
-	): RenameGrantDeckResult!
-	"""
-	配布デッキのカードの枚数を変える（紐づいたオペレーターだけ）
-	"""
-	setGrantDeckCardCounts(
-		"""
-		変える内容
-		"""
-		input: SetGrantDeckCardCountsInput!
-	): SetGrantDeckCardCountsResult!
-	"""
-	配布デッキを削除する（準備中のものだけ。紐づいたオペレーターだけ）
-	"""
-	deleteGrantDeck(
-		"""
-		削除する配布デッキ
-		"""
-		input: DeleteGrantDeckInput!
-	): DeleteGrantDeckResult!
-	"""
-	配布デッキを公開中にする（紐づいたオペレーターだけ）
-	"""
-	publishGrantDeck(
-		"""
-		公開する配布デッキ
-		"""
-		input: PublishGrantDeckInput!
-	): PublishGrantDeckResult!
-	"""
-	配布デッキを使用不可にする（紐づいたオペレーターだけ）
-	"""
-	retireGrantDeck(
-		"""
-		使用不可にする配布デッキ
-		"""
-		input: RetireGrantDeckInput!
-	): RetireGrantDeckResult!
-	"""
 	アイテムの分類を変える（紐づいたオペレーターだけ）
 	"""
 	changeItemCategory(
@@ -3178,6 +2986,60 @@ type Mutation {
 		input: RetireNpcMindsetInput!
 	): RetireNpcMindsetResult!
 	"""
+	プリセットデッキを空から登録する（準備中。紐づいたオペレーターだけ）
+	"""
+	registerPresetDeck(
+		"""
+		登録するプリセットデッキ
+		"""
+		input: RegisterPresetDeckInput!
+	): RegisterPresetDeckResult!
+	"""
+	プリセットデッキの名前を変える（紐づいたオペレーターだけ）
+	"""
+	renamePresetDeck(
+		"""
+		変える内容
+		"""
+		input: RenamePresetDeckInput!
+	): RenamePresetDeckResult!
+	"""
+	プリセットデッキのカードの枚数を変える（紐づいたオペレーターだけ）
+	"""
+	setPresetDeckCardCounts(
+		"""
+		変える内容
+		"""
+		input: SetPresetDeckCardCountsInput!
+	): SetPresetDeckCardCountsResult!
+	"""
+	プリセットデッキを削除する（準備中のものだけ。紐づいたオペレーターだけ）
+	"""
+	deletePresetDeck(
+		"""
+		削除するプリセットデッキ
+		"""
+		input: DeletePresetDeckInput!
+	): DeletePresetDeckResult!
+	"""
+	プリセットデッキを公開中にする（紐づいたオペレーターだけ）
+	"""
+	publishPresetDeck(
+		"""
+		公開するプリセットデッキ
+		"""
+		input: PublishPresetDeckInput!
+	): PublishPresetDeckResult!
+	"""
+	プリセットデッキを使用不可にする（紐づいたオペレーターだけ）
+	"""
+	retirePresetDeck(
+		"""
+		使用不可にするプリセットデッキ
+		"""
+		input: RetirePresetDeckInput!
+	): RetirePresetDeckResult!
+	"""
 	スペルの効果を変える（紐づいたオペレーターだけ）
 	"""
 	changeSpellEffect(
@@ -3214,14 +3076,14 @@ type Mutation {
 		input: RenameStarterSetInput!
 	): RenameStarterSetResult!
 	"""
-	スターターセットの配るデッキを指定する（今の指定を、渡した一覧に置き換える。外すのも同じ操作。紐づいたオペレーターだけ）
+	スターターセットの解放するプリセットデッキを指定する（今の指定を、渡した一覧に置き換える。外すのも同じ操作。紐づいたオペレーターだけ）
 	"""
-	setStarterSetGrantDecks(
+	setStarterSetUnlockPresetDecks(
 		"""
 		変える内容
 		"""
-		input: SetStarterSetGrantDecksInput!
-	): SetStarterSetGrantDecksResult!
+		input: SetStarterSetUnlockPresetDecksInput!
+	): SetStarterSetUnlockPresetDecksResult!
 	"""
 	スターターセットの解放するボードを指定する（今の指定を、渡した一覧に置き換える。外すのも同じ操作。紐づいたオペレーターだけ）
 	"""
@@ -3442,7 +3304,7 @@ type NpcDeck {
 	"""
 	id: UUID!
 	"""
-	名前（登録・変更したときの表記。前後の空白は除く。状態によらず、すべての NPC のデッキの中で一意。配布デッキと同じ名前でもよい）
+	名前（登録・変更したときの表記。前後の空白は除く。状態によらず、すべての NPC のデッキの中で一意。プリセットデッキと同じ名前でもよい）
 	"""
 	name: String!
 	"""
@@ -3924,6 +3786,144 @@ type PageInfo {
 	endCursor: String
 }
 """
+プリセットデッキ
+"""
+type PresetDeck {
+	"""
+	公開用の ID
+	"""
+	id: UUID!
+	"""
+	名前（登録・変更したときの表記。前後の空白は除く。状態によらず、すべてのプリセットデッキの中で一意）
+	"""
+	name: String!
+	"""
+	状態（準備中・公開中・使用不可）
+	"""
+	status: PresetDeckStatus!
+	"""
+	入れたカードと枚数（カードの一覧と同じ並び: 種類の順（Creature → Item → Spell）、同じ種類の中は名前の順）
+	"""
+	cards: [DeckCard!]!
+	"""
+	カードの枚数の合計
+	"""
+	totalCount: Int!
+	"""
+	更新の番号（画面が見ていた版。変える・消す操作の入力にそのまま渡す。利用者には見せない）
+	"""
+	revision: BigInt!
+	"""
+	登録した日時
+	"""
+	registeredAt: DateTime!
+	"""
+	最後に変更した日時（変更していなければ登録した日時）
+	"""
+	updatedAt: DateTime!
+}
+"""
+プリセットデッキの一覧の 1 ページ（名前の順）
+"""
+type PresetDeckConnection {
+	"""
+	このページのプリセットデッキ
+	"""
+	edges: [PresetDeckEdge!]!
+	"""
+	ページの情報
+	"""
+	pageInfo: PageInfo!
+}
+"""
+プリセットデッキはもう削除されている（既にあるプリセットデッキを指す操作でだけ返す。削除した後は、どの操作も受け付けない）
+"""
+type PresetDeckDeletedError {
+	"""
+	開発者向けの説明（画面にそのまま出す文言ではない）
+	"""
+	message: String!
+}
+"""
+プリセットデッキの一覧の 1 件と、その位置
+"""
+type PresetDeckEdge {
+	"""
+	この 1 件の位置（次のページを取るときに after に渡す）
+	"""
+	cursor: String!
+	"""
+	プリセットデッキ
+	"""
+	node: PresetDeck!
+}
+"""
+プリセットデッキの一覧の絞り込み
+"""
+input PresetDeckFilter {
+	"""
+	名前に含まれる文字（前後の空白を除き、全角・半角、大文字・小文字の違いは無視する。空・空白だけは入力の誤り。50 文字まで）
+	"""
+	nameContains: String
+	"""
+	状態（指定が無ければすべて。空のリストは入力の誤り）
+	"""
+	statuses: [PresetDeckStatus!]
+}
+"""
+名前が、ほかのプリセットデッキですでに使われている（状態によらない）。カード名と同じ比べ方（前後の空白を除き、全角・半角、大文字・小文字の違いを同じとみなす）
+"""
+type PresetDeckNameAlreadyInUseError {
+	"""
+	開発者向けの説明（画面にそのまま出す文言ではない）
+	"""
+	message: String!
+}
+"""
+準備中でないプリセットデッキを削除しようとした（削除できるのは準備中のものだけ）
+"""
+type PresetDeckNotDraftError {
+	"""
+	開発者向けの説明（画面にそのまま出す文言ではない）
+	"""
+	message: String!
+}
+"""
+プリセットデッキが無い（問い合わせでは削除したものを含む。操作では、登録していない ID）
+"""
+type PresetDeckNotFoundError {
+	"""
+	開発者向けの説明（画面にそのまま出す文言ではない）
+	"""
+	message: String!
+}
+"""
+プリセットデッキの詳細の結果
+"""
+union PresetDeckResult = PresetDeck | PresetDeckNotFoundError | ForbiddenError
+"""
+プリセットデッキの状態。名前・カードはどの状態でも変えられ、決まり（40 枚等）は公開のときに確かめない（使うときに確かめる）。
+公開中は新しいプレイヤーに解放する。使用不可は解放しない（写して作ったデッキはプレイヤーの持ち物なので変わらない）
+"""
+enum PresetDeckStatus {
+	"""
+	準備中（登録したときの状態）
+	"""
+	DRAFT
+	"""
+	公開中
+	"""
+	PUBLISHED
+	"""
+	使用不可
+	"""
+	RETIRED
+}
+"""
+プリセットデッキの一覧の結果
+"""
+union PresetDecksResult = PresetDeckConnection | ValidationErrors | ForbiddenError
+"""
 占い館（止まると、選んだ種類のカードを自分の山札から 1 枚引ける）。属性は持たない
 """
 type ProphecyShopTile implements BoardTile {
@@ -3993,36 +3993,6 @@ type PublishCardSuccess {
 	id: UUID!
 	"""
 	公開したカードの revision（内容は返さない。画面はカードを読み直し、その revision を持つ）
-	"""
-	revision: BigInt!
-}
-"""
-配布デッキを公開する入力
-"""
-input PublishGrantDeckInput {
-	"""
-	配布デッキの公開用の ID
-	"""
-	id: UUID!
-	"""
-	画面が見ていた配布デッキの revision
-	"""
-	revision: BigInt!
-}
-"""
-配布デッキの公開の結果（準備中・使用不可から公開中にできる。公開中の数に上限は無い。どれを配るかはスターターセットが決める）
-"""
-union PublishGrantDeckResult = PublishGrantDeckSuccess | GrantDeckNotFoundError | GrantDeckDeletedError | RevisionConflictError | ForbiddenError
-"""
-配布デッキを公開中にした（すでに公開中なら何も変えず、revision も進まない）
-"""
-type PublishGrantDeckSuccess {
-	"""
-	公開した配布デッキの公開用の ID
-	"""
-	id: UUID!
-	"""
-	公開した配布デッキの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
 	revision: BigInt!
 }
@@ -4113,6 +4083,36 @@ type PublishNpcMindsetSuccess {
 	id: UUID!
 	"""
 	公開した NPC の思考パターンの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
+	"""
+	revision: BigInt!
+}
+"""
+プリセットデッキを公開する入力
+"""
+input PublishPresetDeckInput {
+	"""
+	プリセットデッキの公開用の ID
+	"""
+	id: UUID!
+	"""
+	画面が見ていたプリセットデッキの revision
+	"""
+	revision: BigInt!
+}
+"""
+プリセットデッキの公開の結果（準備中・使用不可から公開中にできる。公開中の数に上限は無い。どれを解放するかはスターターセットが決める）
+"""
+union PublishPresetDeckResult = PublishPresetDeckSuccess | PresetDeckNotFoundError | PresetDeckDeletedError | RevisionConflictError | ForbiddenError
+"""
+プリセットデッキを公開中にした（すでに公開中なら何も変えず、revision も進まない）
+"""
+type PublishPresetDeckSuccess {
+	"""
+	公開したプリセットデッキの公開用の ID
+	"""
+	id: UUID!
+	"""
+	公開したプリセットデッキの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
 	revision: BigInt!
 }
@@ -4238,34 +4238,6 @@ type Query {
 		id: UUID!
 	): GameRuleResult!
 	"""
-	配布デッキの一覧（紐づいたオペレーターだけ）
-	"""
-	grantDecks(
-		"""
-		絞り込み
-		"""
-		filter: GrantDeckFilter
-
-		"""
-		1 ページの件数（1〜100。指定が無ければ 50）
-		"""
-		first: Int
-
-		"""
-		前のページの pageInfo.endCursor（指定が無ければ最初のページ）
-		"""
-		after: String
-	): GrantDecksResult!
-	"""
-	配布デッキの詳細（紐づいたオペレーターだけ）
-	"""
-	grantDeck(
-		"""
-		配布デッキの公開用の ID
-		"""
-		id: UUID!
-	): GrantDeckResult!
-	"""
 	NPC のアバターの一覧（紐づいたオペレーターだけ）
 	"""
 	npcAvatars(
@@ -4367,6 +4339,34 @@ type Query {
 		"""
 		after: String
 	): OperatorsResult!
+	"""
+	プリセットデッキの一覧（紐づいたオペレーターだけ）
+	"""
+	presetDecks(
+		"""
+		絞り込み
+		"""
+		filter: PresetDeckFilter
+
+		"""
+		1 ページの件数（1〜100。指定が無ければ 50）
+		"""
+		first: Int
+
+		"""
+		前のページの pageInfo.endCursor（指定が無ければ最初のページ）
+		"""
+		after: String
+	): PresetDecksResult!
+	"""
+	プリセットデッキの詳細（紐づいたオペレーターだけ）
+	"""
+	presetDeck(
+		"""
+		プリセットデッキの公開用の ID
+		"""
+		id: UUID!
+	): PresetDeckResult!
 	"""
 	スターターセットの一覧（紐づいたオペレーターだけ）
 	"""
@@ -4494,32 +4494,6 @@ type RegisterGameRuleSuccess {
 	revision: BigInt!
 }
 """
-配布デッキを空から登録する入力
-"""
-input RegisterGrantDeckInput {
-	"""
-	名前（1〜50 文字。前後の空白は除いて保存する）
-	"""
-	name: String!
-}
-"""
-配布デッキの登録の結果
-"""
-union RegisterGrantDeckResult = RegisterGrantDeckSuccess | ValidationErrors | GrantDeckNameAlreadyInUseError | ForbiddenError
-"""
-配布デッキを登録した（準備中）
-"""
-type RegisterGrantDeckSuccess {
-	"""
-	登録した配布デッキの公開用の ID
-	"""
-	id: UUID!
-	"""
-	登録した配布デッキの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
-	"""
-	revision: BigInt!
-}
-"""
 アイテムを登録する入力
 """
 input RegisterItemInput {
@@ -4620,6 +4594,32 @@ type RegisterNpcMindsetSuccess {
 	revision: BigInt!
 }
 """
+プリセットデッキを空から登録する入力
+"""
+input RegisterPresetDeckInput {
+	"""
+	名前（1〜50 文字。前後の空白は除いて保存する）
+	"""
+	name: String!
+}
+"""
+プリセットデッキの登録の結果
+"""
+union RegisterPresetDeckResult = RegisterPresetDeckSuccess | ValidationErrors | PresetDeckNameAlreadyInUseError | ForbiddenError
+"""
+プリセットデッキを登録した（準備中）
+"""
+type RegisterPresetDeckSuccess {
+	"""
+	登録したプリセットデッキの公開用の ID
+	"""
+	id: UUID!
+	"""
+	登録したプリセットデッキの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
+	"""
+	revision: BigInt!
+}
+"""
 スペルを登録する入力
 """
 input RegisterSpellInput {
@@ -4655,7 +4655,7 @@ input RegisterStarterSetInput {
 """
 union RegisterStarterSetResult = RegisterStarterSetSuccess | ValidationErrors | StarterSetNameAlreadyInUseError | ForbiddenError
 """
-スターターセットを登録した（準備中。配るデッキ・解放するボード・解放する NPC のアバターは登録の後に指定する）
+スターターセットを登録した（準備中。解放するプリセットデッキ・解放するボード・解放する NPC のアバターは登録の後に指定する）
 """
 type RegisterStarterSetSuccess {
 	"""
@@ -4762,40 +4762,6 @@ type RenameCardSuccess {
 	revision: BigInt!
 }
 """
-配布デッキの名前を変える入力
-"""
-input RenameGrantDeckInput {
-	"""
-	配布デッキの公開用の ID
-	"""
-	id: UUID!
-	"""
-	画面が見ていた配布デッキの revision
-	"""
-	revision: BigInt!
-	"""
-	新しい名前（1〜50 文字。前後の空白は除いて保存する）
-	"""
-	name: String!
-}
-"""
-配布デッキの名前の変更の結果（どの状態でも変えられる）
-"""
-union RenameGrantDeckResult = RenameGrantDeckSuccess | ValidationErrors | GrantDeckNotFoundError | GrantDeckDeletedError | GrantDeckNameAlreadyInUseError | RevisionConflictError | ForbiddenError
-"""
-配布デッキの名前を変えた（同じ名前なら何も変えず、revision も進まない）
-"""
-type RenameGrantDeckSuccess {
-	"""
-	変えた配布デッキの公開用の ID
-	"""
-	id: UUID!
-	"""
-	変えた配布デッキの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
-	"""
-	revision: BigInt!
-}
-"""
 NPC のアバターの名前を変える入力
 """
 input RenameNpcAvatarInput {
@@ -4898,6 +4864,40 @@ type RenameNpcMindsetSuccess {
 	revision: BigInt!
 }
 """
+プリセットデッキの名前を変える入力
+"""
+input RenamePresetDeckInput {
+	"""
+	プリセットデッキの公開用の ID
+	"""
+	id: UUID!
+	"""
+	画面が見ていたプリセットデッキの revision
+	"""
+	revision: BigInt!
+	"""
+	新しい名前（1〜50 文字。前後の空白は除いて保存する）
+	"""
+	name: String!
+}
+"""
+プリセットデッキの名前の変更の結果（どの状態でも変えられる）
+"""
+union RenamePresetDeckResult = RenamePresetDeckSuccess | ValidationErrors | PresetDeckNotFoundError | PresetDeckDeletedError | PresetDeckNameAlreadyInUseError | RevisionConflictError | ForbiddenError
+"""
+プリセットデッキの名前を変えた（同じ名前なら何も変えず、revision も進まない）
+"""
+type RenamePresetDeckSuccess {
+	"""
+	変えたプリセットデッキの公開用の ID
+	"""
+	id: UUID!
+	"""
+	変えたプリセットデッキの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
+	"""
+	revision: BigInt!
+}
+"""
 スターターセットの名前を変える入力
 """
 input RenameStarterSetInput {
@@ -4992,36 +4992,6 @@ type RetireCardSuccess {
 	revision: BigInt!
 }
 """
-配布デッキを使用不可にする入力
-"""
-input RetireGrantDeckInput {
-	"""
-	配布デッキの公開用の ID
-	"""
-	id: UUID!
-	"""
-	画面が見ていた配布デッキの revision
-	"""
-	revision: BigInt!
-}
-"""
-配布デッキの使用不可の結果
-"""
-union RetireGrantDeckResult = RetireGrantDeckSuccess | GrantDeckNotFoundError | GrantDeckDeletedError | InvalidGrantDeckStatusTransitionError | RevisionConflictError | ForbiddenError
-"""
-配布デッキを使用不可にした（すでに使用不可なら何も変えず、revision も進まない。新しいプレイヤーには配らない）
-"""
-type RetireGrantDeckSuccess {
-	"""
-	使用不可にした配布デッキの公開用の ID
-	"""
-	id: UUID!
-	"""
-	使用不可にした配布デッキの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
-	"""
-	revision: BigInt!
-}
-"""
 NPC のアバターを使用不可にする入力
 """
 input RetireNpcAvatarInput {
@@ -5112,6 +5082,36 @@ type RetireNpcMindsetSuccess {
 	revision: BigInt!
 }
 """
+プリセットデッキを使用不可にする入力
+"""
+input RetirePresetDeckInput {
+	"""
+	プリセットデッキの公開用の ID
+	"""
+	id: UUID!
+	"""
+	画面が見ていたプリセットデッキの revision
+	"""
+	revision: BigInt!
+}
+"""
+プリセットデッキの使用不可の結果
+"""
+union RetirePresetDeckResult = RetirePresetDeckSuccess | PresetDeckNotFoundError | PresetDeckDeletedError | InvalidPresetDeckStatusTransitionError | RevisionConflictError | ForbiddenError
+"""
+プリセットデッキを使用不可にした（すでに使用不可なら何も変えず、revision も進まない。新しいプレイヤーには配らない）
+"""
+type RetirePresetDeckSuccess {
+	"""
+	使用不可にしたプリセットデッキの公開用の ID
+	"""
+	id: UUID!
+	"""
+	使用不可にしたプリセットデッキの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
+	"""
+	revision: BigInt!
+}
+"""
 スターターセットを使用不可にする入力
 """
 input RetireStarterSetInput {
@@ -5175,40 +5175,6 @@ type SanctuaryTile implements BoardTile {
 	行
 	"""
 	y: Int!
-}
-"""
-配布デッキのカードの枚数を変える入力
-"""
-input SetGrantDeckCardCountsInput {
-	"""
-	配布デッキの公開用の ID
-	"""
-	id: UUID!
-	"""
-	画面が見ていた配布デッキの revision
-	"""
-	revision: BigInt!
-	"""
-	変えるカードだけの一覧（40 件まで。変えないカードは含めなくてよい。同じカードを 2 回入れると入力の誤り。空なら何も変えない。変えた後の枚数の合計が 40 を超えると入力の誤り。新しく入れるカード（今入っていないカード）は公開中だけで、準備中・使用不可は cards.N.cardId の FieldUnavailable。今入っているカードは使用不可になっていても残せ、枚数も変えられる）
-	"""
-	cards: [DeckCardCountInput!]!
-}
-"""
-配布デッキのカードの枚数の変更の結果（一覧のどれか 1 つでも誤りがあれば、何も変えない。どの状態でも変えられる）
-"""
-union SetGrantDeckCardCountsResult = SetGrantDeckCardCountsSuccess | ValidationErrors | GrantDeckNotFoundError | GrantDeckDeletedError | RevisionConflictError | ForbiddenError
-"""
-配布デッキのカードの枚数を変えた（1 回の操作で revision は 1 つ進む。何も変わらなければ進まない）
-"""
-type SetGrantDeckCardCountsSuccess {
-	"""
-	変えた配布デッキの公開用の ID
-	"""
-	id: UUID!
-	"""
-	変えた配布デッキの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
-	"""
-	revision: BigInt!
 }
 """
 NPC のアバターに使うデッキを割り当てる入力
@@ -5387,38 +5353,36 @@ type SetNpcMindsetCriterionWeightsSuccess {
 	revision: BigInt!
 }
 """
-スターターセットの配るデッキを指定する入力
+プリセットデッキのカードの枚数を変える入力
 """
-input SetStarterSetGrantDecksInput {
+input SetPresetDeckCardCountsInput {
 	"""
-	スターターセットの公開用の ID
+	プリセットデッキの公開用の ID
 	"""
 	id: UUID!
 	"""
-	画面が見ていたスターターセットの revision
+	画面が見ていたプリセットデッキの revision
 	"""
 	revision: BigInt!
 	"""
-	配るデッキ（配布デッキ）の公開用の ID（今の一覧をこの一覧に置き換える。今の一覧に無いものは後ろに足し、この一覧に無いものは外す。並べ替えだけでは変わらない。0 件でもよい。同じデッキは 2 回入れられない。新しく入れるデッキは公開中のものだけ）
+	変えるカードだけの一覧（40 件まで。変えないカードは含めなくてよい。同じカードを 2 回入れると入力の誤り。空なら何も変えない。変えた後の枚数の合計が 40 を超えると入力の誤り。新しく入れるカード（今入っていないカード）は公開中だけで、準備中・使用不可は cards.N.cardId の FieldUnavailable。今入っているカードは使用不可になっていても残せ、枚数も変えられる）
 	"""
-	grantDeckIds: [UUID!]!
+	cards: [DeckCardCountInput!]!
 }
 """
-スターターセットの配るデッキの指定の結果。
-入力の誤りは ValidationErrors（項目名は grantDeckIds.<番号>。同じデッキの 2 つ目以降は重複、無い・削除した・配布デッキでないものは存在しない、
-新しく入れる公開中でないデッキは使えない）
+プリセットデッキのカードの枚数の変更の結果（一覧のどれか 1 つでも誤りがあれば、何も変えない。どの状態でも変えられる）
 """
-union SetStarterSetGrantDecksResult = SetStarterSetGrantDecksSuccess | ValidationErrors | StarterSetNotFoundError | StarterSetDeletedError | RevisionConflictError | ForbiddenError
+union SetPresetDeckCardCountsResult = SetPresetDeckCardCountsSuccess | ValidationErrors | PresetDeckNotFoundError | PresetDeckDeletedError | RevisionConflictError | ForbiddenError
 """
-スターターセットの配るデッキを指定した（同じデッキの集まりなら何も変えず、revision も進まない）
+プリセットデッキのカードの枚数を変えた（1 回の操作で revision は 1 つ進む。何も変わらなければ進まない）
 """
-type SetStarterSetGrantDecksSuccess {
+type SetPresetDeckCardCountsSuccess {
 	"""
-	変えたスターターセットの公開用の ID
+	変えたプリセットデッキの公開用の ID
 	"""
 	id: UUID!
 	"""
-	変えたスターターセットの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
+	変えたプリセットデッキの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
 	"""
 	revision: BigInt!
 }
@@ -5485,6 +5449,42 @@ union SetStarterSetUnlockNpcAvatarsResult = SetStarterSetUnlockNpcAvatarsSuccess
 スターターセットの解放する NPC のアバターを指定した（同じアバターの集まりなら何も変えず、revision も進まない）
 """
 type SetStarterSetUnlockNpcAvatarsSuccess {
+	"""
+	変えたスターターセットの公開用の ID
+	"""
+	id: UUID!
+	"""
+	変えたスターターセットの revision（内容は返さない。画面は詳細を読み直し、詳細の revision を持つ）
+	"""
+	revision: BigInt!
+}
+"""
+スターターセットの解放するプリセットデッキを指定する入力
+"""
+input SetStarterSetUnlockPresetDecksInput {
+	"""
+	スターターセットの公開用の ID
+	"""
+	id: UUID!
+	"""
+	画面が見ていたスターターセットの revision
+	"""
+	revision: BigInt!
+	"""
+	解放するプリセットデッキの公開用の ID（今の一覧をこの一覧に置き換える。今の一覧に無いものは後ろに足し、この一覧に無いものは外す。並べ替えだけでは変わらない。0 件でもよい。同じデッキは 2 回入れられない。新しく入れるデッキは公開中のものだけ）
+	"""
+	unlockPresetDeckIds: [UUID!]!
+}
+"""
+スターターセットの解放するプリセットデッキの指定の結果。
+入力の誤りは ValidationErrors（項目名は unlockPresetDeckIds.<番号>。同じデッキの 2 つ目以降は重複、無い・削除した・プリセットデッキでないものは存在しない、
+新しく入れる公開中でないデッキは使えない）
+"""
+union SetStarterSetUnlockPresetDecksResult = SetStarterSetUnlockPresetDecksSuccess | ValidationErrors | StarterSetNotFoundError | StarterSetDeletedError | RevisionConflictError | ForbiddenError
+"""
+スターターセットの解放するプリセットデッキを指定した（同じデッキの集まりなら何も変えず、revision も進まない）
+"""
+type SetStarterSetUnlockPresetDecksSuccess {
 	"""
 	変えたスターターセットの公開用の ID
 	"""
@@ -5594,9 +5594,9 @@ type StarterSet {
 	"""
 	status: StarterSetStatus!
 	"""
-	配るデッキ（配布デッキ。割り当てた順。0 件でもよく、公開に条件は無い。使用不可にしたデッキも、外すまで含まれる）
+	解放するプリセットデッキ（割り当てた順。0 件でもよく、公開に条件は無い。使用不可にしたデッキも、外すまで含まれる）
 	"""
-	grantDecks: [GrantDeck!]!
+	unlockPresetDecks: [PresetDeck!]!
 	"""
 	解放するボード（割り当てた順。0 件でもよい。使用不可にしたボードも、外すまで含まれる）
 	"""
@@ -5712,7 +5712,7 @@ type StarterSetNotFoundError {
 union StarterSetResult = StarterSet | StarterSetNotFoundError | ForbiddenError
 """
 スターターセットの状態。公開するかしないかだけを表し、名前と中身はどの状態でも変えられる。公開中にできるのは同時に 1 つだけ。
-公開に中身の条件は無い（配れるかは、game が配布を始めるときに確かめる）。使用不可は新しいプレイヤーに配らない
+公開に中身の条件は無い（配れるかは、game が配布を始めるときに確かめる）。使用不可は新しいプレイヤーに解放しない
 """
 enum StarterSetStatus {
 	"""

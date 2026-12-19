@@ -313,14 +313,6 @@ export type DeleteBoardInput = {
   revision: string;
 };
 
-/** 配布デッキを削除する入力 */
-export type DeleteGrantDeckInput = {
-  /** 配布デッキの公開用の ID */
-  id: string;
-  /** 画面が見ていた配布デッキの revision */
-  revision: string;
-};
-
 /** NPC のアバターを削除する入力 */
 export type DeleteNpcAvatarInput = {
   /** NPC のアバターの公開用の ID */
@@ -342,6 +334,14 @@ export type DeleteNpcMindsetInput = {
   /** NPC の思考パターンの公開用の ID */
   id: string;
   /** 画面が見ていた NPC の思考パターンの revision */
+  revision: string;
+};
+
+/** プリセットデッキを削除する入力 */
+export type DeletePresetDeckInput = {
+  /** プリセットデッキの公開用の ID */
+  id: string;
+  /** 画面が見ていたプリセットデッキの revision */
   revision: string;
 };
 
@@ -449,26 +449,6 @@ export type GainMagicSpellEffectInput = {
   /** 周回数 1 つあたりの魔力（1 以上。上限は無い） */
   perLap: number;
 };
-
-/** 配布デッキの一覧の絞り込み */
-export type GrantDeckFilter = {
-  /** 名前に含まれる文字（前後の空白を除き、全角・半角、大文字・小文字の違いは無視する。空・空白だけは入力の誤り。50 文字まで） */
-  nameContains?: string | null | undefined;
-  /** 状態（指定が無ければすべて。空のリストは入力の誤り） */
-  statuses?: Array<GrantDeckStatus> | null | undefined;
-};
-
-/**
- * 配布デッキの状態。名前・カードはどの状態でも変えられ、決まり（40 枚等）は公開のときに確かめない（配るときに確かめる）。
- * 公開中は新しいプレイヤーに配る。使用不可は配らない（配り済みのデッキはプレイヤーの持ち物なので変わらない）
- */
-export type GrantDeckStatus =
-  /** 準備中（登録したときの状態） */
-  | 'DRAFT'
-  /** 公開中 */
-  | 'PUBLISHED'
-  /** 使用不可 */
-  | 'RETIRED';
 
 /** アイテムの分類 */
 export type ItemCategory =
@@ -623,6 +603,26 @@ export type NpcMindsetStatus =
   /** 使用不可 */
   | 'RETIRED';
 
+/** プリセットデッキの一覧の絞り込み */
+export type PresetDeckFilter = {
+  /** 名前に含まれる文字（前後の空白を除き、全角・半角、大文字・小文字の違いは無視する。空・空白だけは入力の誤り。50 文字まで） */
+  nameContains?: string | null | undefined;
+  /** 状態（指定が無ければすべて。空のリストは入力の誤り） */
+  statuses?: Array<PresetDeckStatus> | null | undefined;
+};
+
+/**
+ * プリセットデッキの状態。名前・カードはどの状態でも変えられ、決まり（40 枚等）は公開のときに確かめない（使うときに確かめる）。
+ * 公開中は新しいプレイヤーに解放する。使用不可は解放しない（写して作ったデッキはプレイヤーの持ち物なので変わらない）
+ */
+export type PresetDeckStatus =
+  /** 準備中（登録したときの状態） */
+  | 'DRAFT'
+  /** 公開中 */
+  | 'PUBLISHED'
+  /** 使用不可 */
+  | 'RETIRED';
+
 /** ボードを公開する入力 */
 export type PublishBoardInput = {
   /** ボードの公開用の ID */
@@ -636,14 +636,6 @@ export type PublishCardInput = {
   /** カード（Creature・Item・Spell）の公開用の ID */
   id: string;
   /** 画面が見ていたカードの revision */
-  revision: string;
-};
-
-/** 配布デッキを公開する入力 */
-export type PublishGrantDeckInput = {
-  /** 配布デッキの公開用の ID */
-  id: string;
-  /** 画面が見ていた配布デッキの revision */
   revision: string;
 };
 
@@ -671,6 +663,14 @@ export type PublishNpcMindsetInput = {
   revision: string;
 };
 
+/** プリセットデッキを公開する入力 */
+export type PublishPresetDeckInput = {
+  /** プリセットデッキの公開用の ID */
+  id: string;
+  /** 画面が見ていたプリセットデッキの revision */
+  revision: string;
+};
+
 /** スターターセットを公開する入力 */
 export type PublishStarterSetInput = {
   /** スターターセットの公開用の ID */
@@ -688,12 +688,6 @@ export type RegisterBoardInput = {
 /** クリーチャーを登録する入力 */
 export type RegisterCreatureInput = {
   /** カード名（1〜50 文字。前後の空白は除いて保存する） */
-  name: string;
-};
-
-/** 配布デッキを空から登録する入力 */
-export type RegisterGrantDeckInput = {
-  /** 名前（1〜50 文字。前後の空白は除いて保存する） */
   name: string;
 };
 
@@ -718,6 +712,12 @@ export type RegisterNpcDeckInput = {
 /** NPC の思考パターンを登録する入力 */
 export type RegisterNpcMindsetInput = {
   /** 名前（1〜20 文字。前後の空白は除いて保存する） */
+  name: string;
+};
+
+/** プリセットデッキを空から登録する入力 */
+export type RegisterPresetDeckInput = {
+  /** 名前（1〜50 文字。前後の空白は除いて保存する） */
   name: string;
 };
 
@@ -753,16 +753,6 @@ export type RenameCardInput = {
   revision: string;
 };
 
-/** 配布デッキの名前を変える入力 */
-export type RenameGrantDeckInput = {
-  /** 配布デッキの公開用の ID */
-  id: string;
-  /** 新しい名前（1〜50 文字。前後の空白は除いて保存する） */
-  name: string;
-  /** 画面が見ていた配布デッキの revision */
-  revision: string;
-};
-
 /** NPC のアバターの名前を変える入力 */
 export type RenameNpcAvatarInput = {
   /** NPC のアバターの公開用の ID */
@@ -793,6 +783,16 @@ export type RenameNpcMindsetInput = {
   revision: string;
 };
 
+/** プリセットデッキの名前を変える入力 */
+export type RenamePresetDeckInput = {
+  /** プリセットデッキの公開用の ID */
+  id: string;
+  /** 新しい名前（1〜50 文字。前後の空白は除いて保存する） */
+  name: string;
+  /** 画面が見ていたプリセットデッキの revision */
+  revision: string;
+};
+
 /** スターターセットの名前を変える入力 */
 export type RenameStarterSetInput = {
   /** スターターセットの公開用の ID */
@@ -816,14 +816,6 @@ export type RetireCardInput = {
   /** カード（Creature・Item・Spell）の公開用の ID */
   id: string;
   /** 画面が見ていたカードの revision */
-  revision: string;
-};
-
-/** 配布デッキを使用不可にする入力 */
-export type RetireGrantDeckInput = {
-  /** 配布デッキの公開用の ID */
-  id: string;
-  /** 画面が見ていた配布デッキの revision */
   revision: string;
 };
 
@@ -851,21 +843,19 @@ export type RetireNpcMindsetInput = {
   revision: string;
 };
 
+/** プリセットデッキを使用不可にする入力 */
+export type RetirePresetDeckInput = {
+  /** プリセットデッキの公開用の ID */
+  id: string;
+  /** 画面が見ていたプリセットデッキの revision */
+  revision: string;
+};
+
 /** スターターセットを使用不可にする入力 */
 export type RetireStarterSetInput = {
   /** スターターセットの公開用の ID */
   id: string;
   /** 画面が見ていたスターターセットの revision */
-  revision: string;
-};
-
-/** 配布デッキのカードの枚数を変える入力 */
-export type SetGrantDeckCardCountsInput = {
-  /** 変えるカードだけの一覧（40 件まで。変えないカードは含めなくてよい。同じカードを 2 回入れると入力の誤り。空なら何も変えない。変えた後の枚数の合計が 40 を超えると入力の誤り。新しく入れるカード（今入っていないカード）は公開中だけで、準備中・使用不可は cards.N.cardId の FieldUnavailable。今入っているカードは使用不可になっていても残せ、枚数も変えられる） */
-  cards: Array<DeckCardCountInput>;
-  /** 配布デッキの公開用の ID */
-  id: string;
-  /** 画面が見ていた配布デッキの revision */
   revision: string;
 };
 
@@ -919,13 +909,13 @@ export type SetNpcMindsetCriterionWeightsInput = {
   weights: Array<NpcMindsetCriterionWeightInput>;
 };
 
-/** スターターセットの配るデッキを指定する入力 */
-export type SetStarterSetGrantDecksInput = {
-  /** 配るデッキ（配布デッキ）の公開用の ID（今の一覧をこの一覧に置き換える。今の一覧に無いものは後ろに足し、この一覧に無いものは外す。並べ替えだけでは変わらない。0 件でもよい。同じデッキは 2 回入れられない。新しく入れるデッキは公開中のものだけ） */
-  grantDeckIds: Array<string>;
-  /** スターターセットの公開用の ID */
+/** プリセットデッキのカードの枚数を変える入力 */
+export type SetPresetDeckCardCountsInput = {
+  /** 変えるカードだけの一覧（40 件まで。変えないカードは含めなくてよい。同じカードを 2 回入れると入力の誤り。空なら何も変えない。変えた後の枚数の合計が 40 を超えると入力の誤り。新しく入れるカード（今入っていないカード）は公開中だけで、準備中・使用不可は cards.N.cardId の FieldUnavailable。今入っているカードは使用不可になっていても残せ、枚数も変えられる） */
+  cards: Array<DeckCardCountInput>;
+  /** プリセットデッキの公開用の ID */
   id: string;
-  /** 画面が見ていたスターターセットの revision */
+  /** 画面が見ていたプリセットデッキの revision */
   revision: string;
 };
 
@@ -947,6 +937,16 @@ export type SetStarterSetUnlockNpcAvatarsInput = {
   revision: string;
   /** 解放する NPC のアバターの公開用の ID（今の一覧をこの一覧に置き換える。今の一覧に無いものは後ろに足し、この一覧に無いものは外す。並べ替えだけでは変わらない。0 件でもよい。同じアバターは 2 回入れられない。新しく入れるアバターは公開中のものだけ） */
   unlockNpcAvatarIds: Array<string>;
+};
+
+/** スターターセットの解放するプリセットデッキを指定する入力 */
+export type SetStarterSetUnlockPresetDecksInput = {
+  /** スターターセットの公開用の ID */
+  id: string;
+  /** 画面が見ていたスターターセットの revision */
+  revision: string;
+  /** 解放するプリセットデッキの公開用の ID（今の一覧をこの一覧に置き換える。今の一覧に無いものは後ろに足し、この一覧に無いものは外す。並べ替えだけでは変わらない。0 件でもよい。同じデッキは 2 回入れられない。新しく入れるデッキは公開中のものだけ） */
+  unlockPresetDeckIds: Array<string>;
 };
 
 /** スペルの効果の入力（種類のどれか 1 つだけ） */
@@ -972,7 +972,7 @@ export type StarterSetFilter = {
 
 /**
  * スターターセットの状態。公開するかしないかだけを表し、名前と中身はどの状態でも変えられる。公開中にできるのは同時に 1 つだけ。
- * 公開に中身の条件は無い（配れるかは、game が配布を始めるときに確かめる）。使用不可は新しいプレイヤーに配らない
+ * 公開に中身の条件は無い（配れるかは、game が配布を始めるときに確かめる）。使用不可は新しいプレイヤーに解放しない
  */
 export type StarterSetStatus =
   /** 準備中（登録したときの状態） */
@@ -1693,197 +1693,6 @@ export type CardsQuery = { cards:
     | { __typename: 'ValidationErrors' }
    };
 
-export type RenameGrantDeckMutationVariables = Exact<{
-  input: RenameGrantDeckInput;
-}>;
-
-
-export type RenameGrantDeckMutation = { renameGrantDeck:
-    | { __typename: 'ForbiddenError' }
-    | { __typename: 'GrantDeckDeletedError' }
-    | { __typename: 'GrantDeckNameAlreadyInUseError' }
-    | { __typename: 'GrantDeckNotFoundError' }
-    | { __typename: 'RenameGrantDeckSuccess', id: string, revision: string }
-    | { __typename: 'RevisionConflictError' }
-    | { __typename: 'ValidationErrors', errors: Array<
-        | { __typename: 'FieldDuplicated' }
-        | { __typename: 'FieldGreaterThan' }
-        | { __typename: 'FieldInvalidFormat' }
-        | { __typename: 'FieldLessThan' }
-        | { __typename: 'FieldNotAdjacent' }
-        | { __typename: 'FieldNotFound' }
-        | { __typename: 'FieldNotGreaterThan' }
-        | { __typename: 'FieldNotPairable' }
-        | { __typename: 'FieldOutOfRange' }
-        | { __typename: 'FieldPairKindMismatch' }
-        | { __typename: 'FieldPairedWithSelf' }
-        | { __typename: 'FieldRequired' }
-        | { __typename: 'FieldTooLong', max: number }
-        | { __typename: 'FieldTooSmall' }
-        | { __typename: 'FieldTotalMismatch' }
-        | { __typename: 'FieldTotalTooLarge' }
-        | { __typename: 'FieldUnavailable' }
-      > }
-   };
-
-export type DeleteGrantDeckMutationVariables = Exact<{
-  input: DeleteGrantDeckInput;
-}>;
-
-
-export type DeleteGrantDeckMutation = { deleteGrantDeck:
-    | { __typename: 'DeleteGrantDeckSuccess' }
-    | { __typename: 'ForbiddenError' }
-    | { __typename: 'GrantDeckDeletedError' }
-    | { __typename: 'GrantDeckNotDraftError' }
-    | { __typename: 'GrantDeckNotFoundError' }
-    | { __typename: 'RevisionConflictError' }
-   };
-
-export type RetireGrantDeckMutationVariables = Exact<{
-  input: RetireGrantDeckInput;
-}>;
-
-
-export type RetireGrantDeckMutation = { retireGrantDeck:
-    | { __typename: 'ForbiddenError' }
-    | { __typename: 'GrantDeckDeletedError' }
-    | { __typename: 'GrantDeckNotFoundError' }
-    | { __typename: 'InvalidGrantDeckStatusTransitionError' }
-    | { __typename: 'RetireGrantDeckSuccess', id: string, revision: string }
-    | { __typename: 'RevisionConflictError' }
-   };
-
-export type GrantDeckQueryVariables = Exact<{
-  id: string;
-}>;
-
-
-export type GrantDeckQuery = { grantDeck:
-    | { __typename: 'ForbiddenError' }
-    | { __typename: 'GrantDeck', id: string, name: string, status: GrantDeckStatus, totalCount: number, revision: string, registeredAt: string, updatedAt: string, cards: Array<{ count: number, card:
-          | { __typename: 'Creature', id: string, name: string }
-          | { __typename: 'Item', id: string, name: string }
-          | { __typename: 'Spell', id: string, name: string }
-         }> }
-    | { __typename: 'GrantDeckNotFoundError' }
-   };
-
-export type GrantDeckCandidateCardsQueryVariables = Exact<{
-  filter?: CardFilter | null | undefined;
-  first?: number | null | undefined;
-  after?: string | null | undefined;
-}>;
-
-
-export type GrantDeckCandidateCardsQuery = { cards:
-    | { __typename: 'CardConnection', edges: Array<{ node:
-          | { __typename: 'Creature', id: string, name: string }
-          | { __typename: 'Item', id: string, name: string }
-          | { __typename: 'Spell', id: string, name: string }
-         }>, pageInfo: { hasNextPage: boolean, endCursor: string | null } }
-    | { __typename: 'ForbiddenError' }
-    | { __typename: 'ValidationErrors' }
-   };
-
-export type GrantDeckRevisionQueryVariables = Exact<{
-  id: string;
-}>;
-
-
-export type GrantDeckRevisionQuery = { grantDeck:
-    | { __typename: 'ForbiddenError' }
-    | { __typename: 'GrantDeck', revision: string }
-    | { __typename: 'GrantDeckNotFoundError' }
-   };
-
-export type RegisterGrantDeckMutationVariables = Exact<{
-  input: RegisterGrantDeckInput;
-}>;
-
-
-export type RegisterGrantDeckMutation = { registerGrantDeck:
-    | { __typename: 'ForbiddenError' }
-    | { __typename: 'GrantDeckNameAlreadyInUseError' }
-    | { __typename: 'RegisterGrantDeckSuccess', id: string, revision: string }
-    | { __typename: 'ValidationErrors', errors: Array<
-        | { __typename: 'FieldDuplicated' }
-        | { __typename: 'FieldGreaterThan' }
-        | { __typename: 'FieldInvalidFormat' }
-        | { __typename: 'FieldLessThan' }
-        | { __typename: 'FieldNotAdjacent' }
-        | { __typename: 'FieldNotFound' }
-        | { __typename: 'FieldNotGreaterThan' }
-        | { __typename: 'FieldNotPairable' }
-        | { __typename: 'FieldOutOfRange' }
-        | { __typename: 'FieldPairKindMismatch' }
-        | { __typename: 'FieldPairedWithSelf' }
-        | { __typename: 'FieldRequired' }
-        | { __typename: 'FieldTooLong', max: number }
-        | { __typename: 'FieldTooSmall' }
-        | { __typename: 'FieldTotalMismatch' }
-        | { __typename: 'FieldTotalTooLarge' }
-        | { __typename: 'FieldUnavailable' }
-      > }
-   };
-
-export type SetGrantDeckCardCountsMutationVariables = Exact<{
-  input: SetGrantDeckCardCountsInput;
-}>;
-
-
-export type SetGrantDeckCardCountsMutation = { setGrantDeckCardCounts:
-    | { __typename: 'ForbiddenError' }
-    | { __typename: 'GrantDeckDeletedError' }
-    | { __typename: 'GrantDeckNotFoundError' }
-    | { __typename: 'RevisionConflictError' }
-    | { __typename: 'SetGrantDeckCardCountsSuccess', id: string, revision: string }
-    | { __typename: 'ValidationErrors', errors: Array<
-        | { __typename: 'FieldDuplicated', field: string }
-        | { __typename: 'FieldGreaterThan', field: string }
-        | { __typename: 'FieldInvalidFormat', field: string }
-        | { __typename: 'FieldLessThan', field: string }
-        | { __typename: 'FieldNotAdjacent', field: string }
-        | { __typename: 'FieldNotFound', field: string }
-        | { __typename: 'FieldNotGreaterThan', field: string }
-        | { __typename: 'FieldNotPairable', field: string }
-        | { __typename: 'FieldOutOfRange', min: number, max: number, field: string }
-        | { __typename: 'FieldPairKindMismatch', field: string }
-        | { __typename: 'FieldPairedWithSelf', field: string }
-        | { __typename: 'FieldRequired', field: string }
-        | { __typename: 'FieldTooLong', field: string }
-        | { __typename: 'FieldTooSmall', field: string }
-        | { __typename: 'FieldTotalMismatch', field: string }
-        | { __typename: 'FieldTotalTooLarge', max: number, field: string }
-        | { __typename: 'FieldUnavailable', field: string }
-      > }
-   };
-
-export type PublishGrantDeckMutationVariables = Exact<{
-  input: PublishGrantDeckInput;
-}>;
-
-
-export type PublishGrantDeckMutation = { publishGrantDeck:
-    | { __typename: 'ForbiddenError' }
-    | { __typename: 'GrantDeckDeletedError' }
-    | { __typename: 'GrantDeckNotFoundError' }
-    | { __typename: 'PublishGrantDeckSuccess', id: string, revision: string }
-    | { __typename: 'RevisionConflictError' }
-   };
-
-export type GrantDecksQueryVariables = Exact<{
-  filter?: GrantDeckFilter | null | undefined;
-  after?: string | null | undefined;
-}>;
-
-
-export type GrantDecksQuery = { grantDecks:
-    | { __typename: 'ForbiddenError' }
-    | { __typename: 'GrantDeckConnection', edges: Array<{ node: { id: string, name: string, status: GrantDeckStatus, totalCount: number, registeredAt: string, updatedAt: string } }>, pageInfo: { hasNextPage: boolean, endCursor: string | null } }
-    | { __typename: 'ValidationErrors' }
-   };
-
 export type RegisterItemMutationVariables = Exact<{
   input: RegisterItemInput;
 }>;
@@ -2535,6 +2344,197 @@ export type NpcMindsetsQuery = { npcMindsets:
     | { __typename: 'ValidationErrors' }
    };
 
+export type RenamePresetDeckMutationVariables = Exact<{
+  input: RenamePresetDeckInput;
+}>;
+
+
+export type RenamePresetDeckMutation = { renamePresetDeck:
+    | { __typename: 'ForbiddenError' }
+    | { __typename: 'PresetDeckDeletedError' }
+    | { __typename: 'PresetDeckNameAlreadyInUseError' }
+    | { __typename: 'PresetDeckNotFoundError' }
+    | { __typename: 'RenamePresetDeckSuccess', id: string, revision: string }
+    | { __typename: 'RevisionConflictError' }
+    | { __typename: 'ValidationErrors', errors: Array<
+        | { __typename: 'FieldDuplicated' }
+        | { __typename: 'FieldGreaterThan' }
+        | { __typename: 'FieldInvalidFormat' }
+        | { __typename: 'FieldLessThan' }
+        | { __typename: 'FieldNotAdjacent' }
+        | { __typename: 'FieldNotFound' }
+        | { __typename: 'FieldNotGreaterThan' }
+        | { __typename: 'FieldNotPairable' }
+        | { __typename: 'FieldOutOfRange' }
+        | { __typename: 'FieldPairKindMismatch' }
+        | { __typename: 'FieldPairedWithSelf' }
+        | { __typename: 'FieldRequired' }
+        | { __typename: 'FieldTooLong', max: number }
+        | { __typename: 'FieldTooSmall' }
+        | { __typename: 'FieldTotalMismatch' }
+        | { __typename: 'FieldTotalTooLarge' }
+        | { __typename: 'FieldUnavailable' }
+      > }
+   };
+
+export type DeletePresetDeckMutationVariables = Exact<{
+  input: DeletePresetDeckInput;
+}>;
+
+
+export type DeletePresetDeckMutation = { deletePresetDeck:
+    | { __typename: 'DeletePresetDeckSuccess' }
+    | { __typename: 'ForbiddenError' }
+    | { __typename: 'PresetDeckDeletedError' }
+    | { __typename: 'PresetDeckNotDraftError' }
+    | { __typename: 'PresetDeckNotFoundError' }
+    | { __typename: 'RevisionConflictError' }
+   };
+
+export type RetirePresetDeckMutationVariables = Exact<{
+  input: RetirePresetDeckInput;
+}>;
+
+
+export type RetirePresetDeckMutation = { retirePresetDeck:
+    | { __typename: 'ForbiddenError' }
+    | { __typename: 'InvalidPresetDeckStatusTransitionError' }
+    | { __typename: 'PresetDeckDeletedError' }
+    | { __typename: 'PresetDeckNotFoundError' }
+    | { __typename: 'RetirePresetDeckSuccess', id: string, revision: string }
+    | { __typename: 'RevisionConflictError' }
+   };
+
+export type PresetDeckQueryVariables = Exact<{
+  id: string;
+}>;
+
+
+export type PresetDeckQuery = { presetDeck:
+    | { __typename: 'ForbiddenError' }
+    | { __typename: 'PresetDeck', id: string, name: string, status: PresetDeckStatus, totalCount: number, revision: string, registeredAt: string, updatedAt: string, cards: Array<{ count: number, card:
+          | { __typename: 'Creature', id: string, name: string }
+          | { __typename: 'Item', id: string, name: string }
+          | { __typename: 'Spell', id: string, name: string }
+         }> }
+    | { __typename: 'PresetDeckNotFoundError' }
+   };
+
+export type PresetDeckCandidateCardsQueryVariables = Exact<{
+  filter?: CardFilter | null | undefined;
+  first?: number | null | undefined;
+  after?: string | null | undefined;
+}>;
+
+
+export type PresetDeckCandidateCardsQuery = { cards:
+    | { __typename: 'CardConnection', edges: Array<{ node:
+          | { __typename: 'Creature', id: string, name: string }
+          | { __typename: 'Item', id: string, name: string }
+          | { __typename: 'Spell', id: string, name: string }
+         }>, pageInfo: { hasNextPage: boolean, endCursor: string | null } }
+    | { __typename: 'ForbiddenError' }
+    | { __typename: 'ValidationErrors' }
+   };
+
+export type PresetDeckRevisionQueryVariables = Exact<{
+  id: string;
+}>;
+
+
+export type PresetDeckRevisionQuery = { presetDeck:
+    | { __typename: 'ForbiddenError' }
+    | { __typename: 'PresetDeck', revision: string }
+    | { __typename: 'PresetDeckNotFoundError' }
+   };
+
+export type RegisterPresetDeckMutationVariables = Exact<{
+  input: RegisterPresetDeckInput;
+}>;
+
+
+export type RegisterPresetDeckMutation = { registerPresetDeck:
+    | { __typename: 'ForbiddenError' }
+    | { __typename: 'PresetDeckNameAlreadyInUseError' }
+    | { __typename: 'RegisterPresetDeckSuccess', id: string, revision: string }
+    | { __typename: 'ValidationErrors', errors: Array<
+        | { __typename: 'FieldDuplicated' }
+        | { __typename: 'FieldGreaterThan' }
+        | { __typename: 'FieldInvalidFormat' }
+        | { __typename: 'FieldLessThan' }
+        | { __typename: 'FieldNotAdjacent' }
+        | { __typename: 'FieldNotFound' }
+        | { __typename: 'FieldNotGreaterThan' }
+        | { __typename: 'FieldNotPairable' }
+        | { __typename: 'FieldOutOfRange' }
+        | { __typename: 'FieldPairKindMismatch' }
+        | { __typename: 'FieldPairedWithSelf' }
+        | { __typename: 'FieldRequired' }
+        | { __typename: 'FieldTooLong', max: number }
+        | { __typename: 'FieldTooSmall' }
+        | { __typename: 'FieldTotalMismatch' }
+        | { __typename: 'FieldTotalTooLarge' }
+        | { __typename: 'FieldUnavailable' }
+      > }
+   };
+
+export type SetPresetDeckCardCountsMutationVariables = Exact<{
+  input: SetPresetDeckCardCountsInput;
+}>;
+
+
+export type SetPresetDeckCardCountsMutation = { setPresetDeckCardCounts:
+    | { __typename: 'ForbiddenError' }
+    | { __typename: 'PresetDeckDeletedError' }
+    | { __typename: 'PresetDeckNotFoundError' }
+    | { __typename: 'RevisionConflictError' }
+    | { __typename: 'SetPresetDeckCardCountsSuccess', id: string, revision: string }
+    | { __typename: 'ValidationErrors', errors: Array<
+        | { __typename: 'FieldDuplicated', field: string }
+        | { __typename: 'FieldGreaterThan', field: string }
+        | { __typename: 'FieldInvalidFormat', field: string }
+        | { __typename: 'FieldLessThan', field: string }
+        | { __typename: 'FieldNotAdjacent', field: string }
+        | { __typename: 'FieldNotFound', field: string }
+        | { __typename: 'FieldNotGreaterThan', field: string }
+        | { __typename: 'FieldNotPairable', field: string }
+        | { __typename: 'FieldOutOfRange', min: number, max: number, field: string }
+        | { __typename: 'FieldPairKindMismatch', field: string }
+        | { __typename: 'FieldPairedWithSelf', field: string }
+        | { __typename: 'FieldRequired', field: string }
+        | { __typename: 'FieldTooLong', field: string }
+        | { __typename: 'FieldTooSmall', field: string }
+        | { __typename: 'FieldTotalMismatch', field: string }
+        | { __typename: 'FieldTotalTooLarge', max: number, field: string }
+        | { __typename: 'FieldUnavailable', field: string }
+      > }
+   };
+
+export type PublishPresetDeckMutationVariables = Exact<{
+  input: PublishPresetDeckInput;
+}>;
+
+
+export type PublishPresetDeckMutation = { publishPresetDeck:
+    | { __typename: 'ForbiddenError' }
+    | { __typename: 'PresetDeckDeletedError' }
+    | { __typename: 'PresetDeckNotFoundError' }
+    | { __typename: 'PublishPresetDeckSuccess', id: string, revision: string }
+    | { __typename: 'RevisionConflictError' }
+   };
+
+export type PresetDecksQueryVariables = Exact<{
+  filter?: PresetDeckFilter | null | undefined;
+  after?: string | null | undefined;
+}>;
+
+
+export type PresetDecksQuery = { presetDecks:
+    | { __typename: 'ForbiddenError' }
+    | { __typename: 'PresetDeckConnection', edges: Array<{ node: { id: string, name: string, status: PresetDeckStatus, totalCount: number, registeredAt: string, updatedAt: string } }>, pageInfo: { hasNextPage: boolean, endCursor: string | null } }
+    | { __typename: 'ValidationErrors' }
+   };
+
 export type RegisterSpellMutationVariables = Exact<{
   input: RegisterSpellInput;
 }>;
@@ -2647,20 +2647,20 @@ export type StarterSetQueryVariables = Exact<{
 
 export type StarterSetQuery = { starterSet:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'StarterSet', id: string, name: string, status: StarterSetStatus, revision: string, registeredAt: string, updatedAt: string, grantDecks: Array<{ id: string, name: string, status: GrantDeckStatus }>, unlockBoards: Array<{ id: string, name: string, status: BoardStatus }>, unlockNpcAvatars: Array<{ id: string, name: string, status: NpcAvatarStatus }> }
+    | { __typename: 'StarterSet', id: string, name: string, status: StarterSetStatus, revision: string, registeredAt: string, updatedAt: string, unlockPresetDecks: Array<{ id: string, name: string, status: PresetDeckStatus }>, unlockBoards: Array<{ id: string, name: string, status: BoardStatus }>, unlockNpcAvatars: Array<{ id: string, name: string, status: NpcAvatarStatus }> }
     | { __typename: 'StarterSetNotFoundError' }
    };
 
-export type StarterSetCandidateGrantDecksQueryVariables = Exact<{
-  filter?: GrantDeckFilter | null | undefined;
+export type StarterSetCandidatePresetDecksQueryVariables = Exact<{
+  filter?: PresetDeckFilter | null | undefined;
   first?: number | null | undefined;
   after?: string | null | undefined;
 }>;
 
 
-export type StarterSetCandidateGrantDecksQuery = { grantDecks:
+export type StarterSetCandidatePresetDecksQuery = { presetDecks:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'GrantDeckConnection', edges: Array<{ node: { id: string, name: string } }>, pageInfo: { hasNextPage: boolean, endCursor: string | null } }
+    | { __typename: 'PresetDeckConnection', edges: Array<{ node: { id: string, name: string } }>, pageInfo: { hasNextPage: boolean, endCursor: string | null } }
     | { __typename: 'ValidationErrors' }
    };
 
@@ -2731,15 +2731,15 @@ export type RegisterStarterSetMutation = { registerStarterSet:
       > }
    };
 
-export type SetStarterSetGrantDecksMutationVariables = Exact<{
-  input: SetStarterSetGrantDecksInput;
+export type SetStarterSetUnlockPresetDecksMutationVariables = Exact<{
+  input: SetStarterSetUnlockPresetDecksInput;
 }>;
 
 
-export type SetStarterSetGrantDecksMutation = { setStarterSetGrantDecks:
+export type SetStarterSetUnlockPresetDecksMutation = { setStarterSetUnlockPresetDecks:
     | { __typename: 'ForbiddenError' }
     | { __typename: 'RevisionConflictError' }
-    | { __typename: 'SetStarterSetGrantDecksSuccess', id: string, revision: string }
+    | { __typename: 'SetStarterSetUnlockPresetDecksSuccess', id: string, revision: string }
     | { __typename: 'StarterSetDeletedError' }
     | { __typename: 'StarterSetNotFoundError' }
     | { __typename: 'ValidationErrors', errors: Array<
@@ -2835,7 +2835,7 @@ export type StarterSetsQueryVariables = Exact<{
 
 export type StarterSetsQuery = { starterSets:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'StarterSetConnection', edges: Array<{ node: { id: string, name: string, status: StarterSetStatus, registeredAt: string, updatedAt: string, grantDecks: Array<{ id: string, name: string }>, unlockBoards: Array<{ id: string, name: string }>, unlockNpcAvatars: Array<{ id: string, name: string }> } }>, pageInfo: { hasNextPage: boolean, endCursor: string | null } }
+    | { __typename: 'StarterSetConnection', edges: Array<{ node: { id: string, name: string, status: StarterSetStatus, registeredAt: string, updatedAt: string, unlockPresetDecks: Array<{ id: string, name: string }>, unlockBoards: Array<{ id: string, name: string }>, unlockNpcAvatars: Array<{ id: string, name: string }> } }>, pageInfo: { hasNextPage: boolean, endCursor: string | null } }
     | { __typename: 'ValidationErrors' }
    };
 
@@ -3694,174 +3694,6 @@ export const CardsDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<CardsQuery, CardsQueryVariables>;
-export const RenameGrantDeckDocument = new TypedDocumentString(`
-    mutation RenameGrantDeck($input: RenameGrantDeckInput!) {
-  renameGrantDeck(input: $input) {
-    __typename
-    ... on RenameGrantDeckSuccess {
-      id
-      revision
-    }
-    ... on ValidationErrors {
-      errors {
-        __typename
-        ... on FieldTooLong {
-          max
-        }
-      }
-    }
-  }
-}
-    `) as unknown as TypedDocumentString<RenameGrantDeckMutation, RenameGrantDeckMutationVariables>;
-export const DeleteGrantDeckDocument = new TypedDocumentString(`
-    mutation DeleteGrantDeck($input: DeleteGrantDeckInput!) {
-  deleteGrantDeck(input: $input) {
-    __typename
-  }
-}
-    `) as unknown as TypedDocumentString<DeleteGrantDeckMutation, DeleteGrantDeckMutationVariables>;
-export const RetireGrantDeckDocument = new TypedDocumentString(`
-    mutation RetireGrantDeck($input: RetireGrantDeckInput!) {
-  retireGrantDeck(input: $input) {
-    __typename
-    ... on RetireGrantDeckSuccess {
-      id
-      revision
-    }
-  }
-}
-    `) as unknown as TypedDocumentString<RetireGrantDeckMutation, RetireGrantDeckMutationVariables>;
-export const GrantDeckDocument = new TypedDocumentString(`
-    query GrantDeck($id: UUID!) {
-  grantDeck(id: $id) {
-    __typename
-    ... on GrantDeck {
-      id
-      name
-      cards {
-        count
-        card {
-          __typename
-          id
-          name
-        }
-      }
-      status
-      totalCount
-      revision
-      registeredAt
-      updatedAt
-    }
-  }
-}
-    `) as unknown as TypedDocumentString<GrantDeckQuery, GrantDeckQueryVariables>;
-export const GrantDeckCandidateCardsDocument = new TypedDocumentString(`
-    query GrantDeckCandidateCards($filter: CardFilter, $first: Int, $after: String) {
-  cards(filter: $filter, first: $first, after: $after) {
-    __typename
-    ... on CardConnection {
-      edges {
-        node {
-          __typename
-          id
-          name
-        }
-      }
-      pageInfo {
-        hasNextPage
-        endCursor
-      }
-    }
-  }
-}
-    `) as unknown as TypedDocumentString<GrantDeckCandidateCardsQuery, GrantDeckCandidateCardsQueryVariables>;
-export const GrantDeckRevisionDocument = new TypedDocumentString(`
-    query GrantDeckRevision($id: UUID!) {
-  grantDeck(id: $id) {
-    __typename
-    ... on GrantDeck {
-      revision
-    }
-  }
-}
-    `) as unknown as TypedDocumentString<GrantDeckRevisionQuery, GrantDeckRevisionQueryVariables>;
-export const RegisterGrantDeckDocument = new TypedDocumentString(`
-    mutation RegisterGrantDeck($input: RegisterGrantDeckInput!) {
-  registerGrantDeck(input: $input) {
-    __typename
-    ... on RegisterGrantDeckSuccess {
-      id
-      revision
-    }
-    ... on ValidationErrors {
-      errors {
-        __typename
-        ... on FieldTooLong {
-          max
-        }
-      }
-    }
-  }
-}
-    `) as unknown as TypedDocumentString<RegisterGrantDeckMutation, RegisterGrantDeckMutationVariables>;
-export const SetGrantDeckCardCountsDocument = new TypedDocumentString(`
-    mutation SetGrantDeckCardCounts($input: SetGrantDeckCardCountsInput!) {
-  setGrantDeckCardCounts(input: $input) {
-    __typename
-    ... on SetGrantDeckCardCountsSuccess {
-      id
-      revision
-    }
-    ... on ValidationErrors {
-      errors {
-        __typename
-        field
-        ... on FieldOutOfRange {
-          min
-          max
-        }
-        ... on FieldTotalTooLarge {
-          max
-        }
-      }
-    }
-  }
-}
-    `) as unknown as TypedDocumentString<SetGrantDeckCardCountsMutation, SetGrantDeckCardCountsMutationVariables>;
-export const PublishGrantDeckDocument = new TypedDocumentString(`
-    mutation PublishGrantDeck($input: PublishGrantDeckInput!) {
-  publishGrantDeck(input: $input) {
-    __typename
-    ... on PublishGrantDeckSuccess {
-      id
-      revision
-    }
-  }
-}
-    `) as unknown as TypedDocumentString<PublishGrantDeckMutation, PublishGrantDeckMutationVariables>;
-export const GrantDecksDocument = new TypedDocumentString(`
-    query GrantDecks($filter: GrantDeckFilter, $after: String) {
-  grantDecks(filter: $filter, after: $after) {
-    __typename
-    ... on GrantDeckConnection {
-      edges {
-        node {
-          id
-          name
-          status
-          totalCount
-          registeredAt
-          updatedAt
-        }
-      }
-      pageInfo {
-        hasNextPage
-        endCursor
-      }
-    }
-  }
-}
-    `) as unknown as TypedDocumentString<GrantDecksQuery, GrantDecksQueryVariables>;
 export const RegisterItemDocument = new TypedDocumentString(`
     mutation RegisterItem($input: RegisterItemInput!) {
   registerItem(input: $input) {
@@ -4417,6 +4249,174 @@ export const NpcMindsetsDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<NpcMindsetsQuery, NpcMindsetsQueryVariables>;
+export const RenamePresetDeckDocument = new TypedDocumentString(`
+    mutation RenamePresetDeck($input: RenamePresetDeckInput!) {
+  renamePresetDeck(input: $input) {
+    __typename
+    ... on RenamePresetDeckSuccess {
+      id
+      revision
+    }
+    ... on ValidationErrors {
+      errors {
+        __typename
+        ... on FieldTooLong {
+          max
+        }
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<RenamePresetDeckMutation, RenamePresetDeckMutationVariables>;
+export const DeletePresetDeckDocument = new TypedDocumentString(`
+    mutation DeletePresetDeck($input: DeletePresetDeckInput!) {
+  deletePresetDeck(input: $input) {
+    __typename
+  }
+}
+    `) as unknown as TypedDocumentString<DeletePresetDeckMutation, DeletePresetDeckMutationVariables>;
+export const RetirePresetDeckDocument = new TypedDocumentString(`
+    mutation RetirePresetDeck($input: RetirePresetDeckInput!) {
+  retirePresetDeck(input: $input) {
+    __typename
+    ... on RetirePresetDeckSuccess {
+      id
+      revision
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<RetirePresetDeckMutation, RetirePresetDeckMutationVariables>;
+export const PresetDeckDocument = new TypedDocumentString(`
+    query PresetDeck($id: UUID!) {
+  presetDeck(id: $id) {
+    __typename
+    ... on PresetDeck {
+      id
+      name
+      cards {
+        count
+        card {
+          __typename
+          id
+          name
+        }
+      }
+      status
+      totalCount
+      revision
+      registeredAt
+      updatedAt
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<PresetDeckQuery, PresetDeckQueryVariables>;
+export const PresetDeckCandidateCardsDocument = new TypedDocumentString(`
+    query PresetDeckCandidateCards($filter: CardFilter, $first: Int, $after: String) {
+  cards(filter: $filter, first: $first, after: $after) {
+    __typename
+    ... on CardConnection {
+      edges {
+        node {
+          __typename
+          id
+          name
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<PresetDeckCandidateCardsQuery, PresetDeckCandidateCardsQueryVariables>;
+export const PresetDeckRevisionDocument = new TypedDocumentString(`
+    query PresetDeckRevision($id: UUID!) {
+  presetDeck(id: $id) {
+    __typename
+    ... on PresetDeck {
+      revision
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<PresetDeckRevisionQuery, PresetDeckRevisionQueryVariables>;
+export const RegisterPresetDeckDocument = new TypedDocumentString(`
+    mutation RegisterPresetDeck($input: RegisterPresetDeckInput!) {
+  registerPresetDeck(input: $input) {
+    __typename
+    ... on RegisterPresetDeckSuccess {
+      id
+      revision
+    }
+    ... on ValidationErrors {
+      errors {
+        __typename
+        ... on FieldTooLong {
+          max
+        }
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<RegisterPresetDeckMutation, RegisterPresetDeckMutationVariables>;
+export const SetPresetDeckCardCountsDocument = new TypedDocumentString(`
+    mutation SetPresetDeckCardCounts($input: SetPresetDeckCardCountsInput!) {
+  setPresetDeckCardCounts(input: $input) {
+    __typename
+    ... on SetPresetDeckCardCountsSuccess {
+      id
+      revision
+    }
+    ... on ValidationErrors {
+      errors {
+        __typename
+        field
+        ... on FieldOutOfRange {
+          min
+          max
+        }
+        ... on FieldTotalTooLarge {
+          max
+        }
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<SetPresetDeckCardCountsMutation, SetPresetDeckCardCountsMutationVariables>;
+export const PublishPresetDeckDocument = new TypedDocumentString(`
+    mutation PublishPresetDeck($input: PublishPresetDeckInput!) {
+  publishPresetDeck(input: $input) {
+    __typename
+    ... on PublishPresetDeckSuccess {
+      id
+      revision
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<PublishPresetDeckMutation, PublishPresetDeckMutationVariables>;
+export const PresetDecksDocument = new TypedDocumentString(`
+    query PresetDecks($filter: PresetDeckFilter, $after: String) {
+  presetDecks(filter: $filter, after: $after) {
+    __typename
+    ... on PresetDeckConnection {
+      edges {
+        node {
+          id
+          name
+          status
+          totalCount
+          registeredAt
+          updatedAt
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<PresetDecksQuery, PresetDecksQueryVariables>;
 export const RegisterSpellDocument = new TypedDocumentString(`
     mutation RegisterSpell($input: RegisterSpellInput!) {
   registerSpell(input: $input) {
@@ -4499,7 +4499,7 @@ export const StarterSetDocument = new TypedDocumentString(`
       revision
       registeredAt
       updatedAt
-      grantDecks {
+      unlockPresetDecks {
         id
         name
         status
@@ -4518,11 +4518,11 @@ export const StarterSetDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<StarterSetQuery, StarterSetQueryVariables>;
-export const StarterSetCandidateGrantDecksDocument = new TypedDocumentString(`
-    query StarterSetCandidateGrantDecks($filter: GrantDeckFilter, $first: Int, $after: String) {
-  grantDecks(filter: $filter, first: $first, after: $after) {
+export const StarterSetCandidatePresetDecksDocument = new TypedDocumentString(`
+    query StarterSetCandidatePresetDecks($filter: PresetDeckFilter, $first: Int, $after: String) {
+  presetDecks(filter: $filter, first: $first, after: $after) {
     __typename
-    ... on GrantDeckConnection {
+    ... on PresetDeckConnection {
       edges {
         node {
           id
@@ -4536,7 +4536,7 @@ export const StarterSetCandidateGrantDecksDocument = new TypedDocumentString(`
     }
   }
 }
-    `) as unknown as TypedDocumentString<StarterSetCandidateGrantDecksQuery, StarterSetCandidateGrantDecksQueryVariables>;
+    `) as unknown as TypedDocumentString<StarterSetCandidatePresetDecksQuery, StarterSetCandidatePresetDecksQueryVariables>;
 export const StarterSetCandidateBoardsDocument = new TypedDocumentString(`
     query StarterSetCandidateBoards($filter: BoardFilter, $first: Int, $after: String) {
   boards(filter: $filter, first: $first, after: $after) {
@@ -4604,11 +4604,11 @@ export const RegisterStarterSetDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<RegisterStarterSetMutation, RegisterStarterSetMutationVariables>;
-export const SetStarterSetGrantDecksDocument = new TypedDocumentString(`
-    mutation SetStarterSetGrantDecks($input: SetStarterSetGrantDecksInput!) {
-  setStarterSetGrantDecks(input: $input) {
+export const SetStarterSetUnlockPresetDecksDocument = new TypedDocumentString(`
+    mutation SetStarterSetUnlockPresetDecks($input: SetStarterSetUnlockPresetDecksInput!) {
+  setStarterSetUnlockPresetDecks(input: $input) {
     __typename
-    ... on SetStarterSetGrantDecksSuccess {
+    ... on SetStarterSetUnlockPresetDecksSuccess {
       id
       revision
     }
@@ -4619,7 +4619,7 @@ export const SetStarterSetGrantDecksDocument = new TypedDocumentString(`
     }
   }
 }
-    `) as unknown as TypedDocumentString<SetStarterSetGrantDecksMutation, SetStarterSetGrantDecksMutationVariables>;
+    `) as unknown as TypedDocumentString<SetStarterSetUnlockPresetDecksMutation, SetStarterSetUnlockPresetDecksMutationVariables>;
 export const SetStarterSetUnlockBoardsDocument = new TypedDocumentString(`
     mutation SetStarterSetUnlockBoards($input: SetStarterSetUnlockBoardsInput!) {
   setStarterSetUnlockBoards(input: $input) {
@@ -4662,7 +4662,7 @@ export const StarterSetsDocument = new TypedDocumentString(`
           id
           name
           status
-          grantDecks {
+          unlockPresetDecks {
             id
             name
           }

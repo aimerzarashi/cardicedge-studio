@@ -9,13 +9,13 @@ import {
   statusActions,
 } from "./edit-dialog";
 import { expect, test } from "./fixtures";
-import { createPublishedGrantDeck } from "./grant-deck";
 import { createPublishedNpcAvatar } from "./npc-avatar";
+import { createPublishedPresetDeck } from "./preset-deck";
 import { createStarterSet } from "./starter-set";
 
 // 公開中にできるスターターセットは同時に 1 つで、core の DB を共有するため、公開するテストは公開したまま終わらない
 // （使用不可にして終える）。公開するテストは同じファイルの中で順に流れる（fullyParallel にしていないため）。
-// 前準備のスターターセット・配るデッキ・ボード・NPC のアバターは GraphQL で入れ（tests/starter-set.ts ほか）、確かめる画面の操作だけを画面でする。
+// 前準備のスターターセット・解放するプリセットデッキ・ボード・NPC のアバターは GraphQL で入れ（tests/starter-set.ts ほか）、確かめる画面の操作だけを画面でする。
 // 画面で登録する流れは、1 本目のテストで確かめている。名前は 20 文字までのため、uniqueName の元は短くする
 
 function setRows(page: Page) {
@@ -38,13 +38,13 @@ async function retire(page: Page, setURL: string) {
   await expect(detail(page, "状態")).toHaveText("使用不可");
 }
 
-// 公開中・使用不可でも、名前・配るデッキ・解放するボード・解放する NPC の編集は出し、削除だけを出さない（core#227）
+// 公開中・使用不可でも、名前・解放するプリセットデッキ・解放するボード・解放する NPC の編集は出し、削除だけを出さない（core#227）
 async function expectEditorsWithoutDelete(page: Page) {
   await expect(
     page.getByRole("button", { name: "名前を編集する" }),
   ).toBeVisible();
   for (const name of [
-    "配るデッキを編集する",
+    "解放するプリセットデッキを編集する",
     "解放するボードを編集する",
     "解放する NPC を編集する",
   ]) {
@@ -110,14 +110,14 @@ test("名前を変えると詳細の見出しと入力欄が新しい名前に�
   await expect(reopened.getByLabel("名前")).toHaveValue(renamed);
 });
 
-test("配るデッキ・解放するボード・解放する NPC を探して割り当てると表と一覧に出て、外すと消える", async ({
+test("解放するプリセットデッキ・解放するボード・解放する NPC を探して割り当てると表と一覧に出て、外すと消える", async ({
   page,
 }) => {
   await loginAsOperator(page);
   const deckName = uniqueName("火・地");
   const boardName = uniqueName("初級盤");
   const npcName = uniqueName("森の番人");
-  await createPublishedGrantDeck(page, deckName);
+  await createPublishedPresetDeck(page, deckName);
   await createPublishedBoard(page, boardName);
   await createPublishedNpcAvatar(page, npcName);
   const setName = uniqueName("新人向け");
@@ -126,7 +126,7 @@ test("配るデッキ・解放するボード・解放する NPC を探して割
   const targets = [
     {
       kind: "deck",
-      shown: "配るデッキ",
+      shown: "解放するプリセットデッキ",
       assigned: "割り当てたデッキ",
       find: "デッキを探す",
       name: deckName,

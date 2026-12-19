@@ -7,7 +7,7 @@ import {
 } from "@/app/npc-decks/operations";
 import { revisionReached } from "@/app/revision";
 import { callCore, expectSuccess, untilReached } from "./core";
-import { createTenCreatures } from "./grant-deck";
+import { createTenCreatures } from "./preset-deck";
 
 // 確かめたいことの前準備として NPC のデッキを入れる道具。画面で空から登録する流れは npc-decks.spec.ts で確かめている。
 // ログインしてから呼ぶ。投影に届くまで待つため、返した URL をすぐ開ける
