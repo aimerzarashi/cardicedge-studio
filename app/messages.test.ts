@@ -13,7 +13,6 @@ import {
   spellEffectLabel,
   spellEffectValue,
   starterSetItemErrorMessage,
-  starterSetLimitReachedMessage,
   statsErrorMessage,
   weightErrorMessage,
 } from "./messages.ts";
@@ -169,20 +168,13 @@ describe("ruleStep", () => {
 });
 
 describe("スターターセットの文言", () => {
-  it("公開中の上限は、core が返した数を文言に入れる", () => {
-    assert.equal(
-      starterSetLimitReachedMessage(1),
-      "公開中のスターターセットは 1 個までです。今のものを使用不可にすると公開できます",
-    );
-  });
-
   it("指定するものの呼び方を、誤りの文言に入れる", () => {
     assert.equal(
       starterSetItemErrorMessage(
         [{ __typename: "FieldUnavailable" }],
         "ボード",
       ),
-      "公開中でないボードは割り当てられません",
+      "使用不可のボードは割り当てられません",
     );
     assert.equal(
       starterSetItemErrorMessage(
@@ -329,19 +321,19 @@ describe("weightErrorMessage", () => {
 });
 
 describe("cardErrorMessage", () => {
-  it("公開中でないカードは、新しく入れられないと知らせる", () => {
+  it("使用不可のカードは、新しく入れられないと知らせる", () => {
     assert.equal(
       cardErrorMessage({ __typename: "FieldUnavailable" }),
-      "公開中でないカードは新しく入れられません",
+      "使用不可のカードは新しく入れられません",
     );
   });
 });
 
 describe("npcAvatarMindsetErrorMessage", () => {
-  it("公開中でない思考パターンは、割り当てられないと知らせる", () => {
+  it("使用不可の思考パターンは、割り当てられないと知らせる", () => {
     assert.equal(
       npcAvatarMindsetErrorMessage([{ __typename: "FieldUnavailable" }]),
-      "公開中でない思考パターンは割り当てられません",
+      "使用不可の思考パターンは割り当てられません",
     );
   });
 });

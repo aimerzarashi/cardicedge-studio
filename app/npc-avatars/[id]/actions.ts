@@ -3,22 +3,27 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import {
-  publishNpcAvatarMutation,
+  changeNpcAvatarAvailabilityMutation,
   setNpcAvatarDecksMutation,
   setNpcAvatarMindsetsMutation,
 } from "@/app/npc-avatars/operations";
 import { graphql } from "@/graphql";
 import { callCore } from "@/lib/core";
-import { type Notice, type RenameDeckState, target } from "../../deck-form";
 import {
+  availabilityTarget,
+  type Notice,
+  type RenameDeckState,
+  target,
+} from "../../deck-form";
+import {
+  ALREADY_PUBLISHED,
+  AVAILABILITY_CHANGED,
   CORE_UNAVAILABLE,
   DELETED,
   FORBIDDEN,
-  INVALID_STATUS_TRANSITION,
   INVALID_TARGET,
   NAME_ALREADY_IN_USE,
   NOT_REFLECTED,
-  NPC_AVATAR_NOT_DRAFT,
   nameErrorMessage,
   npcAvatarDeckErrorMessage,
   npcAvatarMindsetErrorMessage,
@@ -50,18 +55,6 @@ const deleteNpcAvatarMutation = graphql(`
   mutation DeleteNpcAvatar($input: DeleteNpcAvatarInput!) {
     deleteNpcAvatar(input: $input) {
       __typename
-    }
-  }
-`);
-
-const retireNpcAvatarMutation = graphql(`
-  mutation RetireNpcAvatar($input: RetireNpcAvatarInput!) {
-    retireNpcAvatar(input: $input) {
-      __typename
-      ... on RetireNpcAvatarSuccess {
-        id
-        revision
-      }
     }
   }
 `);
@@ -144,9 +137,9 @@ export async function deleteNpcAvatar(
     // 一覧は投影から読むため、移った直後は少し残ることがある。消えるまでは待たない（プリセットデッキと同じ）
     case "DeleteNpcAvatarSuccess":
       return redirect("/npc-avatars");
-    case "NpcAvatarNotDraftError":
+    case "NpcAvatarAlreadyPublishedError":
       refresh();
-      return { error: NPC_AVATAR_NOT_DRAFT };
+      return { error: ALREADY_PUBLISHED };
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
@@ -160,58 +153,30 @@ export async function deleteNpcAvatar(
   }
 }
 
-export async function publishNpcAvatar(
+export async function changeNpcAvatarAvailability(
   _previous: Notice,
   form: FormData,
 ): Promise<Notice> {
-  const avatar = target(form);
+  const avatar = availabilityTarget(form);
   if (avatar === undefined) {
     return { error: INVALID_TARGET };
   }
 
-  const result = await callCore(publishNpcAvatarMutation, { input: avatar });
+  const result = await callCore(changeNpcAvatarAvailabilityMutation, {
+    input: avatar,
+  });
   if (!result.ok) {
     return { error: CORE_UNAVAILABLE };
   }
 
-  const published = result.data.publishNpcAvatar;
-  switch (published.__typename) {
-    case "PublishNpcAvatarSuccess":
-      return showChanged(published.id, published.revision, "公開しました");
-    case "RevisionConflictError":
-      refresh();
-      return { error: REVISION_CONFLICT };
-    case "NpcAvatarDeletedError":
-      return { error: DELETED };
-    case "NpcAvatarNotFoundError":
-      refresh();
-      return {};
-    case "ForbiddenError":
-      return { error: FORBIDDEN };
-  }
-}
-
-export async function retireNpcAvatar(
-  _previous: Notice,
-  form: FormData,
-): Promise<Notice> {
-  const avatar = target(form);
-  if (avatar === undefined) {
-    return { error: INVALID_TARGET };
-  }
-
-  const result = await callCore(retireNpcAvatarMutation, { input: avatar });
-  if (!result.ok) {
-    return { error: CORE_UNAVAILABLE };
-  }
-
-  const retired = result.data.retireNpcAvatar;
-  switch (retired.__typename) {
-    case "RetireNpcAvatarSuccess":
-      return showChanged(retired.id, retired.revision, "使用不可にしました");
-    case "InvalidNpcAvatarStatusTransitionError":
-      refresh();
-      return { error: INVALID_STATUS_TRANSITION };
+  const changed = result.data.changeNpcAvatarAvailability;
+  switch (changed.__typename) {
+    case "ChangeNpcAvatarAvailabilitySuccess":
+      return showChanged(
+        changed.id,
+        changed.revision,
+        AVAILABILITY_CHANGED[avatar.availability],
+      );
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };

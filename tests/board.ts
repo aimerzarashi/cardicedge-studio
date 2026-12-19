@@ -2,7 +2,6 @@ import type { Locator, Page } from "@playwright/test";
 import {
   boardRevisionQuery,
   changeBoardLayoutMutation,
-  publishBoardMutation,
   registerBoardMutation,
 } from "@/app/boards/operations";
 import { revisionReached } from "@/app/revision";
@@ -15,6 +14,7 @@ import { callCore, expectSuccess, untilReached } from "./core";
 import { section } from "./deck";
 import { openEditor } from "./edit-dialog";
 import { expect } from "./fixtures";
+import { publishByCore } from "./publish";
 
 // 登録すると、詳細に反映されてから詳細の画面に移る
 export async function registerBoard(page: Page, name: string) {
@@ -41,7 +41,7 @@ export type Tile = BoardTileInput;
 export type Connection = BoardConnectionInput;
 export type Pair = BoardTilePairInput;
 
-// 詳細の画面にいるボードのレイアウトを入れる（準備中のものだけ入れられる）
+// 詳細の画面にいるボードのレイアウトを入れる
 export async function setBoardLayout(
   page: Page,
   layout: {
@@ -167,7 +167,7 @@ export async function savePublishableLayout(page: Page) {
   await saveLayout(page);
 }
 
-// 公開できるレイアウト（拠点 1 つ・チェックポイント 1 つが、土地を通ってつながった横一列）の公開中のボードを、画面を使わずに入れ、
+// 公開できるレイアウト（拠点 1 つ・チェックポイント 1 つが、土地を通ってつながった横一列）の公開済みのボードを、画面を使わずに入れ、
 // 公開用の ID を返す。スターターセットに割り当てる前準備に使う
 export async function createPublishedBoard(
   page: Page,
@@ -211,10 +211,11 @@ export async function createPublishedBoard(
   expectSuccess(changed.changeBoardLayout, "ChangeBoardLayoutSuccess");
   await reached(changed.changeBoardLayout.revision);
 
-  const published = await callCore(page, publishBoardMutation, {
-    input: { id, revision: changed.changeBoardLayout.revision },
-  });
-  expectSuccess(published.publishBoard, "PublishBoardSuccess");
-  await reached(published.publishBoard.revision);
+  await reached(
+    await publishByCore(page, "BOARD", {
+      id,
+      revision: changed.changeBoardLayout.revision,
+    }),
+  );
   return id;
 }

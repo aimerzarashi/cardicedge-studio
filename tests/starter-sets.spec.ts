@@ -11,10 +11,8 @@ import {
 import { expect, test } from "./fixtures";
 import { createPublishedNpcAvatar } from "./npc-avatar";
 import { createPublishedPresetDeck } from "./preset-deck";
-import { createStarterSet } from "./starter-set";
+import { createPublishedStarterSet, createStarterSet } from "./starter-set";
 
-// 公開中にできるスターターセットは同時に 1 つで、core の DB を共有するため、公開するテストは公開したまま終わらない
-// （使用不可にして終える）。公開するテストは同じファイルの中で順に流れる（fullyParallel にしていないため）。
 // 前準備のスターターセット・解放するプリセットデッキ・ボード・NPC のアバターは GraphQL で入れ（tests/starter-set.ts ほか）、確かめる画面の操作だけを画面でする。
 // 画面で登録する流れは、1 本目のテストで確かめている。名前は 20 文字までのため、uniqueName の元は短くする
 
@@ -29,16 +27,7 @@ function detail(page: Page, term: string) {
     .locator("xpath=following-sibling::dd[1]");
 }
 
-// 公開中・使用不可にして終えるための後始末
-async function retire(page: Page, setURL: string) {
-  await page.goto(setURL);
-  await statusActions(page)
-    .getByRole("button", { name: "使用不可にする" })
-    .click();
-  await expect(detail(page, "状態")).toHaveText("使用不可");
-}
-
-// 公開中・使用不可でも、名前・解放するプリセットデッキ・解放するボード・解放する NPC の編集は出し、削除だけを出さない（core#227）
+// 公開済み・使用不可でも、名前・解放するプリセットデッキ・解放するボード・解放する NPC の編集は出し、削除だけを出さない（core#227）
 async function expectEditorsWithoutDelete(page: Page) {
   await expect(
     page.getByRole("button", { name: "名前を編集する" }),
@@ -55,7 +44,9 @@ async function expectEditorsWithoutDelete(page: Page) {
   ).toHaveCount(0);
 }
 
-test("登録すると詳細の画面に移り、一覧に準備中で出る", async ({ page }) => {
+test("登録すると詳細の画面に移り、一覧に使用可・未公開で出る", async ({
+  page,
+}) => {
   await loginAsOperator(page);
   const name = uniqueName("新人向け");
 
@@ -65,13 +56,14 @@ test("登録すると詳細の画面に移り、一覧に準備中で出る", as
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
   await expect(page).toHaveURL(/\/starter-sets\/[0-9a-f-]{36}$/);
-  await expect(detail(page, "状態")).toHaveText("準備中");
+  await expect(detail(page, "使用可否")).toHaveText("使用可");
+  await expect(detail(page, "公開")).toHaveText("未公開");
   await expect(async () => {
     await page.goto(`/starter-sets?name=${encodeURIComponent(name)}`);
     await expect(setRows(page)).toHaveCount(1, { timeout: 1_000 });
   }).toPass();
   await expect(setRows(page).first()).toContainText(name);
-  await expect(setRows(page).first()).toContainText("準備中");
+  await expect(setRows(page).first()).toContainText("未公開");
 });
 
 test("使われている名前で登録すると名前の重複が表示され、入力した値が残る", async ({
@@ -193,67 +185,38 @@ test("解放するプリセットデッキ・解放するボード・解放す�
   }
 });
 
-test("割り当てていなくても公開でき、公開中・使用不可でも名前と割り当てを変えられ、削除だけができ、公開し直せる", async ({
+test("公開済み・使用不可でも名前と割り当てを変えられ、削除だけができず、使用可に戻せる", async ({
   page,
 }) => {
   await loginAsOperator(page);
-  const setURL = await createStarterSet(page, uniqueName("新人向け"));
-  await page.goto(setURL);
-  try {
-    // 配れるかは game が配布を始めるときに確かめるため、公開では確かめない（core#227）
-    const publish = statusActions(page);
-    await publish.getByRole("button", { name: "公開する" }).click();
-    await expect(publish.getByText("公開しました")).toBeVisible();
-    await expect(detail(page, "状態")).toHaveText("公開中");
-    await expectEditorsWithoutDelete(page);
+  const id = await createPublishedStarterSet(page, uniqueName("新人向け"));
+  await page.goto(`/starter-sets/${id}`);
 
-    await publish.getByRole("button", { name: "使用不可にする" }).click();
-    await expect(publish.getByText("使用不可にしました")).toBeVisible();
-    await expect(detail(page, "状態")).toHaveText("使用不可");
-    await expectEditorsWithoutDelete(page);
-    const renamed = uniqueName("復帰向け");
-    const rename = await openEditor(page, "名前を編集する", (d) =>
-      d.getByLabel("名前"),
-    );
-    await rename.getByLabel("名前").fill(renamed);
-    await rename.getByRole("button", { name: "名前を変える" }).click();
-    await expectClosed(rename);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(renamed);
+  await expect(detail(page, "使用可否")).toHaveText("使用可");
+  await expect(detail(page, "公開")).toHaveText("公開済み");
+  await expectEditorsWithoutDelete(page);
 
-    await publish.getByRole("button", { name: "公開する" }).click();
-    await expect(detail(page, "状態")).toHaveText("公開中");
-  } finally {
-    await retire(page, setURL);
-  }
+  const state = statusActions(page);
+  await state.getByRole("button", { name: "使用不可にする" }).click();
+  await expect(state.getByText("使用不可にしました")).toBeVisible();
+  await expect(detail(page, "使用可否")).toHaveText("使用不可");
+  await expect(detail(page, "公開")).toHaveText("変更あり");
+  await expectEditorsWithoutDelete(page);
+  const renamed = uniqueName("復帰向け");
+  const rename = await openEditor(page, "名前を編集する", (d) =>
+    d.getByLabel("名前"),
+  );
+  await rename.getByLabel("名前").fill(renamed);
+  await rename.getByRole("button", { name: "名前を変える" }).click();
+  await expectClosed(rename);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(renamed);
+
+  await state.getByRole("button", { name: "使用可に戻す" }).click();
+  await expect(state.getByText("使用可に戻しました")).toBeVisible();
+  await expect(detail(page, "使用可否")).toHaveText("使用可");
 });
 
-test("ほかに公開中のスターターセットがあると、上限の数が出て準備中のまま", async ({
-  page,
-}) => {
-  await loginAsOperator(page);
-  const first = await createStarterSet(page, uniqueName("新人向け"));
-  const second = await createStarterSet(page, uniqueName("復帰向け"));
-  try {
-    await page.goto(first);
-    const publishFirst = statusActions(page);
-    await publishFirst.getByRole("button", { name: "公開する" }).click();
-    await expect(publishFirst.getByText("公開しました")).toBeVisible();
-
-    await page.goto(second);
-    const publish = statusActions(page);
-    await publish.getByRole("button", { name: "公開する" }).click();
-    await expect(
-      publish.getByText(
-        "公開中のスターターセットは 1 個までです。今のものを使用不可にすると公開できます",
-      ),
-    ).toBeVisible();
-    await expect(detail(page, "状態")).toHaveText("準備中");
-  } finally {
-    await retire(page, first);
-  }
-});
-
-test("状態で絞り込むと、その状態のスターターセットだけが出る", async ({
+test("使用可否・公開で絞り込むと、当てはまるスターターセットだけが出る", async ({
   page,
 }) => {
   await loginAsOperator(page);
@@ -264,15 +227,18 @@ test("状態で絞り込むと、その状態のスターターセットだけ�
     await expect(setRows(page)).toHaveCount(1, { timeout: 1_000 });
   }).toPass();
 
-  await page.getByLabel("公開中").check();
+  await page.getByLabel("公開済み").check();
   await page.getByRole("button", { name: "絞り込む" }).click();
-  await expect(page).toHaveURL(/status=PUBLISHED/);
+  await expect(page).toHaveURL(/publication=PUBLISHED/);
   await expect(page.getByText("スターターセットがありません")).toBeVisible();
 
-  await page.getByLabel("公開中").uncheck();
-  await page.getByLabel("準備中").check();
+  await page.getByLabel("公開済み").uncheck();
+  await page.getByLabel("未公開").check();
+  await page.getByLabel("使用可", { exact: true }).check();
   await page.getByRole("button", { name: "絞り込む" }).click();
-  await expect(page).toHaveURL(/status=DRAFT/);
+  await expect(page).toHaveURL(
+    /availability=AVAILABLE&publication=UNPUBLISHED/,
+  );
   await expect(setRows(page)).toHaveCount(1);
   await expect(setRows(page).first()).toContainText(name);
 });
@@ -327,7 +293,7 @@ test("ほかの画面で先に名前を変えられていると、名前は変�
   await stale.getByRole("button", { name: "名前を変える" }).click();
 
   // 名前の変更どうしは同じ名前の持ち主のタグを書くため、先に変えられたことになり、出し直した画面は先の名前になる。
-  // 名前はどの状態でも変えられるので、ダイアログは開いたまま理由を出す。公開・使用不可は名前のタグを書かないため、
+  // 名前はどの状態でも変えられるので、ダイアログは開いたまま理由を出す。公開・使用可否の変更は名前のタグを書かないため、
   // 名前の変更と互いに古くしない（core#227）
   await expect(
     stale.getByText("ほかの操作で変わっていたため、変えませんでした"),

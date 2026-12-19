@@ -21,20 +21,19 @@ import { CARD_TYPE_LABELS, CARD_TYPES, isCardType } from "@/lib/card-type";
 import { type CoreResult, callCore } from "@/lib/core";
 import { dateTimeFormat } from "@/lib/format";
 import { inlineDl } from "@/lib/inline-dl";
+import { AVAILABILITY_LABELS, PUBLICATION_LABELS } from "@/lib/master-state";
 import { all, first } from "@/lib/search-params";
-import { STATUS_LABELS } from "@/lib/status";
+import { AvailabilityButton } from "../../availability-button";
 import { type CardCountRow, CardCountsForm } from "../../card-counts-form";
 import { DeckCardsView } from "../../deck-cards-view";
 import { DeleteDeck } from "../../delete-deck";
 import { EditDialog, UrlEditDialog } from "../../edit-dialog";
 import { RenameDeckForm } from "../../rename-deck-form";
-import { StatusButton } from "../../status-button";
 import { ErrorText, PageShell, SectionTitle, TextLink } from "../../ui";
 import {
+  changeNpcDeckAvailability,
   deleteNpcDeck,
-  publishNpcDeck,
   renameNpcDeck,
-  retireNpcDeck,
   setNpcDeckCardCounts,
 } from "./actions";
 
@@ -53,7 +52,8 @@ const npcDeckQuery = graphql(`
             name
           }
         }
-        status
+        availability
+        publication
         totalCount
         revision
         registeredAt
@@ -73,6 +73,7 @@ const deckCandidateCardsQuery = graphql(`
             __typename
             id
             name
+            publication
           }
         }
         pageInfo {
@@ -142,8 +143,8 @@ export default async function NpcDeckPage({
       ...(name !== "" && { nameContains: name }),
       // 1 つも選ばなければすべての種類（core は空のリストを入力の誤りにするため送らない）
       ...(types.length > 0 && { types }),
-      // 新しく入れられるのは公開中のカードだけで（core#228）、入れられないカードを候補に出さないため
-      statuses: ["PUBLISHED"],
+      // 新しく入れられるのは使用可のカードだけで（未公開でもよい。core#231）、入れられないカードを候補に出さないため
+      availabilities: ["AVAILABLE"],
     },
     // 1 ページは 3 列 × 4 段（ダイアログを縦にスクロールさせない。見せ方の都合の値。2026-11-30 オーナー。studio#111）
     first: 12,
@@ -186,10 +187,10 @@ export default async function NpcDeckPage({
     count,
   }));
 
-  const isDraft = deck.status === "DRAFT";
+  const isUnpublished = deck.publication === "UNPUBLISHED";
   // 最初は今の設定だけを見せ、名前・入れたカードは「〜を編集する」から開くダイアログで変える（2026-11-30 オーナー。
-  // game#130 の形を広げた。studio#111）。名前・入れたカードはどの状態でも変えられ、削除だけが準備中に限られる（core#223）。
-  // 公開・使用不可・削除は状態の行に置く
+  // game#130 の形を広げた。studio#111）。名前・入れたカードは状態によらず変えられ、削除だけが未公開に限られる（core#223）。
+  // 使用可否・削除は状態の行に置く
   return (
     <PageShell
       title={deck.name}
@@ -205,9 +206,11 @@ export default async function NpcDeckPage({
       }
       links={<TextLink href="/npc-decks">NPC のデッキの一覧へ</TextLink>}
     >
-      <dl className="ds-dl" style={inlineDl(4, { noWrap: true })}>
-        <dt>状態</dt>
-        <dd>{STATUS_LABELS[deck.status]}</dd>
+      <dl className="ds-dl" style={inlineDl(5, { noWrap: true })}>
+        <dt>使用可否</dt>
+        <dd>{AVAILABILITY_LABELS[deck.availability]}</dd>
+        <dt>公開</dt>
+        <dd>{PUBLICATION_LABELS[deck.publication]}</dd>
         <dt>合計の枚数</dt>
         <dd>{deck.totalCount}</dd>
         <dt>登録日時</dt>
@@ -217,30 +220,19 @@ export default async function NpcDeckPage({
       </dl>
 
       <Group gap="md" align="flex-start" role="group" aria-label="状態の操作">
-        {deck.status === "PUBLISHED" ? (
-          <StatusButton
-            action={retireNpcDeck}
-            label="使用不可にする"
-            tone="danger"
-            id={deck.id}
-            revision={deck.revision}
-          />
-        ) : (
-          <StatusButton
-            action={publishNpcDeck}
-            label="公開する"
-            id={deck.id}
-            revision={deck.revision}
-          />
-        )}
-        {isDraft && (
-          <DeleteDeck
-            action={deleteNpcDeck}
-            id={deck.id}
-            revision={deck.revision}
-            name={deck.name}
-          />
-        )}
+        <AvailabilityButton
+          action={changeNpcDeckAvailability}
+          id={deck.id}
+          revision={deck.revision}
+          availability={deck.availability}
+        />
+        <DeleteDeck
+          action={deleteNpcDeck}
+          id={deck.id}
+          revision={deck.revision}
+          name={deck.name}
+          deletable={isUnpublished}
+        />
       </Group>
 
       <Stack component="section" gap="xs" aria-labelledby="deck-cards-heading">
@@ -385,6 +377,7 @@ function Candidates({
                 cardId: node.id,
                 name: node.name,
                 typeLabel: CARD_TYPE_LABELS[node.__typename],
+                unpublished: node.publication === "UNPUBLISHED",
                 count: counts.get(node.id) ?? 0,
               }))}
             />

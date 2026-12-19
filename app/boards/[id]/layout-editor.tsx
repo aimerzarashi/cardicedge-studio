@@ -39,7 +39,7 @@ import {
   tileLabel,
   toggleConnection,
 } from "../board-layout";
-import { type PublishProblem, problemMarks } from "../publish-problem";
+import { type BoardPublishProblem, problemMarks } from "../publish-problem";
 import { PublishProblemList } from "../publish-problems";
 import { checkBoardLayout } from "./actions";
 import {
@@ -101,7 +101,7 @@ export function LayoutEditor({
   connections: Cells["connections"];
   pairs: Cells["pairs"];
   // 保存した形での、公開できない理由（core が返したもの）
-  problems: PublishProblem[];
+  problems: BoardPublishProblem[];
 }) {
   const [state, formAction, isPending] = useActionState(action, initialState);
   useCloseOnSaved(state, initialState);
@@ -148,7 +148,7 @@ function LayoutForm({
   revision: string;
   sizeRange: { min: number; max: number };
   initial: Cells & { width: number; height: number };
-  problems: PublishProblem[];
+  problems: BoardPublishProblem[];
 }) {
   const [cells, setCells] = useState<Cells>({
     tiles: initial.tiles,
@@ -172,7 +172,7 @@ function LayoutForm({
   // 一覧と印は、開いた直後と保存した直後は core が返した保存済みの形のもの。編集すると、止まってから core に問い合わせた結果に変わる。
   // 判定は core の 1 か所のまま（studio に書き写さない）。useEffect でなく操作の中で予約するのは、データの読み込みではなく操作への反応のため
   const [check, setCheck] = useState<{
-    problems: PublishProblem[];
+    problems: BoardPublishProblem[];
     errors: LayoutError[];
     failed?: string;
   }>({ problems: initialProblems, errors: [] });

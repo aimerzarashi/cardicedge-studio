@@ -1,102 +1,50 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { publishCardMutation } from "@/app/cards/operations";
-import { graphql } from "@/graphql";
+import { changeCardAvailabilityMutation } from "@/app/cards/operations";
 import { callCore } from "@/lib/core";
-import { type Notice, target } from "../deck-form";
+import { availabilityTarget, type Notice } from "../deck-form";
 import {
+  AVAILABILITY_CHANGED,
   CORE_UNAVAILABLE,
   FORBIDDEN,
-  INVALID_STATUS_TRANSITION,
   INVALID_TARGET,
   NOT_REFLECTED,
   REVISION_CONFLICT,
 } from "../messages";
 import { waitCard } from "./wait-card";
 
-const retireCardMutation = graphql(`
-  mutation RetireCard($input: RetireCardInput!) {
-    retireCard(input: $input) {
-      __typename
-      ... on RetireCardSuccess {
-        id
-        revision
-      }
+export async function changeCardAvailability(
+  _previous: Notice,
+  form: FormData,
+): Promise<Notice> {
+  const card = availabilityTarget(form);
+  if (card === undefined) {
+    return { error: INVALID_TARGET };
+  }
+
+  const result = await callCore(changeCardAvailabilityMutation, {
+    input: card,
+  });
+  if (!result.ok) {
+    return { error: CORE_UNAVAILABLE };
+  }
+
+  const changed = result.data.changeCardAvailability;
+  switch (changed.__typename) {
+    case "ChangeCardAvailabilitySuccess": {
+      const reached = await waitCard(changed.id, changed.revision);
+      refresh();
+      return {
+        status:
+          reached === "reached"
+            ? AVAILABILITY_CHANGED[card.availability]
+            : NOT_REFLECTED,
+      };
     }
-  }
-`);
-
-async function showChanged(
-  card: { id: string },
-  revision: string,
-  status: string,
-): Promise<Notice> {
-  const reached = await waitCard(card.id, revision);
-  refresh();
-  return reached === "reached" ? { status } : { status: NOT_REFLECTED };
-}
-
-export async function publishCard(
-  _previous: Notice,
-  form: FormData,
-): Promise<Notice> {
-  const card = target(form);
-  if (card === undefined) {
-    return { error: INVALID_TARGET };
-  }
-
-  const result = await callCore(publishCardMutation, {
-    input: { id: card.id, revision: card.revision },
-  });
-  if (!result.ok) {
-    return { error: CORE_UNAVAILABLE };
-  }
-
-  const published = result.data.publishCard;
-  switch (published.__typename) {
-    case "PublishCardSuccess":
-      return showChanged(card, published.revision, "公開しました");
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
-    case "InvalidCardStatusTransitionError":
-      refresh();
-      return { error: INVALID_STATUS_TRANSITION };
-    case "CardNotFoundError":
-      refresh();
-      return { error: "このカードは見つかりません" };
-    case "ForbiddenError":
-      return { error: FORBIDDEN };
-  }
-}
-
-export async function retireCard(
-  _previous: Notice,
-  form: FormData,
-): Promise<Notice> {
-  const card = target(form);
-  if (card === undefined) {
-    return { error: INVALID_TARGET };
-  }
-
-  const result = await callCore(retireCardMutation, {
-    input: { id: card.id, revision: card.revision },
-  });
-  if (!result.ok) {
-    return { error: CORE_UNAVAILABLE };
-  }
-
-  const retired = result.data.retireCard;
-  switch (retired.__typename) {
-    case "RetireCardSuccess":
-      return showChanged(card, retired.revision, "使用不可にしました");
-    case "RevisionConflictError":
-      refresh();
-      return { error: REVISION_CONFLICT };
-    case "InvalidCardStatusTransitionError":
-      refresh();
-      return { error: INVALID_STATUS_TRANSITION };
     case "CardNotFoundError":
       refresh();
       return { error: "このカードは見つかりません" };

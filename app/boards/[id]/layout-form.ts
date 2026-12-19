@@ -15,7 +15,7 @@ import {
   type Pair,
   type Tile,
 } from "../board-layout";
-import type { PublishProblem } from "../publish-problem";
+import type { BoardPublishProblem } from "../publish-problem";
 
 export type Layout = Cells & { width: number; height: number };
 
@@ -33,7 +33,7 @@ export type ChangeLayoutState = Notice & {
 // 保存を待たない判定（checkBoardLayout）の結果。誤りの文言は保存のときと同じ layoutErrors で作る。
 // ignored は、幅・高さが整数でないなど、問い合わせても意味がない入力（今の表示を残す）
 export type CheckLayoutResult =
-  | { kind: "problems"; problems: PublishProblem[] }
+  | { kind: "problems"; problems: BoardPublishProblem[] }
   | { kind: "invalid"; errors: LayoutError[] }
   | { kind: "failed"; message: string }
   | { kind: "ignored" };
