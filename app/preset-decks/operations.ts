@@ -3,22 +3,22 @@
 // 操作の名前は全体で一意にする（codegen の決まり）
 import { graphql } from "@/graphql";
 
-export const grantDeckRevisionQuery = graphql(`
-  query GrantDeckRevision($id: UUID!) {
-    grantDeck(id: $id) {
+export const presetDeckRevisionQuery = graphql(`
+  query PresetDeckRevision($id: UUID!) {
+    presetDeck(id: $id) {
       __typename
-      ... on GrantDeck {
+      ... on PresetDeck {
         revision
       }
     }
   }
 `);
 
-export const registerGrantDeckMutation = graphql(`
-  mutation RegisterGrantDeck($input: RegisterGrantDeckInput!) {
-    registerGrantDeck(input: $input) {
+export const registerPresetDeckMutation = graphql(`
+  mutation RegisterPresetDeck($input: RegisterPresetDeckInput!) {
+    registerPresetDeck(input: $input) {
       __typename
-      ... on RegisterGrantDeckSuccess {
+      ... on RegisterPresetDeckSuccess {
         id
         revision
       }
@@ -34,11 +34,11 @@ export const registerGrantDeckMutation = graphql(`
   }
 `);
 
-export const setGrantDeckCardCountsMutation = graphql(`
-  mutation SetGrantDeckCardCounts($input: SetGrantDeckCardCountsInput!) {
-    setGrantDeckCardCounts(input: $input) {
+export const setPresetDeckCardCountsMutation = graphql(`
+  mutation SetPresetDeckCardCounts($input: SetPresetDeckCardCountsInput!) {
+    setPresetDeckCardCounts(input: $input) {
       __typename
-      ... on SetGrantDeckCardCountsSuccess {
+      ... on SetPresetDeckCardCountsSuccess {
         id
         revision
       }
@@ -59,11 +59,11 @@ export const setGrantDeckCardCountsMutation = graphql(`
   }
 `);
 
-export const publishGrantDeckMutation = graphql(`
-  mutation PublishGrantDeck($input: PublishGrantDeckInput!) {
-    publishGrantDeck(input: $input) {
+export const publishPresetDeckMutation = graphql(`
+  mutation PublishPresetDeck($input: PublishPresetDeckInput!) {
+    publishPresetDeck(input: $input) {
       __typename
-      ... on PublishGrantDeckSuccess {
+      ... on PublishPresetDeckSuccess {
         id
         revision
       }

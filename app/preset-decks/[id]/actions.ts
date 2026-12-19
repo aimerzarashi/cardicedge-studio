@@ -3,9 +3,9 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import {
-  publishGrantDeckMutation,
-  setGrantDeckCardCountsMutation,
-} from "@/app/grant-decks/operations";
+  publishPresetDeckMutation,
+  setPresetDeckCardCountsMutation,
+} from "@/app/preset-decks/operations";
 import { graphql } from "@/graphql";
 import { callCore } from "@/lib/core";
 import {
@@ -20,21 +20,21 @@ import {
   CORE_UNAVAILABLE,
   DELETED,
   FORBIDDEN,
-  GRANT_DECK_NOT_DRAFT,
   INVALID_STATUS_TRANSITION,
   INVALID_TARGET,
   NAME_ALREADY_IN_USE,
   NOT_REFLECTED,
   nameErrorMessage,
+  PRESET_DECK_NOT_DRAFT,
   REVISION_CONFLICT,
 } from "../../messages";
-import { waitGrantDeck } from "../wait-grant-deck";
+import { waitPresetDeck } from "../wait-preset-deck";
 
-const renameGrantDeckMutation = graphql(`
-  mutation RenameGrantDeck($input: RenameGrantDeckInput!) {
-    renameGrantDeck(input: $input) {
+const renamePresetDeckMutation = graphql(`
+  mutation RenamePresetDeck($input: RenamePresetDeckInput!) {
+    renamePresetDeck(input: $input) {
       __typename
-      ... on RenameGrantDeckSuccess {
+      ... on RenamePresetDeckSuccess {
         id
         revision
       }
@@ -50,19 +50,19 @@ const renameGrantDeckMutation = graphql(`
   }
 `);
 
-const deleteGrantDeckMutation = graphql(`
-  mutation DeleteGrantDeck($input: DeleteGrantDeckInput!) {
-    deleteGrantDeck(input: $input) {
+const deletePresetDeckMutation = graphql(`
+  mutation DeletePresetDeck($input: DeletePresetDeckInput!) {
+    deletePresetDeck(input: $input) {
       __typename
     }
   }
 `);
 
-const retireGrantDeckMutation = graphql(`
-  mutation RetireGrantDeck($input: RetireGrantDeckInput!) {
-    retireGrantDeck(input: $input) {
+const retirePresetDeckMutation = graphql(`
+  mutation RetirePresetDeck($input: RetirePresetDeckInput!) {
+    retirePresetDeck(input: $input) {
       __typename
-      ... on RetireGrantDeckSuccess {
+      ... on RetirePresetDeckSuccess {
         id
         revision
       }
@@ -76,12 +76,12 @@ async function showChanged(
   revision: string,
   status: string,
 ): Promise<Notice> {
-  const reached = await waitGrantDeck(id, revision);
+  const reached = await waitPresetDeck(id, revision);
   refresh();
   return reached === "reached" ? { status } : { status: NOT_REFLECTED };
 }
 
-export async function renameGrantDeck(
+export async function renamePresetDeck(
   _previous: RenameDeckState,
   form: FormData,
 ): Promise<RenameDeckState> {
@@ -91,16 +91,16 @@ export async function renameGrantDeck(
     return { error: INVALID_TARGET };
   }
 
-  const result = await callCore(renameGrantDeckMutation, {
+  const result = await callCore(renamePresetDeckMutation, {
     input: { ...deck, name },
   });
   if (!result.ok) {
     return { revision: deck.revision, value: name, error: CORE_UNAVAILABLE };
   }
 
-  const renamed = result.data.renameGrantDeck;
+  const renamed = result.data.renamePresetDeck;
   switch (renamed.__typename) {
-    case "RenameGrantDeckSuccess":
+    case "RenamePresetDeckSuccess":
       return showChanged(renamed.id, renamed.revision, "名前を変えました");
     case "ValidationErrors":
       return {
@@ -108,7 +108,7 @@ export async function renameGrantDeck(
         value: name,
         nameError: nameErrorMessage(renamed.errors),
       };
-    case "GrantDeckNameAlreadyInUseError":
+    case "PresetDeckNameAlreadyInUseError":
       return {
         revision: deck.revision,
         value: name,
@@ -118,10 +118,10 @@ export async function renameGrantDeck(
       refresh();
       return { error: REVISION_CONFLICT };
     // 出し直すと「見つからない」になり、削除されたことが分からないため、出し直さずに知らせる
-    case "GrantDeckDeletedError":
+    case "PresetDeckDeletedError":
       return { error: DELETED };
     // 画面を出し直すと「見つからない」になる
-    case "GrantDeckNotFoundError":
+    case "PresetDeckNotFoundError":
       refresh();
       return {};
     case "ForbiddenError":
@@ -129,7 +129,7 @@ export async function renameGrantDeck(
   }
 }
 
-export async function setGrantDeckCardCounts(
+export async function setPresetDeckCardCounts(
   _previous: SetCardCountsState,
   form: FormData,
 ): Promise<SetCardCountsState> {
@@ -147,16 +147,16 @@ export async function setGrantDeckCardCounts(
   }
   const { counts, changes } = parsed;
 
-  const result = await callCore(setGrantDeckCardCountsMutation, {
+  const result = await callCore(setPresetDeckCardCountsMutation, {
     input: { ...deck, cards: changes },
   });
   if (!result.ok) {
     return { revision: deck.revision, counts, error: CORE_UNAVAILABLE };
   }
 
-  const changed = result.data.setGrantDeckCardCounts;
+  const changed = result.data.setPresetDeckCardCounts;
   switch (changed.__typename) {
-    case "SetGrantDeckCardCountsSuccess":
+    case "SetPresetDeckCardCountsSuccess":
       return showChanged(changed.id, changed.revision, "枚数を保存しました");
     case "ValidationErrors":
       return {
@@ -167,9 +167,9 @@ export async function setGrantDeckCardCounts(
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
-    case "GrantDeckDeletedError":
+    case "PresetDeckDeletedError":
       return { error: DELETED };
-    case "GrantDeckNotFoundError":
+    case "PresetDeckNotFoundError":
       refresh();
       return {};
     case "ForbiddenError":
@@ -177,7 +177,7 @@ export async function setGrantDeckCardCounts(
   }
 }
 
-export async function deleteGrantDeck(
+export async function deletePresetDeck(
   _previous: Notice,
   form: FormData,
 ): Promise<Notice> {
@@ -186,25 +186,25 @@ export async function deleteGrantDeck(
     return { error: INVALID_TARGET };
   }
 
-  const result = await callCore(deleteGrantDeckMutation, { input: deck });
+  const result = await callCore(deletePresetDeckMutation, { input: deck });
   if (!result.ok) {
     return { error: CORE_UNAVAILABLE };
   }
 
-  const deleted = result.data.deleteGrantDeck;
+  const deleted = result.data.deletePresetDeck;
   switch (deleted.__typename) {
     // 一覧は投影から読むため、移った直後は少し残ることがある。消えるまでは待たない
-    case "DeleteGrantDeckSuccess":
-      return redirect("/grant-decks");
-    case "GrantDeckNotDraftError":
+    case "DeletePresetDeckSuccess":
+      return redirect("/preset-decks");
+    case "PresetDeckNotDraftError":
       refresh();
-      return { error: GRANT_DECK_NOT_DRAFT };
+      return { error: PRESET_DECK_NOT_DRAFT };
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
-    case "GrantDeckDeletedError":
+    case "PresetDeckDeletedError":
       return { error: DELETED };
-    case "GrantDeckNotFoundError":
+    case "PresetDeckNotFoundError":
       refresh();
       return {};
     case "ForbiddenError":
@@ -212,7 +212,7 @@ export async function deleteGrantDeck(
   }
 }
 
-export async function publishGrantDeck(
+export async function publishPresetDeck(
   _previous: Notice,
   form: FormData,
 ): Promise<Notice> {
@@ -221,21 +221,21 @@ export async function publishGrantDeck(
     return { error: INVALID_TARGET };
   }
 
-  const result = await callCore(publishGrantDeckMutation, { input: deck });
+  const result = await callCore(publishPresetDeckMutation, { input: deck });
   if (!result.ok) {
     return { error: CORE_UNAVAILABLE };
   }
 
-  const published = result.data.publishGrantDeck;
+  const published = result.data.publishPresetDeck;
   switch (published.__typename) {
-    case "PublishGrantDeckSuccess":
+    case "PublishPresetDeckSuccess":
       return showChanged(published.id, published.revision, "公開しました");
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
-    case "GrantDeckDeletedError":
+    case "PresetDeckDeletedError":
       return { error: DELETED };
-    case "GrantDeckNotFoundError":
+    case "PresetDeckNotFoundError":
       refresh();
       return {};
     case "ForbiddenError":
@@ -243,7 +243,7 @@ export async function publishGrantDeck(
   }
 }
 
-export async function retireGrantDeck(
+export async function retirePresetDeck(
   _previous: Notice,
   form: FormData,
 ): Promise<Notice> {
@@ -252,24 +252,24 @@ export async function retireGrantDeck(
     return { error: INVALID_TARGET };
   }
 
-  const result = await callCore(retireGrantDeckMutation, { input: deck });
+  const result = await callCore(retirePresetDeckMutation, { input: deck });
   if (!result.ok) {
     return { error: CORE_UNAVAILABLE };
   }
 
-  const retired = result.data.retireGrantDeck;
+  const retired = result.data.retirePresetDeck;
   switch (retired.__typename) {
-    case "RetireGrantDeckSuccess":
+    case "RetirePresetDeckSuccess":
       return showChanged(retired.id, retired.revision, "使用不可にしました");
-    case "InvalidGrantDeckStatusTransitionError":
+    case "InvalidPresetDeckStatusTransitionError":
       refresh();
       return { error: INVALID_STATUS_TRANSITION };
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
-    case "GrantDeckDeletedError":
+    case "PresetDeckDeletedError":
       return { error: DELETED };
-    case "GrantDeckNotFoundError":
+    case "PresetDeckNotFoundError":
       refresh();
       return {};
     case "ForbiddenError":

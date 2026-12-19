@@ -3,13 +3,13 @@
 import { Button, Group, Paper, Stack, TextInput } from "@mantine/core";
 import { useActionState } from "react";
 import { ErrorText, StatusText, TextLink } from "../../ui";
-import { type RegisterGrantDeckState, registerGrantDeck } from "./actions";
+import { type RegisterPresetDeckState, registerPresetDeck } from "./actions";
 
-const initialState: RegisterGrantDeckState = { value: "" };
+const initialState: RegisterPresetDeckState = { value: "" };
 
-export function RegisterGrantDeckForm() {
+export function RegisterPresetDeckForm() {
   const [state, formAction, isPending] = useActionState(
-    registerGrantDeck,
+    registerPresetDeck,
     initialState,
   );
 
@@ -19,7 +19,7 @@ export function RegisterGrantDeckForm() {
         {state.registeredId !== undefined && (
           <StatusText>
             登録しました。詳細に反映されるまで時間がかかっています。{" "}
-            <TextLink href={`/grant-decks/${state.registeredId}`}>
+            <TextLink href={`/preset-decks/${state.registeredId}`}>
               詳細へ
             </TextLink>
           </StatusText>

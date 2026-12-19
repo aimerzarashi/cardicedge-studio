@@ -32,9 +32,9 @@ import {
   publishStarterSet,
   renameStarterSet,
   retireStarterSet,
-  setStarterSetGrantDecks,
   setStarterSetUnlockBoards,
   setStarterSetUnlockNpcAvatars,
+  setStarterSetUnlockPresetDecks,
 } from "./actions";
 import { SetItemsButton } from "./set-items-button";
 
@@ -49,7 +49,7 @@ const starterSetQuery = graphql(`
         revision
         registeredAt
         updatedAt
-        grantDecks {
+        unlockPresetDecks {
           id
           name
           status
@@ -69,11 +69,11 @@ const starterSetQuery = graphql(`
   }
 `);
 
-const candidateGrantDecksQuery = graphql(`
-  query StarterSetCandidateGrantDecks($filter: GrantDeckFilter, $first: Int, $after: String) {
-    grantDecks(filter: $filter, first: $first, after: $after) {
+const candidatePresetDecksQuery = graphql(`
+  query StarterSetCandidatePresetDecks($filter: PresetDeckFilter, $first: Int, $after: String) {
+    presetDecks(filter: $filter, first: $first, after: $after) {
       __typename
-      ... on GrantDeckConnection {
+      ... on PresetDeckConnection {
         edges {
           node {
             id
@@ -208,7 +208,7 @@ export default async function StarterSetPage({
 
   const [result, decks, boards, npcs] = await Promise.all([
     callCore(starterSetQuery, { id }),
-    callCore(candidateGrantDecksQuery, {
+    callCore(candidatePresetDecksQuery, {
       filter: filterOf(search.deck.name),
       first: CANDIDATES_PER_PAGE,
       after: search.deck.after,
@@ -251,9 +251,9 @@ export default async function StarterSetPage({
   const candidates: Record<Kind, Candidates> = {
     deck: !decks.ok
       ? { kind: "failed", message: CORE_UNREACHABLE }
-      : decks.data.grantDecks.__typename === "GrantDeckConnection"
-        ? connection(decks.data.grantDecks)
-        : failed(decks.data.grantDecks.__typename),
+      : decks.data.presetDecks.__typename === "PresetDeckConnection"
+        ? connection(decks.data.presetDecks)
+        : failed(decks.data.presetDecks.__typename),
     board: !boards.ok
       ? { kind: "failed", message: CORE_UNREACHABLE }
       : boards.data.boards.__typename === "BoardsConnection"
@@ -267,7 +267,7 @@ export default async function StarterSetPage({
   };
   const base = { setId: set.id, revision: set.revision, search, edit };
 
-  // 最初は今の設定だけを見せ、名前・配るデッキ・解放するボード・解放する NPC は「〜を編集する」から開くダイアログで
+  // 最初は今の設定だけを見せ、名前・解放するプリセットデッキ・解放するボード・解放する NPC は「〜を編集する」から開くダイアログで
   // 変える（2026-11-30 オーナー。game#130 の形を広げた。studio#111）。どの状態でも変えられ、削除だけが準備中に限られる（core#227）。
   // 公開・使用不可・削除は状態の行に置く
   return (
@@ -326,13 +326,13 @@ export default async function StarterSetPage({
         <GridCol span={{ base: 12, md: 4 }}>
           <ItemsSection
             {...base}
-            heading="配るデッキ"
+            heading="解放するプリセットデッキ"
             what="デッキ"
             kind="deck"
-            itemsBase="/grant-decks"
-            field="grantDeckId"
-            action={setStarterSetGrantDecks}
-            assigned={set.grantDecks}
+            itemsBase="/preset-decks"
+            field="presetDeckId"
+            action={setStarterSetUnlockPresetDecks}
+            assigned={set.unlockPresetDecks}
             candidates={candidates.deck}
           />
         </GridCol>
@@ -389,7 +389,7 @@ function failed(typename: string): Candidates {
 
 type Item = { id: string; name: string; status: keyof typeof STATUS_LABELS };
 
-// 配るデッキ・解放するボード・解放する NPC は同じ形（詳細は割り当てた順の表、「〜を編集する」のダイアログで、
+// 解放するプリセットデッキ・解放するボード・解放する NPC は同じ形（詳細は割り当てた順の表、「〜を編集する」のダイアログで、
 // 左に割り当てたもの（外す）、右に公開中のものを探して割り当てる欄）
 function ItemsSection({
   setId,

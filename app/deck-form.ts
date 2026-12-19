@@ -1,7 +1,7 @@
 import { readRevision } from "@/app/revision";
 import { cardErrorMessage, formErrorMessage } from "./messages";
 
-// プリセットデッキ・配布デッキ・NPC のデッキの画面で共通の、フォームの受け渡し
+// プリセットデッキ・NPC のデッキの画面で共通の、フォームの受け渡し
 
 // 操作した結果、画面で知らせること
 export type Notice = { status?: string; error?: string };

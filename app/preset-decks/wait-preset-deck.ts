@@ -1,5 +1,5 @@
 import "server-only";
-import { grantDeckRevisionQuery } from "@/app/grant-decks/operations";
+import { presetDeckRevisionQuery } from "@/app/preset-decks/operations";
 import { revisionReached } from "@/app/revision";
 import { callCore } from "@/lib/core";
 
@@ -10,17 +10,17 @@ const INTERVAL_MS = 50;
 // core の操作の結果は revision だけを返し、詳細は投影から読む。操作の直後に読むと反映前の中身と revision が返り、
 // その revision のまま次の操作をすると「先に変えられた」になるため、詳細が操作の結果の revision に届くまで読み直す。
 // 登録の直後は、届くまで詳細が「見つからない」になる
-export async function waitGrantDeck(
+export async function waitPresetDeck(
   id: string,
   revision: string,
 ): Promise<"reached" | "timeout"> {
   const deadline = Date.now() + TIMEOUT_MS;
   while (Date.now() < deadline) {
-    const result = await callCore(grantDeckRevisionQuery, { id });
+    const result = await callCore(presetDeckRevisionQuery, { id });
     if (
       result.ok &&
-      result.data.grantDeck.__typename === "GrantDeck" &&
-      revisionReached(result.data.grantDeck.revision, revision)
+      result.data.presetDeck.__typename === "PresetDeck" &&
+      revisionReached(result.data.presetDeck.revision, revision)
     ) {
       return "reached";
     }

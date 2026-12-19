@@ -8,7 +8,7 @@ import { ErrorText, StatusText } from "../../ui";
 const initialState: Notice = {};
 
 // 割り当てる・外すボタン。押すと、変えた後の一覧（ids）をまるごと送る（core が一覧にそろえる操作のため、足す・外すを
-// 別の操作にしない）。配るデッキ・解放するボード・解放する NPC で同じ形のため、操作（action）と隠し項目の名前（field）を受け取る
+// 別の操作にしない）。解放するプリセットデッキ・解放するボード・解放する NPC で同じ形のため、操作（action）と隠し項目の名前（field）を受け取る
 export function SetItemsButton({
   action,
   field,
