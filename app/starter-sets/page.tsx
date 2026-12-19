@@ -1,7 +1,5 @@
 import {
   Button,
-  Checkbox,
-  Fieldset,
   Group,
   Paper,
   Table,
@@ -18,14 +16,22 @@ import Form from "next/form";
 import { Fragment } from "react";
 import { graphql } from "@/graphql";
 import type {
-  CardStatus,
   StarterSetsQuery,
   StarterSetsQueryVariables,
 } from "@/graphql/graphql";
 import { type CoreResult, callCore } from "@/lib/core";
 import { dateTimeFormat } from "@/lib/format";
+import {
+  AVAILABILITY_LABELS,
+  appendStateFilter,
+  isAvailability,
+  isPublication,
+  PUBLICATION_LABELS,
+  type StateFilter,
+  stateFilterInput,
+} from "@/lib/master-state";
 import { all, first } from "@/lib/search-params";
-import { isStatus, STATUS_LABELS, STATUSES } from "@/lib/status";
+import { MasterStateFilter } from "../master-state-filter";
 import { ErrorText, LinkButton, PageShell, TextLink } from "../ui";
 
 const starterSetsQuery = graphql(`
@@ -37,7 +43,8 @@ const starterSetsQuery = graphql(`
           node {
             id
             name
-            status
+            availability
+            publication
             unlockPresetDecks {
               id
               name
@@ -64,14 +71,12 @@ const starterSetsQuery = graphql(`
 `);
 
 // 条件は URL に持つ（再読み込み・共有で同じ一覧に戻るため）
-function pageURL(name: string, statuses: CardStatus[], after?: string): string {
+function pageURL(name: string, state: StateFilter, after?: string): string {
   const params = new URLSearchParams();
   if (name !== "") {
     params.set("name", name);
   }
-  for (const status of statuses) {
-    params.append("status", status);
-  }
+  appendStateFilter(params, state);
   if (after !== undefined) {
     params.set("after", after);
   }
@@ -85,15 +90,17 @@ export default async function StarterSetsPage({
   const params = await searchParams;
   const name = first(params.name) ?? "";
   // 形だけを確かめる（知らない値を core に渡すと GraphQL の誤りになり、想定外として扱われるため）
-  const statuses = all(params.status).filter(isStatus);
+  const state: StateFilter = {
+    availabilities: all(params.availability).filter(isAvailability),
+    publications: all(params.publication).filter(isPublication),
+  };
   const after = first(params.after);
 
   const variables: StarterSetsQueryVariables = {
     filter: {
       // 空の入力欄は「絞り込まない」。空白だけは core が入力の誤りにする
       ...(name !== "" && { nameContains: name }),
-      // 1 つも選ばなければすべての状態（core は空のリストを入力の誤りにするため送らない）
-      ...(statuses.length > 0 && { statuses }),
+      ...stateFilterInput(state),
     },
     after,
   };
@@ -112,26 +119,14 @@ export default async function StarterSetsPage({
         <Form action="/starter-sets">
           <Group align="flex-end">
             <TextInput label="名前" name="name" defaultValue={name} />
-            <Fieldset legend="状態" variant="unstyled">
-              <Group gap="md">
-                {STATUSES.map((status) => (
-                  <Checkbox
-                    key={status.value}
-                    name="status"
-                    value={status.value}
-                    label={status.label}
-                    defaultChecked={statuses.includes(status.value)}
-                  />
-                ))}
-              </Group>
-            </Fieldset>
+            <MasterStateFilter filter={state} />
             <Button type="submit" variant="default">
               絞り込む
             </Button>
           </Group>
         </Form>
       </Paper>
-      <StarterSetsResult result={result} name={name} statuses={statuses} />
+      <StarterSetsResult result={result} name={name} state={state} />
     </PageShell>
   );
 }
@@ -157,17 +152,17 @@ function NameLinks({
 function StarterSetsResult({
   result,
   name,
-  statuses,
+  state,
 }: {
   result: CoreResult<StarterSetsQuery>;
   name: string;
-  statuses: CardStatus[];
+  state: StateFilter;
 }) {
   if (!result.ok) {
     return (
       <ErrorText>
         core に接続できません。時間をおいて再読み込みしてください。{" "}
-        <TextLink href={pageURL(name, statuses)}>再読み込み</TextLink>
+        <TextLink href={pageURL(name, state)}>再読み込み</TextLink>
       </ErrorText>
     );
   }
@@ -193,7 +188,8 @@ function StarterSetsResult({
                 <TableThead>
                   <TableTr>
                     <TableTh>名前</TableTh>
-                    <TableTh>状態</TableTh>
+                    <TableTh>使用可否</TableTh>
+                    <TableTh>公開</TableTh>
                     <TableTh>解放するプリセットデッキ</TableTh>
                     <TableTh>解放するボード</TableTh>
                     <TableTh>解放する NPC</TableTh>
@@ -209,7 +205,10 @@ function StarterSetsResult({
                           {node.name}
                         </TextLink>
                       </TableTd>
-                      <TableTd>{STATUS_LABELS[node.status]}</TableTd>
+                      <TableTd>
+                        {AVAILABILITY_LABELS[node.availability]}
+                      </TableTd>
+                      <TableTd>{PUBLICATION_LABELS[node.publication]}</TableTd>
                       <TableTd>
                         <NameLinks
                           items={node.unlockPresetDecks}
@@ -238,13 +237,11 @@ function StarterSetsResult({
             </TableScrollContainer>
           )}
           <Text>
-            <TextLink href={pageURL(name, statuses)}>最初のページへ</TextLink>
+            <TextLink href={pageURL(name, state)}>最初のページへ</TextLink>
             {sets.pageInfo.hasNextPage && sets.pageInfo.endCursor && (
               <>
                 {" "}
-                <TextLink
-                  href={pageURL(name, statuses, sets.pageInfo.endCursor)}
-                >
+                <TextLink href={pageURL(name, state, sets.pageInfo.endCursor)}>
                   次へ
                 </TextLink>
               </>

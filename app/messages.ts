@@ -1,6 +1,7 @@
 // core は文言を返さず、理由の型と値だけを返すため、文言はここで作る
 
-import type { PublishProblem } from "./boards/publish-problem";
+import type { Availability } from "@/graphql/graphql";
+import type { BoardPublishProblem } from "./boards/publish-problem";
 
 export function nameErrorMessage(
   errors: { __typename: string; max?: number }[],
@@ -28,10 +29,15 @@ export const NOT_REFLECTED =
   "反映に時間がかかっています。しばらくしてから再読み込みしてください";
 export const INVALID_TARGET =
   "画面が古くなっています。再読み込みしてから操作してください";
-export const INVALID_STATUS_TRANSITION =
-  "今の状態ではこの操作はできません。最新の状態を表示しています";
+export const ALREADY_PUBLISHED =
+  "公開したことがあるため、削除できません。最新の状態を表示しています";
 
-// 効果の無いスペルは対戦で使えないため、core が公開を断る（core#152）
+// 使用可否を変えた知らせ（変えた後の使用可否ごと）
+export const AVAILABILITY_CHANGED: Record<Availability, string> = {
+  AVAILABLE: "使用可に戻しました",
+  UNAVAILABLE: "使用不可にしました",
+};
+
 type FieldError = {
   __typename: string;
   field?: string;
@@ -62,20 +68,16 @@ export function cardErrorMessage(error: FieldError): string {
     case "FieldDuplicated":
       return "同じカードが 2 回入っています";
     case "FieldUnavailable":
-      return "公開中でないカードは新しく入れられません";
+      return "使用不可のカードは新しく入れられません";
     default:
       return "入力が正しくありません";
   }
 }
 
-export const PRESET_DECK_NOT_DRAFT =
-  "準備中でないため、削除できません。最新の状態を表示しています";
-
-export const BOARD_NOT_DRAFT =
-  "準備中でないため、削除できません。最新の状態を表示しています";
-
 // ボードを公開できない理由（種類は __typename、数は core が返した座標の数）。core の message は開発者向けのため出さない
-export function boardPublishProblemMessage(problem: PublishProblem): string {
+export function boardPublishProblemMessage(
+  problem: BoardPublishProblem,
+): string {
   switch (problem.__typename) {
     case "BaseCountProblem":
       return problem.positions.length === 0
@@ -87,6 +89,8 @@ export function boardPublishProblemMessage(problem: PublishProblem): string {
       return `拠点から行けないマスが ${problem.positions.length} つあります`;
     case "UnpairedTilesProblem":
       return `相手のいない転送円・橋が ${problem.positions.length} つあります。対にするか、消してください`;
+    case "BoardSizeOutOfRangeProblem":
+      return "大きさが、選べる範囲の外です。レイアウトで幅・高さを変えてください";
   }
 }
 
@@ -154,9 +158,6 @@ export function boardPairErrorMessage(
   }
 }
 
-export const NPC_AVATAR_NOT_DRAFT =
-  "準備中でないため、削除できません。最新の状態を表示しています";
-
 // NPC のアバターに使うデッキを割り当てられないときの誤り（項目は deckIds.<番号>。画面は 1 つずつ足し引きするため、番号は出さない）
 export function npcAvatarDeckErrorMessage(
   errors: { __typename: string }[],
@@ -169,16 +170,13 @@ export function npcAvatarDeckErrorMessage(
         case "FieldNotFound":
           return "このデッキは見つかりません";
         case "FieldUnavailable":
-          return "公開中でないデッキは割り当てられません";
+          return "使用不可のデッキは割り当てられません";
         default:
           return "入力が正しくありません";
       }
     })
     .join("。");
 }
-
-export const STARTER_SET_NOT_DRAFT =
-  "準備中でないため、削除できません。最新の状態を表示しています";
 
 // スターターセットに解放するプリセットデッキ・解放するボード・解放する NPC を指定できないときの誤り（項目は <項目名>.<番号>。画面は 1 つずつ足し引きするため、番号は出さない）。
 // what は指定するものの呼び方（「デッキ」など）
@@ -196,17 +194,12 @@ export function starterSetItemErrorMessage(
         case "FieldNotFound":
           return `この${name}は見つかりません`;
         case "FieldUnavailable":
-          return `公開中でない${name}は割り当てられません`;
+          return `使用不可の${name}は割り当てられません`;
         default:
           return "入力が正しくありません";
       }
     })
     .join("。");
-}
-
-// 上限は core が返した値を使う（決まりの値を studio に書き写さない）
-export function starterSetLimitReachedMessage(max: number): string {
-  return `公開中のスターターセットは ${max} 個までです。今のものを使用不可にすると公開できます`;
 }
 
 // NPC の思考パターンの重みの入力の行ごとの誤り（範囲は core が返した値を使う）
@@ -221,9 +214,6 @@ export function weightErrorMessage(error: FieldError): string {
   }
 }
 
-export const NPC_MINDSET_NOT_DRAFT =
-  "準備中でないため、削除できません。最新の状態を表示しています";
-
 // NPC のアバターに使う思考パターンを割り当てられないときの誤り（項目は mindsetIds.<番号>。画面は 1 つずつ足し引きするため、番号は出さない）
 export function npcAvatarMindsetErrorMessage(
   errors: { __typename: string }[],
@@ -236,16 +226,13 @@ export function npcAvatarMindsetErrorMessage(
         case "FieldNotFound":
           return "この思考パターンは見つかりません";
         case "FieldUnavailable":
-          return "公開中でない思考パターンは割り当てられません";
+          return "使用不可の思考パターンは割り当てられません";
         default:
           return "入力が正しくありません";
       }
     })
     .join("。");
 }
-
-export const NPC_DECK_NOT_DRAFT =
-  "準備中でないため、削除できません。最新の状態を表示しています";
 
 export const BOARD_CHECK_FAILED =
   "公開できない理由を確かめられませんでした。一覧と印は直前のものです";

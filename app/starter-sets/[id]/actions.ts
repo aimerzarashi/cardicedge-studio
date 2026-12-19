@@ -3,26 +3,31 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import {
+  changeStarterSetAvailabilityMutation,
   setStarterSetUnlockBoardsMutation,
   setStarterSetUnlockNpcAvatarsMutation,
   setStarterSetUnlockPresetDecksMutation,
 } from "@/app/starter-sets/operations";
 import { graphql } from "@/graphql";
 import { callCore } from "@/lib/core";
-import { type Notice, type RenameDeckState, target } from "../../deck-form";
 import {
+  availabilityTarget,
+  type Notice,
+  type RenameDeckState,
+  target,
+} from "../../deck-form";
+import {
+  ALREADY_PUBLISHED,
+  AVAILABILITY_CHANGED,
   CORE_UNAVAILABLE,
   DELETED,
   FORBIDDEN,
-  INVALID_STATUS_TRANSITION,
   INVALID_TARGET,
   NAME_ALREADY_IN_USE,
   NOT_REFLECTED,
   nameErrorMessage,
   REVISION_CONFLICT,
-  STARTER_SET_NOT_DRAFT,
   starterSetItemErrorMessage,
-  starterSetLimitReachedMessage,
 } from "../../messages";
 import { waitStarterSet } from "../wait-starter-set";
 
@@ -50,33 +55,6 @@ const deleteStarterSetMutation = graphql(`
   mutation DeleteStarterSet($input: DeleteStarterSetInput!) {
     deleteStarterSet(input: $input) {
       __typename
-    }
-  }
-`);
-
-const publishStarterSetMutation = graphql(`
-  mutation PublishStarterSet($input: PublishStarterSetInput!) {
-    publishStarterSet(input: $input) {
-      __typename
-      ... on PublishStarterSetSuccess {
-        id
-        revision
-      }
-      ... on StarterSetLimitReachedError {
-        max
-      }
-    }
-  }
-`);
-
-const retireStarterSetMutation = graphql(`
-  mutation RetireStarterSet($input: RetireStarterSetInput!) {
-    retireStarterSet(input: $input) {
-      __typename
-      ... on RetireStarterSetSuccess {
-        id
-        revision
-      }
     }
   }
 `);
@@ -159,9 +137,9 @@ export async function deleteStarterSet(
     // 一覧は投影から読むため、移った直後は少し残ることがある。消えるまでは待たない（プリセットデッキと同じ）
     case "DeleteStarterSetSuccess":
       return redirect("/starter-sets");
-    case "StarterSetNotDraftError":
+    case "StarterSetAlreadyPublishedError":
       refresh();
-      return { error: STARTER_SET_NOT_DRAFT };
+      return { error: ALREADY_PUBLISHED };
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
@@ -175,60 +153,30 @@ export async function deleteStarterSet(
   }
 }
 
-export async function publishStarterSet(
+export async function changeStarterSetAvailability(
   _previous: Notice,
   form: FormData,
 ): Promise<Notice> {
-  const set = target(form);
+  const set = availabilityTarget(form);
   if (set === undefined) {
     return { error: INVALID_TARGET };
   }
 
-  const result = await callCore(publishStarterSetMutation, { input: set });
+  const result = await callCore(changeStarterSetAvailabilityMutation, {
+    input: set,
+  });
   if (!result.ok) {
     return { error: CORE_UNAVAILABLE };
   }
 
-  const published = result.data.publishStarterSet;
-  switch (published.__typename) {
-    case "PublishStarterSetSuccess":
-      return showChanged(published.id, published.revision, "公開しました");
-    case "StarterSetLimitReachedError":
-      return { error: starterSetLimitReachedMessage(published.max) };
-    case "RevisionConflictError":
-      refresh();
-      return { error: REVISION_CONFLICT };
-    case "StarterSetDeletedError":
-      return { error: DELETED };
-    case "StarterSetNotFoundError":
-      refresh();
-      return {};
-    case "ForbiddenError":
-      return { error: FORBIDDEN };
-  }
-}
-
-export async function retireStarterSet(
-  _previous: Notice,
-  form: FormData,
-): Promise<Notice> {
-  const set = target(form);
-  if (set === undefined) {
-    return { error: INVALID_TARGET };
-  }
-
-  const result = await callCore(retireStarterSetMutation, { input: set });
-  if (!result.ok) {
-    return { error: CORE_UNAVAILABLE };
-  }
-
-  const retired = result.data.retireStarterSet;
-  switch (retired.__typename) {
-    case "RetireStarterSetSuccess":
-      return showChanged(retired.id, retired.revision, "使用不可にしました");
-    case "InvalidStarterSetStatusTransitionError":
-      refresh();
-      return { error: INVALID_STATUS_TRANSITION };
+  const changed = result.data.changeStarterSetAvailability;
+  switch (changed.__typename) {
+    case "ChangeStarterSetAvailabilitySuccess":
+      return showChanged(
+        changed.id,
+        changed.revision,
+        AVAILABILITY_CHANGED[set.availability],
+      );
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };

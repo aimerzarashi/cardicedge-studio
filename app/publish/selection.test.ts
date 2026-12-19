@@ -1,0 +1,28 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { masterField, parseMasters } from "./selection.ts";
+
+const id = "0199c2a4-0000-7000-8000-000000000001";
+
+describe("parseMasters", () => {
+  it("画面が送る値を、種類・ID・revision の組に戻す", () => {
+    const master = { kind: "CARD", id, revision: "42" } as const;
+    assert.deepEqual(parseMasters([masterField(master)]), [master]);
+  });
+
+  it("1 つも選んでいなければ、空の一覧になる", () => {
+    assert.deepEqual(parseMasters([]), []);
+  });
+
+  for (const [condition, value] of [
+    ["知らない種類", `UNKNOWN:${id}:42`],
+    ["形の違う ID", "CARD:abc:42"],
+    ["数字でない revision", `CARD:${id}:x`],
+    ["足りない項目", `CARD:${id}`],
+    ["余分な項目", `CARD:${id}:42:1`],
+  ]) {
+    it(`${condition}が 1 つでもあれば、ほかが正しくても何も返さない`, () => {
+      assert.equal(parseMasters([`CARD:${id}:42`, value]), undefined);
+    });
+  }
+});

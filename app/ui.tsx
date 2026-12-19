@@ -54,13 +54,6 @@ export function PageShell({
   );
 }
 
-// 主役の操作（公開する等）は honey の塗り、取り消せない操作（使用不可にする等）は danger の塗りに paper-raised の文字（ds.css の ds-btn-danger）
-export const BUTTON_TONES = {
-  primary: { variant: "filled" },
-  danger: { variant: "filled", color: "danger", className: "ds-btn-danger" },
-} as const;
-export type ButtonTone = keyof typeof BUTTON_TONES;
-
 // next/link の移り方のまま、テーマの Button の見た目にする。
 // Server Component から `component={Link}` を渡すと関数を Client Component に渡すことになり誤りになるため、ここで包む
 export function LinkButton(

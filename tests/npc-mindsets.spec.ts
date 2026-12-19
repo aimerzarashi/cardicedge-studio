@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { loginAsOperator, uniqueName } from "./card";
 import { expectClosed, openEditor, statusActions } from "./edit-dialog";
 import { expect, test } from "./fixtures";
-import { createNpcMindset } from "./npc-mindset";
+import { createNpcMindset, createPublishedNpcMindset } from "./npc-mindset";
 
 // 前準備の NPC の思考パターンは GraphQL で入れ（tests/npc-mindset.ts）、確かめる画面の操作だけを画面でする。
 // 画面で登録する流れは、1 本目のテストで確かめている。名前は 20 文字までのため、uniqueName の元は短くする
@@ -23,7 +23,9 @@ function detail(page: Page, term: string) {
     .locator("xpath=following-sibling::dd[1]");
 }
 
-test("登録すると詳細の画面に移り、一覧に準備中で出る", async ({ page }) => {
+test("登録すると詳細の画面に移り、一覧に使用可・未公開で出る", async ({
+  page,
+}) => {
   await loginAsOperator(page);
   const name = uniqueName("侵略型");
 
@@ -33,13 +35,14 @@ test("登録すると詳細の画面に移り、一覧に準備中で出る", as
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
   await expect(page).toHaveURL(/\/npc-mindsets\/[0-9a-f-]{36}$/);
-  await expect(detail(page, "状態")).toHaveText("準備中");
+  await expect(detail(page, "使用可否")).toHaveText("使用可");
+  await expect(detail(page, "公開")).toHaveText("未公開");
   await expect(async () => {
     await page.goto(`/npc-mindsets?name=${encodeURIComponent(name)}`);
     await expect(mindsetRows(page)).toHaveCount(1, { timeout: 1_000 });
   }).toPass();
   await expect(mindsetRows(page).first()).toContainText(name);
-  await expect(mindsetRows(page).first()).toContainText("準備中");
+  await expect(mindsetRows(page).first()).toContainText("未公開");
 });
 
 test("使われている名前で登録すると名前の重複が表示され、入力した値が残る", async ({
@@ -152,27 +155,33 @@ test("範囲外の重みを保存しようとすると、ダイアログが開�
   ).toHaveAttribute("aria-invalid", "true");
 });
 
-test("公開中・使用不可でも名前と重みを変えられ、削除だけができず、使用不可にすると公開し直せる", async ({
+test("公開済み・使用不可でも名前と重みを変えられ、削除だけができず、使用可に戻せる", async ({
   page,
 }) => {
   await loginAsOperator(page);
-  await page.goto(await createNpcMindset(page, uniqueName("バランス")));
+  const id = await createPublishedNpcMindset(page, uniqueName("バランス"));
+  await page.goto(`/npc-mindsets/${id}`);
 
-  // 状態は公開するかしないかだけを表し、名前・重みの変更と依存させない（core#226）
-  const publish = statusActions(page);
-  await publish.getByRole("button", { name: "公開する" }).click();
-  await expect(publish.getByText("公開しました")).toBeVisible();
-  await expect(detail(page, "状態")).toHaveText("公開中");
+  await expect(detail(page, "使用可否")).toHaveText("使用可");
+  await expect(detail(page, "公開")).toHaveText("公開済み");
   await expect(page.getByRole("button", { name: /を編集する$/ })).toHaveCount(
     3,
   );
-  await expect(publish.getByRole("button", { name: "削除する" })).toHaveCount(
-    0,
-  );
+  await expect(
+    statusActions(page).getByRole("button", { name: "削除する" }),
+  ).toHaveCount(0);
 
-  await publish.getByRole("button", { name: "使用不可にする" }).click();
-  await expect(publish.getByText("使用不可にしました")).toBeVisible();
-  await expect(detail(page, "状態")).toHaveText("使用不可");
+  const state = statusActions(page);
+  await state.getByRole("button", { name: "使用不可にする" }).click();
+  await expect(state.getByText("使用不可にしました")).toBeVisible();
+  await expect(detail(page, "使用可否")).toHaveText("使用不可");
+  await expect(detail(page, "公開")).toHaveText("変更あり");
+  await expect(page.getByRole("button", { name: /を編集する$/ })).toHaveCount(
+    3,
+  );
+  await expect(
+    statusActions(page).getByRole("button", { name: "削除する" }),
+  ).toHaveCount(0);
   const renamed = uniqueName("侵略型");
   const rename = await openEditor(page, "名前を編集する", (d) =>
     d.getByLabel("名前"),
@@ -182,11 +191,12 @@ test("公開中・使用不可でも名前と重みを変えられ、削除だ�
   await expectClosed(rename);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(renamed);
 
-  await publish.getByRole("button", { name: "公開する" }).click();
-  await expect(detail(page, "状態")).toHaveText("公開中");
+  await state.getByRole("button", { name: "使用可に戻す" }).click();
+  await expect(state.getByText("使用可に戻しました")).toBeVisible();
+  await expect(detail(page, "使用可否")).toHaveText("使用可");
 });
 
-test("状態で絞り込むと、その状態の NPC の思考パターンだけが出る", async ({
+test("使用可否・公開で絞り込むと、当てはまる NPC の思考パターンだけが出る", async ({
   page,
 }) => {
   await loginAsOperator(page);
@@ -197,15 +207,18 @@ test("状態で絞り込むと、その状態の NPC の思考パターンだけ
     await expect(mindsetRows(page)).toHaveCount(1, { timeout: 1_000 });
   }).toPass();
 
-  await page.getByLabel("公開中").check();
+  await page.getByLabel("公開済み").check();
   await page.getByRole("button", { name: "絞り込む" }).click();
-  await expect(page).toHaveURL(/status=PUBLISHED/);
+  await expect(page).toHaveURL(/publication=PUBLISHED/);
   await expect(page.getByText("NPC の思考パターンがありません")).toBeVisible();
 
-  await page.getByLabel("公開中").uncheck();
-  await page.getByLabel("準備中").check();
+  await page.getByLabel("公開済み").uncheck();
+  await page.getByLabel("未公開").check();
+  await page.getByLabel("使用可", { exact: true }).check();
   await page.getByRole("button", { name: "絞り込む" }).click();
-  await expect(page).toHaveURL(/status=DRAFT/);
+  await expect(page).toHaveURL(
+    /availability=AVAILABLE&publication=UNPUBLISHED/,
+  );
   await expect(mindsetRows(page)).toHaveCount(1);
   await expect(mindsetRows(page).first()).toContainText(name);
 });

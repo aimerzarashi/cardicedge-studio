@@ -3,20 +3,25 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import {
+  changeBoardAvailabilityMutation,
   changeBoardLayoutMutation,
-  publishBoardMutation,
 } from "@/app/boards/operations";
 import { graphql } from "@/graphql";
 import { callCore } from "@/lib/core";
-import { type Notice, type RenameDeckState, target } from "../../deck-form";
 import {
+  availabilityTarget,
+  type Notice,
+  type RenameDeckState,
+  target,
+} from "../../deck-form";
+import {
+  ALREADY_PUBLISHED,
+  AVAILABILITY_CHANGED,
   BOARD_CHECK_FAILED,
-  BOARD_NOT_DRAFT,
   boardRuleErrorMessage,
   CORE_UNAVAILABLE,
   DELETED,
   FORBIDDEN,
-  INVALID_STATUS_TRANSITION,
   INVALID_TARGET,
   NAME_ALREADY_IN_USE,
   NOT_REFLECTED,
@@ -122,18 +127,6 @@ const deleteBoardMutation = graphql(`
   mutation DeleteBoard($input: DeleteBoardInput!) {
     deleteBoard(input: $input) {
       __typename
-    }
-  }
-`);
-
-const retireBoardMutation = graphql(`
-  mutation RetireBoard($input: RetireBoardInput!) {
-    retireBoard(input: $input) {
-      __typename
-      ... on RetireBoardSuccess {
-        id
-        revision
-      }
     }
   }
 `);
@@ -332,9 +325,9 @@ export async function deleteBoard(
     // 一覧は投影から読むため、移った直後は少し残ることがある。消えるまでは待たない（プリセットデッキと同じ）
     case "DeleteBoardSuccess":
       return redirect("/boards");
-    case "BoardNotDraftError":
+    case "BoardAlreadyPublishedError":
       refresh();
-      return { error: BOARD_NOT_DRAFT };
+      return { error: ALREADY_PUBLISHED };
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
@@ -348,58 +341,30 @@ export async function deleteBoard(
   }
 }
 
-export async function publishBoard(
+export async function changeBoardAvailability(
   _previous: Notice,
   form: FormData,
 ): Promise<Notice> {
-  const board = target(form);
+  const board = availabilityTarget(form);
   if (board === undefined) {
     return { error: INVALID_TARGET };
   }
 
-  const result = await callCore(publishBoardMutation, { input: board });
+  const result = await callCore(changeBoardAvailabilityMutation, {
+    input: board,
+  });
   if (!result.ok) {
     return { error: CORE_UNAVAILABLE };
   }
 
-  const published = result.data.publishBoard;
-  switch (published.__typename) {
-    case "PublishBoardSuccess":
-      return showChanged(published.id, published.revision, "公開しました");
-    case "RevisionConflictError":
-      refresh();
-      return { error: REVISION_CONFLICT };
-    case "BoardDeletedError":
-      return { error: DELETED };
-    case "BoardNotFoundError":
-      refresh();
-      return {};
-    case "ForbiddenError":
-      return { error: FORBIDDEN };
-  }
-}
-
-export async function retireBoard(
-  _previous: Notice,
-  form: FormData,
-): Promise<Notice> {
-  const board = target(form);
-  if (board === undefined) {
-    return { error: INVALID_TARGET };
-  }
-
-  const result = await callCore(retireBoardMutation, { input: board });
-  if (!result.ok) {
-    return { error: CORE_UNAVAILABLE };
-  }
-
-  const retired = result.data.retireBoard;
-  switch (retired.__typename) {
-    case "RetireBoardSuccess":
-      return showChanged(retired.id, retired.revision, "使用不可にしました");
-    case "InvalidBoardStatusTransitionError":
-      refresh();
-      return { error: INVALID_STATUS_TRANSITION };
+  const changed = result.data.changeBoardAvailability;
+  switch (changed.__typename) {
+    case "ChangeBoardAvailabilitySuccess":
+      return showChanged(
+        changed.id,
+        changed.revision,
+        AVAILABILITY_CHANGED[board.availability],
+      );
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };

@@ -18,7 +18,6 @@ import {
 import Form from "next/form";
 import { graphql } from "@/graphql";
 import type {
-  CardStatus,
   CardsQuery,
   CardsQueryVariables,
   CardType,
@@ -29,13 +28,22 @@ import { type CoreResult, callCore } from "@/lib/core";
 import { elementsLabel } from "@/lib/creature-element";
 import { effectView } from "@/lib/effect";
 import { dateTimeFormat } from "@/lib/format";
+import {
+  AVAILABILITY_LABELS,
+  appendStateFilter,
+  isAvailability,
+  isPublication,
+  PUBLICATION_LABELS,
+  type StateFilter,
+  stateFilterInput,
+} from "@/lib/master-state";
 import { RARITY_LABELS } from "@/lib/rarity";
 import { all, first } from "@/lib/search-params";
-import { isStatus, STATUS_LABELS, STATUSES } from "@/lib/status";
+import { AvailabilityButton } from "../availability-button";
+import { MasterStateFilter } from "../master-state-filter";
 import { spellEffectLabel } from "../messages";
 import { ErrorText, LinkButton, PageShell, TextLink } from "../ui";
-import { publishCard, retireCard } from "./actions";
-import { CardStatusButton } from "./card-status-button";
+import { changeCardAvailability } from "./actions";
 
 const cardsQuery = graphql(`
   query Cards($filter: CardFilter, $after: String) {
@@ -47,7 +55,8 @@ const cardsQuery = graphql(`
             __typename
             id
             name
-            status
+            availability
+            publication
             cost
             rarity
             revision
@@ -196,7 +205,7 @@ const cardsQuery = graphql(`
 function pageURL(
   name: string,
   types: CardType[],
-  statuses: CardStatus[],
+  state: StateFilter,
   after?: string,
 ): string {
   const params = new URLSearchParams();
@@ -206,9 +215,7 @@ function pageURL(
   for (const type of types) {
     params.append("type", type);
   }
-  for (const status of statuses) {
-    params.append("status", status);
-  }
+  appendStateFilter(params, state);
   if (after !== undefined) {
     params.set("after", after);
   }
@@ -221,7 +228,10 @@ export default async function CardsPage({ searchParams }: PageProps<"/cards">) {
   const name = first(params.name) ?? "";
   // 形だけを確かめる（知らない値を core に渡すと GraphQL の誤りになり、想定外として扱われるため）
   const types = all(params.type).filter(isCardType);
-  const statuses = all(params.status).filter(isStatus);
+  const state: StateFilter = {
+    availabilities: all(params.availability).filter(isAvailability),
+    publications: all(params.publication).filter(isPublication),
+  };
   const after = first(params.after);
 
   const variables: CardsQueryVariables = {
@@ -230,7 +240,7 @@ export default async function CardsPage({ searchParams }: PageProps<"/cards">) {
       ...(name !== "" && { nameContains: name }),
       // 1 つも選ばなければすべての種類（core は空のリストを入力の誤りにするため送らない）
       ...(types.length > 0 && { types }),
-      ...(statuses.length > 0 && { statuses }),
+      ...stateFilterInput(state),
     },
     after,
   };
@@ -257,7 +267,7 @@ export default async function CardsPage({ searchParams }: PageProps<"/cards">) {
         <Form action="/cards">
           <Stack gap="sm">
             <TextInput label="名前" name="name" defaultValue={name} />
-            <Fieldset legend="種類">
+            <Fieldset legend="種類" variant="unstyled">
               <Group gap="md">
                 {CARD_TYPES.map((type) => (
                   <Checkbox
@@ -270,19 +280,7 @@ export default async function CardsPage({ searchParams }: PageProps<"/cards">) {
                 ))}
               </Group>
             </Fieldset>
-            <Fieldset legend="状態">
-              <Group gap="md">
-                {STATUSES.map((status) => (
-                  <Checkbox
-                    key={status.value}
-                    name="status"
-                    value={status.value}
-                    label={status.label}
-                    defaultChecked={statuses.includes(status.value)}
-                  />
-                ))}
-              </Group>
-            </Fieldset>
+            <MasterStateFilter filter={state} />
             <div>
               <Button type="submit" variant="default">
                 絞り込む
@@ -291,12 +289,7 @@ export default async function CardsPage({ searchParams }: PageProps<"/cards">) {
           </Stack>
         </Form>
       </Paper>
-      <CardsResult
-        result={result}
-        name={name}
-        types={types}
-        statuses={statuses}
-      />
+      <CardsResult result={result} name={name} types={types} state={state} />
     </PageShell>
   );
 }
@@ -304,18 +297,18 @@ function CardsResult({
   result,
   name,
   types,
-  statuses,
+  state,
 }: {
   result: CoreResult<CardsQuery>;
   name: string;
   types: CardType[];
-  statuses: CardStatus[];
+  state: StateFilter;
 }) {
   if (!result.ok) {
     return (
       <ErrorText>
         core に接続できません。時間をおいて再読み込みしてください。{" "}
-        <TextLink href={pageURL(name, types, statuses)}>再読み込み</TextLink>
+        <TextLink href={pageURL(name, types, state)}>再読み込み</TextLink>
       </ErrorText>
     );
   }
@@ -342,7 +335,8 @@ function CardsResult({
                   <TableTr>
                     <TableTh>カード名</TableTh>
                     <TableTh>種類</TableTh>
-                    <TableTh>状態</TableTh>
+                    <TableTh>使用可否</TableTh>
+                    <TableTh>公開</TableTh>
                     <TableTh>コスト</TableTh>
                     <TableTh>希少度</TableTh>
                     <TableTh>属性</TableTh>
@@ -363,7 +357,12 @@ function CardsResult({
                         </TextLink>
                       </TableTd>
                       <TableTd>{CARD_TYPE_LABELS[node.__typename]}</TableTd>
-                      <TableTd>{STATUS_LABELS[node.status]}</TableTd>
+                      <TableTd style={{ whiteSpace: "nowrap" }}>
+                        {AVAILABILITY_LABELS[node.availability]}
+                      </TableTd>
+                      <TableTd style={{ whiteSpace: "nowrap" }}>
+                        {PUBLICATION_LABELS[node.publication]}
+                      </TableTd>
                       <TableTd>{node.cost}</TableTd>
                       <TableTd>{RARITY_LABELS[node.rarity]}</TableTd>
                       {node.__typename === "Creature" ? (
@@ -400,24 +399,13 @@ function CardsResult({
                         {dateTimeFormat.format(new Date(node.updatedAt))}
                       </TableTd>
                       <TableTd>
-                        {node.status === "PUBLISHED" ? (
-                          <CardStatusButton
-                            action={retireCard}
-                            label="使用不可にする"
-                            id={node.id}
-                            revision={node.revision}
-                            name={node.name}
-                            tone="danger"
-                          />
-                        ) : (
-                          <CardStatusButton
-                            action={publishCard}
-                            label="公開する"
-                            id={node.id}
-                            revision={node.revision}
-                            name={node.name}
-                          />
-                        )}
+                        <AvailabilityButton
+                          action={changeCardAvailability}
+                          id={node.id}
+                          revision={node.revision}
+                          availability={node.availability}
+                          name={node.name}
+                        />
                       </TableTd>
                     </TableTr>
                   ))}
@@ -426,12 +414,12 @@ function CardsResult({
             </TableScrollContainer>
           )}
           <Group gap="md">
-            <TextLink href={pageURL(name, types, statuses)}>
+            <TextLink href={pageURL(name, types, state)}>
               最初のページへ
             </TextLink>
             {cards.pageInfo.hasNextPage && cards.pageInfo.endCursor && (
               <TextLink
-                href={pageURL(name, types, statuses, cards.pageInfo.endCursor)}
+                href={pageURL(name, types, state, cards.pageInfo.endCursor)}
               >
                 次へ
               </TextLink>

@@ -11,11 +11,11 @@ import { graphql } from "@/graphql";
 import { callCore } from "@/lib/core";
 import { dateTimeFormat } from "@/lib/format";
 import { inlineDl } from "@/lib/inline-dl";
-import { STATUS_LABELS } from "@/lib/status";
+import { AVAILABILITY_LABELS, PUBLICATION_LABELS } from "@/lib/master-state";
+import { AvailabilityButton } from "../../availability-button";
 import { DeleteDeck } from "../../delete-deck";
 import { EditDialog } from "../../edit-dialog";
 import { RenameDeckForm } from "../../rename-deck-form";
-import { StatusButton } from "../../status-button";
 import { ErrorText, PageShell, SectionTitle, TextLink } from "../../ui";
 import {
   CRITERION_DESCRIPTIONS,
@@ -24,10 +24,9 @@ import {
 } from "../labels";
 import { WeightsForm } from "../weights-form";
 import {
+  changeNpcMindsetAvailability,
   deleteNpcMindset,
-  publishNpcMindset,
   renameNpcMindset,
-  retireNpcMindset,
   setNpcMindsetActionWeights,
   setNpcMindsetCriterionWeights,
 } from "./actions";
@@ -39,7 +38,8 @@ const npcMindsetQuery = graphql(`
       ... on NpcMindset {
         id
         name
-        status
+        availability
+        publication
         actionWeights {
           action
           weight
@@ -120,10 +120,10 @@ export default async function NpcMindsetPage({
       weight,
     }),
   );
-  const isDraft = mindset.status === "DRAFT";
+  const isUnpublished = mindset.publication === "UNPUBLISHED";
 
   // 最初は今の設定だけを見せ、変えるのはカテゴリごとの「〜を編集する」から開くダイアログ（2026-11-30 オーナー。game#130 の形を
-  // 広げた。studio#111）。どの状態でも変えられ、削除だけが準備中に限られる（core#226）。公開・使用不可・削除は状態の行にまとめる
+  // 広げた。studio#111）。状態によらず変えられ、削除だけが未公開に限られる（core#226）。使用可否・削除は状態の行にまとめる
   return (
     <PageShell
       title={mindset.name}
@@ -142,9 +142,11 @@ export default async function NpcMindsetPage({
       }
     >
       {/* 状態・登録日時・更新日時は横 1 行にまとめ、縦のスクロールを出さない（2026-11-30 オーナー。studio#111） */}
-      <dl className="ds-dl" style={inlineDl(3, { noWrap: true })}>
-        <dt>状態</dt>
-        <dd>{STATUS_LABELS[mindset.status]}</dd>
+      <dl className="ds-dl" style={inlineDl(4, { noWrap: true })}>
+        <dt>使用可否</dt>
+        <dd>{AVAILABILITY_LABELS[mindset.availability]}</dd>
+        <dt>公開</dt>
+        <dd>{PUBLICATION_LABELS[mindset.publication]}</dd>
         <dt>登録日時</dt>
         <dd>{dateTimeFormat.format(new Date(mindset.registeredAt))}</dd>
         <dt>更新日時</dt>
@@ -152,23 +154,13 @@ export default async function NpcMindsetPage({
       </dl>
 
       <Group gap="md" align="flex-start" aria-label="状態の操作" role="group">
-        {mindset.status === "PUBLISHED" ? (
-          <StatusButton
-            action={retireNpcMindset}
-            label="使用不可にする"
-            tone="danger"
-            id={mindset.id}
-            revision={mindset.revision}
-          />
-        ) : (
-          <StatusButton
-            action={publishNpcMindset}
-            label="公開する"
-            id={mindset.id}
-            revision={mindset.revision}
-          />
-        )}
-        {isDraft && (
+        <AvailabilityButton
+          action={changeNpcMindsetAvailability}
+          id={mindset.id}
+          revision={mindset.revision}
+          availability={mindset.availability}
+        />
+        {isUnpublished && (
           <DeleteDeck
             action={deleteNpcMindset}
             id={mindset.id}

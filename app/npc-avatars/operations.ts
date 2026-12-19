@@ -68,11 +68,11 @@ export const setNpcAvatarMindsetsMutation = graphql(`
   }
 `);
 
-export const publishNpcAvatarMutation = graphql(`
-  mutation PublishNpcAvatar($input: PublishNpcAvatarInput!) {
-    publishNpcAvatar(input: $input) {
+export const changeNpcAvatarAvailabilityMutation = graphql(`
+  mutation ChangeNpcAvatarAvailability($input: ChangeNpcAvatarAvailabilityInput!) {
+    changeNpcAvatarAvailability(input: $input) {
       __typename
-      ... on PublishNpcAvatarSuccess {
+      ... on ChangeNpcAvatarAvailabilitySuccess {
         id
         revision
       }

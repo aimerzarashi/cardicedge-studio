@@ -36,11 +36,11 @@ export const changeBoardLayoutMutation = graphql(`
   }
 `);
 
-export const publishBoardMutation = graphql(`
-  mutation PublishBoard($input: PublishBoardInput!) {
-    publishBoard(input: $input) {
+export const changeBoardAvailabilityMutation = graphql(`
+  mutation ChangeBoardAvailability($input: ChangeBoardAvailabilityInput!) {
+    changeBoardAvailability(input: $input) {
       __typename
-      ... on PublishBoardSuccess {
+      ... on ChangeBoardAvailabilitySuccess {
         id
         revision
       }

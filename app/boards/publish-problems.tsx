@@ -1,7 +1,7 @@
 import { Button, List, ListItem, Text } from "@mantine/core";
 import { boardPublishProblemMessage } from "../messages";
 import type { Position } from "./board-layout";
-import { type PublishProblem, positionsOf } from "./publish-problem";
+import { type BoardPublishProblem, positionsOf } from "./publish-problem";
 
 // 公開できない理由の一覧。onSelect を渡すと、座標のある理由は押せる項目（盤面のマスへ動かすため）になる。
 // 公開に失敗したときの一覧は盤面と別の部品に出すため onSelect を渡さず、文言だけを出す
@@ -9,7 +9,7 @@ export function PublishProblemList({
   problems,
   onSelect,
 }: {
-  problems: PublishProblem[];
+  problems: BoardPublishProblem[];
   onSelect?: (positions: Position[]) => void;
 }) {
   if (problems.length === 0) {

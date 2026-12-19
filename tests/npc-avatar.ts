@@ -1,18 +1,18 @@
 import type { Page } from "@playwright/test";
 import {
   npcAvatarRevisionQuery,
-  publishNpcAvatarMutation,
   registerNpcAvatarMutation,
   setNpcAvatarDecksMutation,
 } from "@/app/npc-avatars/operations";
 import { revisionReached } from "@/app/revision";
 import { callCore, expectSuccess, untilReached } from "./core";
 import { createPublishedNpcDeck } from "./npc-deck";
+import { publishByCore } from "./publish";
 
 // 確かめたいことの前準備として NPC のアバターを入れる道具。画面で登録する流れは npc-avatars.spec.ts で確かめている。
 // ログインしてから呼ぶ。投影に届くまで待つため、返した URL をすぐ開ける
 
-// NPC のアバター（準備中）を登録して、詳細の URL（パス）を返す
+// NPC のアバター（未公開）を登録して、詳細の URL（パス）を返す
 export async function createNpcAvatar(
   page: Page,
   name: string,
@@ -32,7 +32,7 @@ export async function createNpcAvatar(
   return `/npc-avatars/${id}`;
 }
 
-// 公開中の NPC のデッキを 1 つ割り当てた NPC のアバター（準備中。公開できる）を入れ、詳細の URL（パス）を返す
+// 公開済みの NPC のデッキを 1 つ割り当てた NPC のアバター（未公開。公開できる）を入れ、詳細の URL（パス）を返す
 export async function createPublishableNpcAvatar(
   page: Page,
   name: string,
@@ -57,7 +57,7 @@ export async function createPublishableNpcAvatar(
   return avatarURL;
 }
 
-// 公開中の NPC のアバターを入れ、公開用の ID を返す。スターターセットに割り当てる前準備に使う
+// 公開済みの NPC のアバターを入れ、公開用の ID を返す。スターターセットに割り当てる前準備に使う
 export async function createPublishedNpcAvatar(
   page: Page,
   name: string,
@@ -68,11 +68,10 @@ export async function createPublishedNpcAvatar(
   );
   const detail = await callCore(page, npcAvatarRevisionQuery, { id });
   expectSuccess(detail.npcAvatar, "NpcAvatar");
-  const data = await callCore(page, publishNpcAvatarMutation, {
-    input: { id, revision: detail.npcAvatar.revision },
+  const revision = await publishByCore(page, "NPC_AVATAR", {
+    id,
+    revision: detail.npcAvatar.revision,
   });
-  expectSuccess(data.publishNpcAvatar, "PublishNpcAvatarSuccess");
-  const revision = data.publishNpcAvatar.revision;
   await untilReached(`NPC のアバター ${id} が詳細に届く`, async () => {
     const reached = await callCore(page, npcAvatarRevisionQuery, { id });
     return (

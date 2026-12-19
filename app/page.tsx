@@ -13,6 +13,7 @@ const LINKS = [
   { href: "/npc-decks", label: "NPC のデッキの一覧" },
   { href: "/npc-mindsets", label: "NPC の思考パターンの一覧" },
   { href: "/starter-sets", label: "スターターセットの一覧" },
+  { href: "/publish", label: "公開" },
 ];
 
 export default async function Home() {

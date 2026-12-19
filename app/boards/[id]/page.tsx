@@ -4,22 +4,22 @@ import { graphql } from "@/graphql";
 import { callCore } from "@/lib/core";
 import { dateTimeFormat } from "@/lib/format";
 import { inlineDl } from "@/lib/inline-dl";
-import { STATUS_LABELS } from "@/lib/status";
+import { AVAILABILITY_LABELS, PUBLICATION_LABELS } from "@/lib/master-state";
+import { AvailabilityButton } from "../../availability-button";
 import { DeleteDeck } from "../../delete-deck";
 import { EditDialog } from "../../edit-dialog";
 import { RULE_LABELS, type RuleField } from "../../messages";
 import { RenameDeckForm } from "../../rename-deck-form";
-import { StatusButton } from "../../status-button";
 import { ErrorText, PageShell, SectionTitle, TextLink } from "../../ui";
 import { BoardGrid } from "../board-grid";
+import { checksPublishing } from "../publish-problem";
 import { PublishProblemList } from "../publish-problems";
 import {
+  changeBoardAvailability,
   changeBoardDefaultRules,
   changeBoardLayout,
   deleteBoard,
-  publishBoard,
   renameBoard,
-  retireBoard,
 } from "./actions";
 import { LayoutEditor } from "./layout-editor";
 import { RulesEditor } from "./rules-editor";
@@ -31,7 +31,8 @@ const boardQuery = graphql(`
       ... on Board {
         id
         name
-        status
+        availability
+        publication
         width
         height
         sizeRange {
@@ -166,10 +167,11 @@ export default async function BoardPage({ params }: PageProps<"/boards/[id]">) {
       break;
   }
 
-  const isDraft = board.status === "DRAFT";
+  const isUnpublished = board.publication === "UNPUBLISHED";
+  const showsProblems = checksPublishing(board);
   // 最初は今の設定だけを見せ、名前・レイアウト・既定のルールは「〜を編集する」から開くダイアログで変える
-  // （2026-11-30 オーナー。game#130 の形を広げた。studio#111）。どの状態でも変えられ、削除だけが準備中に限られる（core#226）。
-  // レイアウトは広い編集の部品なので画面いっぱいに開く。公開・使用不可・削除は状態の行に置く
+  // （2026-11-30 オーナー。game#130 の形を広げた。studio#111）。状態によらず変えられ、削除だけが未公開に限られる（core#226）。
+  // レイアウトは広い編集の部品なので画面いっぱいに開く。使用可否・削除は状態の行に置く
   return (
     <PageShell
       title={board.name}
@@ -185,9 +187,11 @@ export default async function BoardPage({ params }: PageProps<"/boards/[id]">) {
       }
       links={backLink}
     >
-      <dl className="ds-dl" style={inlineDl(6, { noWrap: true })}>
-        <dt>状態</dt>
-        <dd>{STATUS_LABELS[board.status]}</dd>
+      <dl className="ds-dl" style={inlineDl(7, { noWrap: true })}>
+        <dt>使用可否</dt>
+        <dd>{AVAILABILITY_LABELS[board.availability]}</dd>
+        <dt>公開</dt>
+        <dd>{PUBLICATION_LABELS[board.publication]}</dd>
         <dt>大きさ</dt>
         <dd>
           {board.width}×{board.height}
@@ -202,27 +206,16 @@ export default async function BoardPage({ params }: PageProps<"/boards/[id]">) {
         <dd>{dateTimeFormat.format(new Date(board.updatedAt))}</dd>
       </dl>
 
-      {/* 公開できない理由は公開の操作の隣に置く（右の列の下だと、ページが縦にスクロールした）。状態の操作の組の外に置くのは、
-          公開に失敗したときに操作の組の中に出す同じ名前の一覧と分けるため */}
+      {/* 公開できない理由は状態の操作の隣に置く（右の列の下だと、ページが縦にスクロールした） */}
       <Group gap="md" align="flex-start">
         <Group gap="md" align="flex-start" role="group" aria-label="状態の操作">
-          {board.status === "PUBLISHED" ? (
-            <StatusButton
-              action={retireBoard}
-              label="使用不可にする"
-              tone="danger"
-              id={board.id}
-              revision={board.revision}
-            />
-          ) : (
-            <StatusButton
-              action={publishBoard}
-              label="公開する"
-              id={board.id}
-              revision={board.revision}
-            />
-          )}
-          {isDraft && (
+          <AvailabilityButton
+            action={changeBoardAvailability}
+            id={board.id}
+            revision={board.revision}
+            availability={board.availability}
+          />
+          {isUnpublished && (
             <DeleteDeck
               action={deleteBoard}
               id={board.id}
@@ -231,7 +224,7 @@ export default async function BoardPage({ params }: PageProps<"/boards/[id]">) {
             />
           )}
         </Group>
-        {isDraft && (
+        {showsProblems && (
           <Group gap="xs" align="flex-start">
             <Text fw={700}>公開できない理由</Text>
             <PublishProblemList problems={board.publishProblems} />
@@ -266,7 +259,7 @@ export default async function BoardPage({ params }: PageProps<"/boards/[id]">) {
             {/* 盤面は画面の残りの高さに合わせ、ページを縦にスクロールさせない */}
             <div
               style={detailBoardHeight(
-                isDraft ? board.publishProblems.length : 0,
+                showsProblems ? board.publishProblems.length : 0,
               )}
             >
               <BoardGrid

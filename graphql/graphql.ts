@@ -4,6 +4,13 @@ type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 /** Internal type. DO NOT USE DIRECTLY. */
 export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
 import type { DocumentTypeDecoration } from '@graphql-typed-document-node/core';
+/** 使用可否（新しく使ってよいか）。登録した直後は使用可。使用不可にしても、すでに割り当てているところからは外れない */
+export type Availability =
+  /** 使用可 */
+  | 'AVAILABLE'
+  /** 使用不可 */
+  | 'UNAVAILABLE';
+
 /** つなぐマスの入力（向きは無い。a と b を入れ替えても同じつながり） */
 export type BoardConnectionInput = {
   /** 片方の端（マスが置いてある座標） */
@@ -14,10 +21,12 @@ export type BoardConnectionInput = {
 
 /** ボードの一覧の絞り込み */
 export type BoardFilter = {
+  /** 使用可否（指定が無ければすべて。空のリストは入力の誤り） */
+  availabilities?: Array<Availability> | null | undefined;
   /** 名前に含まれる文字（前後の空白を除き、全角・半角、大文字・小文字の違いは無視する。空・空白だけは入力の誤り。50 文字まで） */
   nameContains?: string | null | undefined;
-  /** 状態（指定が無ければすべて。空のリストは入力の誤り） */
-  statuses?: Array<BoardStatus> | null | undefined;
+  /** 公開の状態（指定が無ければすべて。空のリストは入力の誤り） */
+  publications?: Array<Publication> | null | undefined;
 };
 
 /** つながりの端の座標の入力 */
@@ -27,18 +36,6 @@ export type BoardPositionInput = {
   /** 行 */
   y: number;
 };
-
-/**
- * ボードの状態。公開するかしないかだけを表し、名前・レイアウト・既定のルールはどの状態でも変えられる。削除できるのは準備中だけ。
- * 使用不可は新しい対戦に使わない
- */
-export type BoardStatus =
-  /** 準備中（登録したときの状態） */
-  | 'DRAFT'
-  /** 公開中 */
-  | 'PUBLISHED'
-  /** 使用不可 */
-  | 'RETIRED';
 
 /**
  * 土地の属性。土地は必ずどれか 1 つを持つ（火属性の土地・地属性の土地 等）。拠点・チェックポイントは持たない。
@@ -89,10 +86,12 @@ export type BoardTilePairInput = {
 
 /** カードの一覧の絞り込み */
 export type CardFilter = {
+  /** 使用可否（指定が無ければすべて。空のリストは入力の誤り） */
+  availabilities?: Array<Availability> | null | undefined;
   /** 名前に含まれる文字（前後の空白を除き、全角・半角、大文字・小文字の違いは無視する。空・空白だけは入力の誤り。50 文字まで） */
   nameContains?: string | null | undefined;
-  /** 状態（指定が無ければすべて。空のリストは入力の誤り） */
-  statuses?: Array<CardStatus> | null | undefined;
+  /** 公開の状態（指定が無ければすべて。空のリストは入力の誤り） */
+  publications?: Array<Publication> | null | undefined;
   /** 種類（指定が無ければすべて。空のリストは入力の誤り） */
   types?: Array<CardType> | null | undefined;
 };
@@ -108,23 +107,21 @@ export type CardRarity =
   /** 画面では S */
   | 'STRANGE';
 
-/**
- * カードの状態。名前と性能はどの状態でも変えられる。準備中はデッキに入れられず、game に写さない。公開中はデッキに入れられ、game に写す。
- * 使用不可は新しくデッキに入れられないが、プレイヤーが持っているので game には写す
- */
-export type CardStatus =
-  /** 準備中（登録したときの状態） */
-  | 'DRAFT'
-  /** 公開中 */
-  | 'PUBLISHED'
-  /** 使用不可 */
-  | 'RETIRED';
-
 /** カードの種類（一覧の絞り込みに使う） */
 export type CardType =
   | 'CREATURE'
   | 'ITEM'
   | 'SPELL';
+
+/** ボードの使用可否を変える入力 */
+export type ChangeBoardAvailabilityInput = {
+  /** 変えた後の使用可否 */
+  availability: Availability;
+  /** ボードの公開用の ID */
+  id: string;
+  /** 画面が見ていたボードの revision */
+  revision: string;
+};
 
 /** ボードの既定のルールを変える入力（変えた後の 9 つの値の全体） */
 export type ChangeBoardDefaultRulesInput = {
@@ -168,6 +165,16 @@ export type ChangeBoardLayoutInput = {
   tiles: Array<BoardTileInput>;
   /** 幅（Board.sizeRange の範囲の中。外なら入力の誤り） */
   width: number;
+};
+
+/** カードの使用可否を変える入力 */
+export type ChangeCardAvailabilityInput = {
+  /** 変えた後の使用可否 */
+  availability: Availability;
+  /** カードの公開用の ID */
+  id: string;
+  /** 画面が見ていたカードの revision */
+  revision: string;
 };
 
 /** カードのコストを変える入力 */
@@ -254,6 +261,46 @@ export type ChangeItemEffectsInput = {
   revision: string;
 };
 
+/** NPC のアバターの使用可否を変える入力 */
+export type ChangeNpcAvatarAvailabilityInput = {
+  /** 変えた後の使用可否 */
+  availability: Availability;
+  /** NPC のアバターの公開用の ID */
+  id: string;
+  /** 画面が見ていたNPC のアバターの revision */
+  revision: string;
+};
+
+/** NPC のデッキの使用可否を変える入力 */
+export type ChangeNpcDeckAvailabilityInput = {
+  /** 変えた後の使用可否 */
+  availability: Availability;
+  /** NPC のデッキの公開用の ID */
+  id: string;
+  /** 画面が見ていたNPC のデッキの revision */
+  revision: string;
+};
+
+/** NPC の思考パターンの使用可否を変える入力 */
+export type ChangeNpcMindsetAvailabilityInput = {
+  /** 変えた後の使用可否 */
+  availability: Availability;
+  /** NPC の思考パターンの公開用の ID */
+  id: string;
+  /** 画面が見ていたNPC の思考パターンの revision */
+  revision: string;
+};
+
+/** プリセットデッキの使用可否を変える入力 */
+export type ChangePresetDeckAvailabilityInput = {
+  /** 変えた後の使用可否 */
+  availability: Availability;
+  /** プリセットデッキの公開用の ID */
+  id: string;
+  /** 画面が見ていたプリセットデッキの revision */
+  revision: string;
+};
+
 /** スペルの効果を変える入力 */
 export type ChangeSpellEffectInput = {
   /** 変えた後の効果（null なら効果なし） */
@@ -261,6 +308,16 @@ export type ChangeSpellEffectInput = {
   /** スペルの公開用の ID */
   id: string;
   /** 画面が見ていたスペルの revision */
+  revision: string;
+};
+
+/** スターターセットの使用可否を変える入力 */
+export type ChangeStarterSetAvailabilityInput = {
+  /** 変えた後の使用可否 */
+  availability: Availability;
+  /** スターターセットの公開用の ID */
+  id: string;
+  /** 画面が見ていたスターターセットの revision */
   revision: string;
 };
 
@@ -469,6 +526,23 @@ export type LandTileInput = {
   y: number;
 };
 
+/** マスタの種類 */
+export type MasterKind =
+  /** ボード */
+  | 'BOARD'
+  /** カード（Creature・Item・Spell） */
+  | 'CARD'
+  /** NPC のアバター */
+  | 'NPC_AVATAR'
+  /** NPC のデッキ */
+  | 'NPC_DECK'
+  /** NPC の思考パターン */
+  | 'NPC_MINDSET'
+  /** プリセットデッキ */
+  | 'PRESET_DECK'
+  /** スターターセット */
+  | 'STARTER_SET';
+
 /** 行動の種類（対戦で選べる行動。game の MatchAction と同じ値）。対象（手札・領地・行き先）には重みを付けず、種類だけに付ける */
 export type MatchAction =
   /** アイテムを出さずに攻める */
@@ -520,43 +594,23 @@ export type MultipleDiceSpellEffectInput = {
 
 /** NPC のアバターの一覧の絞り込み */
 export type NpcAvatarFilter = {
+  /** 使用可否（指定が無ければすべて。空のリストは入力の誤り） */
+  availabilities?: Array<Availability> | null | undefined;
   /** 名前に含まれる文字（前後の空白を除き、全角・半角、大文字・小文字の違いは無視する。空・空白だけは入力の誤り。20 文字まで） */
   nameContains?: string | null | undefined;
-  /** 状態（指定が無ければすべて。空のリストは入力の誤り） */
-  statuses?: Array<NpcAvatarStatus> | null | undefined;
+  /** 公開の状態（指定が無ければすべて。空のリストは入力の誤り） */
+  publications?: Array<Publication> | null | undefined;
 };
-
-/**
- * NPC のアバターの状態。公開するかしないかだけを表し、名前と割り当てはどの状態でも変えられる。公開中の数に上限は無い。
- * 公開に条件は無い（使えるデッキがあるかは、使うものを選ぶときに確かめる）。使用不可は新しい対戦に使わない
- */
-export type NpcAvatarStatus =
-  /** 準備中（登録したときの状態） */
-  | 'DRAFT'
-  /** 公開中 */
-  | 'PUBLISHED'
-  /** 使用不可 */
-  | 'RETIRED';
 
 /** NPC のデッキの一覧の絞り込み */
 export type NpcDeckFilter = {
+  /** 使用可否（指定が無ければすべて。空のリストは入力の誤り） */
+  availabilities?: Array<Availability> | null | undefined;
   /** 名前に含まれる文字（前後の空白を除き、全角・半角、大文字・小文字の違いは無視する。空・空白だけは入力の誤り。50 文字まで） */
   nameContains?: string | null | undefined;
-  /** 状態（指定が無ければすべて。空のリストは入力の誤り） */
-  statuses?: Array<NpcDeckStatus> | null | undefined;
+  /** 公開の状態（指定が無ければすべて。空のリストは入力の誤り） */
+  publications?: Array<Publication> | null | undefined;
 };
-
-/**
- * NPC のデッキの状態。名前・カードはどの状態でも変えられ、決まり（40 枚等）は公開のときに確かめない（使うときに確かめる）。
- * 公開中の数に上限は無い。使用不可は新しい対戦に使わない
- */
-export type NpcDeckStatus =
-  /** 準備中（登録したときの状態） */
-  | 'DRAFT'
-  /** 公開中 */
-  | 'PUBLISHED'
-  /** 使用不可 */
-  | 'RETIRED';
 
 /** 行動の種類とその重みの入力 */
 export type NpcMindsetActionWeightInput = {
@@ -585,98 +639,47 @@ export type NpcMindsetCriterionWeightInput = {
 
 /** NPC の思考パターンの一覧の絞り込み */
 export type NpcMindsetFilter = {
+  /** 使用可否（指定が無ければすべて。空のリストは入力の誤り） */
+  availabilities?: Array<Availability> | null | undefined;
   /** 名前に含まれる文字（前後の空白を除き、全角・半角、大文字・小文字の違いは無視する。空・空白だけは入力の誤り。20 文字まで） */
   nameContains?: string | null | undefined;
-  /** 状態（指定が無ければすべて。空のリストは入力の誤り） */
-  statuses?: Array<NpcMindsetStatus> | null | undefined;
+  /** 公開の状態（指定が無ければすべて。空のリストは入力の誤り） */
+  publications?: Array<Publication> | null | undefined;
 };
-
-/**
- * NPC の思考パターンの状態。公開するかしないかだけを表し、名前と重みはどの状態でも変えられる。削除できるのは準備中だけ。公開中の数に上限は無い。公開中にするのに満たす条件は無い。
- * 使用不可は新しい対戦に使わない（すでに割り当てたアバターからは外すまで見える）
- */
-export type NpcMindsetStatus =
-  /** 準備中（登録したときの状態） */
-  | 'DRAFT'
-  /** 公開中 */
-  | 'PUBLISHED'
-  /** 使用不可 */
-  | 'RETIRED';
 
 /** プリセットデッキの一覧の絞り込み */
 export type PresetDeckFilter = {
+  /** 使用可否（指定が無ければすべて。空のリストは入力の誤り） */
+  availabilities?: Array<Availability> | null | undefined;
   /** 名前に含まれる文字（前後の空白を除き、全角・半角、大文字・小文字の違いは無視する。空・空白だけは入力の誤り。50 文字まで） */
   nameContains?: string | null | undefined;
-  /** 状態（指定が無ければすべて。空のリストは入力の誤り） */
-  statuses?: Array<PresetDeckStatus> | null | undefined;
+  /** 公開の状態（指定が無ければすべて。空のリストは入力の誤り） */
+  publications?: Array<Publication> | null | undefined;
 };
 
-/**
- * プリセットデッキの状態。名前・カードはどの状態でも変えられ、決まり（40 枚等）は公開のときに確かめない（使うときに確かめる）。
- * 公開中は新しいプレイヤーに解放する。使用不可は解放しない（写して作ったデッキはプレイヤーの持ち物なので変わらない）
- */
-export type PresetDeckStatus =
-  /** 準備中（登録したときの状態） */
-  | 'DRAFT'
-  /** 公開中 */
+/** 公開の状態 */
+export type Publication =
+  /** 変更あり（最後の公開の後に変更した。元の値に戻しても、公開し直すまでは変更ありのまま） */
+  | 'CHANGED'
+  /** 公開済み（最後の公開の後に変更が無い） */
   | 'PUBLISHED'
-  /** 使用不可 */
-  | 'RETIRED';
+  /** 未公開（一度も公開していない） */
+  | 'UNPUBLISHED';
 
-/** ボードを公開する入力 */
-export type PublishBoardInput = {
-  /** ボードの公開用の ID */
+/** 公開するマスタの 1 件 */
+export type PublishMasterInput = {
+  /** 公開用の ID */
   id: string;
-  /** 画面が見ていたボードの revision */
+  /** 種類 */
+  kind: MasterKind;
+  /** 画面が見ていた revision */
   revision: string;
 };
 
-/** カードを公開中にする入力 */
-export type PublishCardInput = {
-  /** カード（Creature・Item・Spell）の公開用の ID */
-  id: string;
-  /** 画面が見ていたカードの revision */
-  revision: string;
-};
-
-/** NPC のアバターを公開する入力 */
-export type PublishNpcAvatarInput = {
-  /** NPC のアバターの公開用の ID */
-  id: string;
-  /** 画面が見ていた NPC のアバターの revision */
-  revision: string;
-};
-
-/** NPC のデッキを公開する入力 */
-export type PublishNpcDeckInput = {
-  /** NPC のデッキの公開用の ID */
-  id: string;
-  /** 画面が見ていた NPC のデッキの revision */
-  revision: string;
-};
-
-/** NPC の思考パターンを公開する入力 */
-export type PublishNpcMindsetInput = {
-  /** NPC の思考パターンの公開用の ID */
-  id: string;
-  /** 画面が見ていた NPC の思考パターンの revision */
-  revision: string;
-};
-
-/** プリセットデッキを公開する入力 */
-export type PublishPresetDeckInput = {
-  /** プリセットデッキの公開用の ID */
-  id: string;
-  /** 画面が見ていたプリセットデッキの revision */
-  revision: string;
-};
-
-/** スターターセットを公開する入力 */
-export type PublishStarterSetInput = {
-  /** スターターセットの公開用の ID */
-  id: string;
-  /** 画面が見ていたスターターセットの revision */
-  revision: string;
+/** まとめて公開する入力 */
+export type PublishMastersInput = {
+  /** 公開するマスタ（1 件以上。同じマスタは 2 回入れられない。並びは問わず、参照される側から先に公開する） */
+  masters: Array<PublishMasterInput>;
 };
 
 /** ボードを登録する入力 */
@@ -803,65 +806,9 @@ export type RenameStarterSetInput = {
   revision: string;
 };
 
-/** ボードを使用不可にする入力 */
-export type RetireBoardInput = {
-  /** ボードの公開用の ID */
-  id: string;
-  /** 画面が見ていたボードの revision */
-  revision: string;
-};
-
-/** カードを使用不可にする入力 */
-export type RetireCardInput = {
-  /** カード（Creature・Item・Spell）の公開用の ID */
-  id: string;
-  /** 画面が見ていたカードの revision */
-  revision: string;
-};
-
-/** NPC のアバターを使用不可にする入力 */
-export type RetireNpcAvatarInput = {
-  /** NPC のアバターの公開用の ID */
-  id: string;
-  /** 画面が見ていた NPC のアバターの revision */
-  revision: string;
-};
-
-/** NPC のデッキを使用不可にする入力 */
-export type RetireNpcDeckInput = {
-  /** NPC のデッキの公開用の ID */
-  id: string;
-  /** 画面が見ていた NPC のデッキの revision */
-  revision: string;
-};
-
-/** NPC の思考パターンを使用不可にする入力 */
-export type RetireNpcMindsetInput = {
-  /** NPC の思考パターンの公開用の ID */
-  id: string;
-  /** 画面が見ていた NPC の思考パターンの revision */
-  revision: string;
-};
-
-/** プリセットデッキを使用不可にする入力 */
-export type RetirePresetDeckInput = {
-  /** プリセットデッキの公開用の ID */
-  id: string;
-  /** 画面が見ていたプリセットデッキの revision */
-  revision: string;
-};
-
-/** スターターセットを使用不可にする入力 */
-export type RetireStarterSetInput = {
-  /** スターターセットの公開用の ID */
-  id: string;
-  /** 画面が見ていたスターターセットの revision */
-  revision: string;
-};
-
 /** NPC のアバターに使うデッキを割り当てる入力 */
 export type SetNpcAvatarDecksInput = {
-  /** 使う NPC のデッキの公開用の ID（今の一覧をこの一覧に置き換える。今の一覧に無いものは後ろに足し、この一覧に無いものは外す。並べ替えだけでは変わらない。0 件でもよい。同じデッキは 2 回入れられない。新しく入れるデッキは公開中のものだけ） */
+  /** 使う NPC のデッキの公開用の ID（今の一覧をこの一覧に置き換える。今の一覧に無いものは後ろに足し、この一覧に無いものは外す。並べ替えだけでは変わらない。0 件でもよい。同じデッキは 2 回入れられない。新しく入れるデッキは使用可のものだけ） */
   deckIds: Array<string>;
   /** NPC のアバターの公開用の ID */
   id: string;
@@ -873,7 +820,7 @@ export type SetNpcAvatarDecksInput = {
 export type SetNpcAvatarMindsetsInput = {
   /** NPC のアバターの公開用の ID */
   id: string;
-  /** 使う NPC の思考パターンの公開用の ID（今の一覧をこの一覧に置き換える。今の一覧に無いものは後ろに足し、この一覧に無いものは外す。並べ替えだけでは変わらない。0 件でもよい。同じ思考パターンは 2 回入れられない。新しく入れる思考パターンは公開中のものだけ） */
+  /** 使う NPC の思考パターンの公開用の ID（今の一覧をこの一覧に置き換える。今の一覧に無いものは後ろに足し、この一覧に無いものは外す。並べ替えだけでは変わらない。0 件でもよい。同じ思考パターンは 2 回入れられない。新しく入れる思考パターンは使用可のものだけ） */
   mindsetIds: Array<string>;
   /** 画面が見ていた NPC のアバターの revision */
   revision: string;
@@ -881,7 +828,7 @@ export type SetNpcAvatarMindsetsInput = {
 
 /** NPC のデッキのカードの枚数を変える入力 */
 export type SetNpcDeckCardCountsInput = {
-  /** 変えるカードだけの一覧（40 件まで。変えないカードは含めなくてよい。同じカードを 2 回入れると入力の誤り。空なら何も変えない。変えた後の枚数の合計が 40 を超えると入力の誤り。新しく入れるカード（今入っていないカード）は公開中だけで、準備中・使用不可は cards.N.cardId の FieldUnavailable。今入っているカードは使用不可になっていても残せ、枚数も変えられる） */
+  /** 変えるカードだけの一覧（40 件まで。変えないカードは含めなくてよい。同じカードを 2 回入れると入力の誤り。空なら何も変えない。変えた後の枚数の合計が 40 を超えると入力の誤り。新しく入れるカード（今入っていないカード）は使用可だけで、使用不可は cards.N.cardId の FieldUnavailable。今入っているカードは使用不可になっていても残せ、枚数も変えられる） */
   cards: Array<DeckCardCountInput>;
   /** NPC のデッキの公開用の ID */
   id: string;
@@ -911,7 +858,7 @@ export type SetNpcMindsetCriterionWeightsInput = {
 
 /** プリセットデッキのカードの枚数を変える入力 */
 export type SetPresetDeckCardCountsInput = {
-  /** 変えるカードだけの一覧（40 件まで。変えないカードは含めなくてよい。同じカードを 2 回入れると入力の誤り。空なら何も変えない。変えた後の枚数の合計が 40 を超えると入力の誤り。新しく入れるカード（今入っていないカード）は公開中だけで、準備中・使用不可は cards.N.cardId の FieldUnavailable。今入っているカードは使用不可になっていても残せ、枚数も変えられる） */
+  /** 変えるカードだけの一覧（40 件まで。変えないカードは含めなくてよい。同じカードを 2 回入れると入力の誤り。空なら何も変えない。変えた後の枚数の合計が 40 を超えると入力の誤り。新しく入れるカード（今入っていないカード）は使用可だけで、使用不可は cards.N.cardId の FieldUnavailable。今入っているカードは使用不可になっていても残せ、枚数も変えられる） */
   cards: Array<DeckCardCountInput>;
   /** プリセットデッキの公開用の ID */
   id: string;
@@ -925,7 +872,7 @@ export type SetStarterSetUnlockBoardsInput = {
   id: string;
   /** 画面が見ていたスターターセットの revision */
   revision: string;
-  /** 解放するボードの公開用の ID（今の一覧をこの一覧に置き換える。今の一覧に無いものは後ろに足し、この一覧に無いものは外す。並べ替えだけでは変わらない。0 件でもよい。同じボードは 2 回入れられない。新しく入れるボードは公開中のものだけ） */
+  /** 解放するボードの公開用の ID（今の一覧をこの一覧に置き換える。今の一覧に無いものは後ろに足し、この一覧に無いものは外す。並べ替えだけでは変わらない。0 件でもよい。同じボードは 2 回入れられない。新しく入れるボードは使用可のものだけ） */
   unlockBoardIds: Array<string>;
 };
 
@@ -935,7 +882,7 @@ export type SetStarterSetUnlockNpcAvatarsInput = {
   id: string;
   /** 画面が見ていたスターターセットの revision */
   revision: string;
-  /** 解放する NPC のアバターの公開用の ID（今の一覧をこの一覧に置き換える。今の一覧に無いものは後ろに足し、この一覧に無いものは外す。並べ替えだけでは変わらない。0 件でもよい。同じアバターは 2 回入れられない。新しく入れるアバターは公開中のものだけ） */
+  /** 解放する NPC のアバターの公開用の ID（今の一覧をこの一覧に置き換える。今の一覧に無いものは後ろに足し、この一覧に無いものは外す。並べ替えだけでは変わらない。0 件でもよい。同じアバターは 2 回入れられない。新しく入れるアバターは使用可のものだけ） */
   unlockNpcAvatarIds: Array<string>;
 };
 
@@ -945,7 +892,7 @@ export type SetStarterSetUnlockPresetDecksInput = {
   id: string;
   /** 画面が見ていたスターターセットの revision */
   revision: string;
-  /** 解放するプリセットデッキの公開用の ID（今の一覧をこの一覧に置き換える。今の一覧に無いものは後ろに足し、この一覧に無いものは外す。並べ替えだけでは変わらない。0 件でもよい。同じデッキは 2 回入れられない。新しく入れるデッキは公開中のものだけ） */
+  /** 解放するプリセットデッキの公開用の ID（今の一覧をこの一覧に置き換える。今の一覧に無いものは後ろに足し、この一覧に無いものは外す。並べ替えだけでは変わらない。0 件でもよい。同じデッキは 2 回入れられない。新しく入れるデッキは使用可のものだけ） */
   unlockPresetDeckIds: Array<string>;
 };
 
@@ -964,23 +911,13 @@ export type SpellEffectInput =
 
 /** スターターセットの一覧の絞り込み */
 export type StarterSetFilter = {
+  /** 使用可否（指定が無ければすべて。空のリストは入力の誤り） */
+  availabilities?: Array<Availability> | null | undefined;
   /** 名前に含まれる文字（前後の空白を除き、全角・半角、大文字・小文字の違いは無視する。空・空白だけは入力の誤り。50 文字まで） */
   nameContains?: string | null | undefined;
-  /** 状態（指定が無ければすべて。空のリストは入力の誤り） */
-  statuses?: Array<StarterSetStatus> | null | undefined;
+  /** 公開の状態（指定が無ければすべて。空のリストは入力の誤り） */
+  publications?: Array<Publication> | null | undefined;
 };
-
-/**
- * スターターセットの状態。公開するかしないかだけを表し、名前と中身はどの状態でも変えられる。公開中にできるのは同時に 1 つだけ。
- * 公開に中身の条件は無い（配れるかは、game が配布を始めるときに確かめる）。使用不可は新しいプレイヤーに解放しない
- */
-export type StarterSetStatus =
-  /** 準備中（登録したときの状態） */
-  | 'DRAFT'
-  /** 公開中 */
-  | 'PUBLISHED'
-  /** 使用不可 */
-  | 'RETIRED';
 
 /** 置く拠点・チェックポイント・転送円・橋・施設の座標の入力 */
 export type TilePositionInput = {
@@ -1063,6 +1000,7 @@ export type CheckBoardLayoutQueryVariables = Exact<{
 export type CheckBoardLayoutQuery = { checkBoardLayout:
     | { __typename: 'CheckBoardLayoutSuccess', publishProblems: Array<
         | { __typename: 'BaseCountProblem', positions: Array<{ x: number, y: number }> }
+        | { __typename: 'BoardSizeOutOfRangeProblem' }
         | { __typename: 'NoCheckpointProblem' }
         | { __typename: 'UnpairedTilesProblem', positions: Array<{ x: number, y: number }> }
         | { __typename: 'UnreachableTilesProblem', positions: Array<{ x: number, y: number }> }
@@ -1095,25 +1033,11 @@ export type DeleteBoardMutationVariables = Exact<{
 
 
 export type DeleteBoardMutation = { deleteBoard:
+    | { __typename: 'BoardAlreadyPublishedError' }
     | { __typename: 'BoardDeletedError' }
-    | { __typename: 'BoardNotDraftError' }
     | { __typename: 'BoardNotFoundError' }
     | { __typename: 'DeleteBoardSuccess' }
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'RevisionConflictError' }
-   };
-
-export type RetireBoardMutationVariables = Exact<{
-  input: RetireBoardInput;
-}>;
-
-
-export type RetireBoardMutation = { retireBoard:
-    | { __typename: 'BoardDeletedError' }
-    | { __typename: 'BoardNotFoundError' }
-    | { __typename: 'ForbiddenError' }
-    | { __typename: 'InvalidBoardStatusTransitionError' }
-    | { __typename: 'RetireBoardSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
    };
 
@@ -1123,7 +1047,7 @@ export type BoardQueryVariables = Exact<{
 
 
 export type BoardQuery = { board:
-    | { __typename: 'Board', id: string, name: string, status: BoardStatus, width: number, height: number, revision: string, registeredAt: string, updatedAt: string, sizeRange: { min: number, max: number }, tiles: Array<
+    | { __typename: 'Board', id: string, name: string, availability: Availability, publication: Publication, width: number, height: number, revision: string, registeredAt: string, updatedAt: string, sizeRange: { min: number, max: number }, tiles: Array<
         | { __typename: 'BaseTile', x: number, y: number }
         | { __typename: 'BridgeTile', x: number, y: number }
         | { __typename: 'CardShopTile', x: number, y: number }
@@ -1135,6 +1059,7 @@ export type BoardQuery = { board:
         | { __typename: 'WarpTile', x: number, y: number }
       >, defaultRules: { targetMagic: number, startingMagic: number, lapBonus: number, checkpointBonus: number, roundLimit: number, diceMin: number, diceMax: number, baseLandValue: number, lapBonusPerTerritory: number }, publishProblems: Array<
         | { __typename: 'BaseCountProblem', positions: Array<{ x: number, y: number }> }
+        | { __typename: 'BoardSizeOutOfRangeProblem' }
         | { __typename: 'NoCheckpointProblem' }
         | { __typename: 'UnpairedTilesProblem', positions: Array<{ x: number, y: number }> }
         | { __typename: 'UnreachableTilesProblem', positions: Array<{ x: number, y: number }> }
@@ -1186,16 +1111,16 @@ export type ChangeBoardLayoutMutation = { changeBoardLayout:
       > }
    };
 
-export type PublishBoardMutationVariables = Exact<{
-  input: PublishBoardInput;
+export type ChangeBoardAvailabilityMutationVariables = Exact<{
+  input: ChangeBoardAvailabilityInput;
 }>;
 
 
-export type PublishBoardMutation = { publishBoard:
+export type ChangeBoardAvailabilityMutation = { changeBoardAvailability:
     | { __typename: 'BoardDeletedError' }
     | { __typename: 'BoardNotFoundError' }
+    | { __typename: 'ChangeBoardAvailabilitySuccess', id: string, revision: string }
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'PublishBoardSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
    };
 
@@ -1236,8 +1161,9 @@ export type BoardsQueryVariables = Exact<{
 
 
 export type BoardsQuery = { boards:
-    | { __typename: 'BoardsConnection', edges: Array<{ node: { id: string, name: string, status: BoardStatus, width: number, height: number, registeredAt: string, updatedAt: string, tileCounts: { land: number, base: number, checkpoint: number, fire: number, earth: number, water: number, wind: number, neutral: number, multi: number, warp: number, bridge: number, sanctuary: number, shrine: number, prophecyShop: number, cardShop: number }, defaultRules: { targetMagic: number, startingMagic: number, lapBonus: number, checkpointBonus: number, roundLimit: number, diceMin: number, diceMax: number, baseLandValue: number, lapBonusPerTerritory: number }, publishProblems: Array<
+    | { __typename: 'BoardsConnection', edges: Array<{ node: { id: string, name: string, availability: Availability, publication: Publication, width: number, height: number, registeredAt: string, updatedAt: string, tileCounts: { land: number, base: number, checkpoint: number, fire: number, earth: number, water: number, wind: number, neutral: number, multi: number, warp: number, bridge: number, sanctuary: number, shrine: number, prophecyShop: number, cardShop: number }, defaultRules: { targetMagic: number, startingMagic: number, lapBonus: number, checkpointBonus: number, roundLimit: number, diceMin: number, diceMax: number, baseLandValue: number, lapBonusPerTerritory: number }, publishProblems: Array<
             | { __typename: 'BaseCountProblem' }
+            | { __typename: 'BoardSizeOutOfRangeProblem' }
             | { __typename: 'NoCheckpointProblem' }
             | { __typename: 'UnpairedTilesProblem' }
             | { __typename: 'UnreachableTilesProblem' }
@@ -1511,7 +1437,7 @@ export type CardQueryVariables = Exact<{
 
 export type CardQuery = { card:
     | { __typename: 'CardNotFoundError' }
-    | { __typename: 'Creature', id: string, name: string, status: CardStatus, cost: number, rarity: CardRarity, revision: string, registeredAt: string, updatedAt: string, elements: Array<CreatureElement>, attack: number, hitPoints: number, itemRestrictions: Array<ItemCategory>, placementRestrictions: Array<BoardTileElement>, allowedEffectKinds: Array<EffectKind>, effects: Array<
+    | { __typename: 'Creature', id: string, name: string, availability: Availability, publication: Publication, cost: number, rarity: CardRarity, revision: string, registeredAt: string, updatedAt: string, elements: Array<CreatureElement>, attack: number, hitPoints: number, itemRestrictions: Array<ItemCategory>, placementRestrictions: Array<BoardTileElement>, allowedEffectKinds: Array<EffectKind>, effects: Array<
         | { __typename: 'AttackModifierEffect', value: number, kind: EffectKind }
         | { __typename: 'AttackMultiplierEffect', percent: number, kind: EffectKind, constraints: Array<{ elements: Array<CreatureElement>, kind: EffectConstraintKind }> }
         | { __typename: 'AttackOverrideEffect', minimum: number, maximum: number, kind: EffectKind }
@@ -1529,7 +1455,7 @@ export type CardQuery = { card:
         | { __typename: 'UseCreatureAsItemEffect', elements: Array<CreatureElement>, kind: EffectKind }
       > }
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'Item', id: string, name: string, status: CardStatus, cost: number, rarity: CardRarity, revision: string, registeredAt: string, updatedAt: string, category: ItemCategory, allowedEffectKinds: Array<EffectKind>, effects: Array<
+    | { __typename: 'Item', id: string, name: string, availability: Availability, publication: Publication, cost: number, rarity: CardRarity, revision: string, registeredAt: string, updatedAt: string, category: ItemCategory, allowedEffectKinds: Array<EffectKind>, effects: Array<
         | { __typename: 'AttackModifierEffect', value: number, kind: EffectKind }
         | { __typename: 'AttackMultiplierEffect', percent: number, kind: EffectKind, constraints: Array<{ elements: Array<CreatureElement>, kind: EffectConstraintKind }> }
         | { __typename: 'AttackOverrideEffect', minimum: number, maximum: number, kind: EffectKind }
@@ -1546,26 +1472,13 @@ export type CardQuery = { card:
         | { __typename: 'TollMultiplierEffect', percent: number, kind: EffectKind }
         | { __typename: 'UseCreatureAsItemEffect', elements: Array<CreatureElement>, kind: EffectKind }
       > }
-    | { __typename: 'Spell', id: string, name: string, status: CardStatus, cost: number, rarity: CardRarity, revision: string, registeredAt: string, updatedAt: string, effect:
+    | { __typename: 'Spell', id: string, name: string, availability: Availability, publication: Publication, cost: number, rarity: CardRarity, revision: string, registeredAt: string, updatedAt: string, effect:
         | { __typename: 'DamageSpellEffect', amount: number }
         | { __typename: 'DrawCardsSpellEffect', count: number }
         | { __typename: 'FixedDiceSpellEffect', value: number, turns: number }
         | { __typename: 'GainMagicSpellEffect', perLap: number }
         | { __typename: 'MultipleDiceSpellEffect', count: number, turns: number }
        | null }
-   };
-
-export type RetireCardMutationVariables = Exact<{
-  input: RetireCardInput;
-}>;
-
-
-export type RetireCardMutation = { retireCard:
-    | { __typename: 'CardNotFoundError' }
-    | { __typename: 'ForbiddenError' }
-    | { __typename: 'InvalidCardStatusTransitionError' }
-    | { __typename: 'RetireCardSuccess', id: string, revision: string }
-    | { __typename: 'RevisionConflictError' }
    };
 
 export type CardRevisionQueryVariables = Exact<{
@@ -1596,16 +1509,15 @@ export type CardsRevisionQuery = { cards:
     | { __typename: 'ValidationErrors' }
    };
 
-export type PublishCardMutationVariables = Exact<{
-  input: PublishCardInput;
+export type ChangeCardAvailabilityMutationVariables = Exact<{
+  input: ChangeCardAvailabilityInput;
 }>;
 
 
-export type PublishCardMutation = { publishCard:
+export type ChangeCardAvailabilityMutation = { changeCardAvailability:
     | { __typename: 'CardNotFoundError' }
+    | { __typename: 'ChangeCardAvailabilitySuccess', id: string, revision: string }
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'InvalidCardStatusTransitionError' }
-    | { __typename: 'PublishCardSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
    };
 
@@ -1647,7 +1559,7 @@ export type CardsQueryVariables = Exact<{
 
 export type CardsQuery = { cards:
     | { __typename: 'CardConnection', edges: Array<{ node:
-          | { __typename: 'Creature', elements: Array<CreatureElement>, attack: number, hitPoints: number, itemRestrictions: Array<ItemCategory>, placementRestrictions: Array<BoardTileElement>, id: string, name: string, status: CardStatus, cost: number, rarity: CardRarity, revision: string, registeredAt: string, updatedAt: string, effects: Array<
+          | { __typename: 'Creature', elements: Array<CreatureElement>, attack: number, hitPoints: number, itemRestrictions: Array<ItemCategory>, placementRestrictions: Array<BoardTileElement>, id: string, name: string, availability: Availability, publication: Publication, cost: number, rarity: CardRarity, revision: string, registeredAt: string, updatedAt: string, effects: Array<
               | { __typename: 'AttackModifierEffect', value: number, kind: EffectKind }
               | { __typename: 'AttackMultiplierEffect', percent: number, kind: EffectKind, constraints: Array<{ elements: Array<CreatureElement>, kind: EffectConstraintKind }> }
               | { __typename: 'AttackOverrideEffect', minimum: number, maximum: number, kind: EffectKind }
@@ -1664,7 +1576,7 @@ export type CardsQuery = { cards:
               | { __typename: 'TollMultiplierEffect', percent: number, kind: EffectKind }
               | { __typename: 'UseCreatureAsItemEffect', elements: Array<CreatureElement>, kind: EffectKind }
             > }
-          | { __typename: 'Item', category: ItemCategory, id: string, name: string, status: CardStatus, cost: number, rarity: CardRarity, revision: string, registeredAt: string, updatedAt: string, effects: Array<
+          | { __typename: 'Item', category: ItemCategory, id: string, name: string, availability: Availability, publication: Publication, cost: number, rarity: CardRarity, revision: string, registeredAt: string, updatedAt: string, effects: Array<
               | { __typename: 'AttackModifierEffect', value: number, kind: EffectKind }
               | { __typename: 'AttackMultiplierEffect', percent: number, kind: EffectKind, constraints: Array<{ elements: Array<CreatureElement>, kind: EffectConstraintKind }> }
               | { __typename: 'AttackOverrideEffect', minimum: number, maximum: number, kind: EffectKind }
@@ -1681,7 +1593,7 @@ export type CardsQuery = { cards:
               | { __typename: 'TollMultiplierEffect', percent: number, kind: EffectKind }
               | { __typename: 'UseCreatureAsItemEffect', elements: Array<CreatureElement>, kind: EffectKind }
             > }
-          | { __typename: 'Spell', id: string, name: string, status: CardStatus, cost: number, rarity: CardRarity, revision: string, registeredAt: string, updatedAt: string, effect:
+          | { __typename: 'Spell', id: string, name: string, availability: Availability, publication: Publication, cost: number, rarity: CardRarity, revision: string, registeredAt: string, updatedAt: string, effect:
               | { __typename: 'DamageSpellEffect', amount: number }
               | { __typename: 'DrawCardsSpellEffect', count: number }
               | { __typename: 'FixedDiceSpellEffect', value: number, turns: number }
@@ -1764,23 +1676,9 @@ export type DeleteNpcAvatarMutationVariables = Exact<{
 export type DeleteNpcAvatarMutation = { deleteNpcAvatar:
     | { __typename: 'DeleteNpcAvatarSuccess' }
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'NpcAvatarDeletedError' }
-    | { __typename: 'NpcAvatarNotDraftError' }
-    | { __typename: 'NpcAvatarNotFoundError' }
-    | { __typename: 'RevisionConflictError' }
-   };
-
-export type RetireNpcAvatarMutationVariables = Exact<{
-  input: RetireNpcAvatarInput;
-}>;
-
-
-export type RetireNpcAvatarMutation = { retireNpcAvatar:
-    | { __typename: 'ForbiddenError' }
-    | { __typename: 'InvalidNpcAvatarStatusTransitionError' }
+    | { __typename: 'NpcAvatarAlreadyPublishedError' }
     | { __typename: 'NpcAvatarDeletedError' }
     | { __typename: 'NpcAvatarNotFoundError' }
-    | { __typename: 'RetireNpcAvatarSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
    };
 
@@ -1791,7 +1689,7 @@ export type NpcAvatarQueryVariables = Exact<{
 
 export type NpcAvatarQuery = { npcAvatar:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'NpcAvatar', id: string, name: string, status: NpcAvatarStatus, revision: string, registeredAt: string, updatedAt: string, decks: Array<{ id: string, name: string, status: NpcDeckStatus }>, mindsets: Array<{ id: string, name: string, status: NpcMindsetStatus }> }
+    | { __typename: 'NpcAvatar', id: string, name: string, availability: Availability, publication: Publication, revision: string, registeredAt: string, updatedAt: string, decks: Array<{ id: string, name: string, availability: Availability, publication: Publication }>, mindsets: Array<{ id: string, name: string, availability: Availability, publication: Publication }> }
     | { __typename: 'NpcAvatarNotFoundError' }
    };
 
@@ -1804,7 +1702,7 @@ export type NpcAvatarCandidateDecksQueryVariables = Exact<{
 
 export type NpcAvatarCandidateDecksQuery = { npcDecks:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'NpcDeckConnection', edges: Array<{ node: { id: string, name: string, totalCount: number } }>, pageInfo: { hasNextPage: boolean, endCursor: string | null } }
+    | { __typename: 'NpcDeckConnection', edges: Array<{ node: { id: string, name: string, publication: Publication, totalCount: number } }>, pageInfo: { hasNextPage: boolean, endCursor: string | null } }
     | { __typename: 'ValidationErrors' }
    };
 
@@ -1817,7 +1715,7 @@ export type NpcAvatarCandidateMindsetsQueryVariables = Exact<{
 
 export type NpcAvatarCandidateMindsetsQuery = { npcMindsets:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'NpcMindsetConnection', edges: Array<{ node: { id: string, name: string } }>, pageInfo: { hasNextPage: boolean, endCursor: string | null } }
+    | { __typename: 'NpcMindsetConnection', edges: Array<{ node: { id: string, name: string, publication: Publication } }>, pageInfo: { hasNextPage: boolean, endCursor: string | null } }
     | { __typename: 'ValidationErrors' }
    };
 
@@ -1926,16 +1824,16 @@ export type SetNpcAvatarMindsetsMutation = { setNpcAvatarMindsets:
       > }
    };
 
-export type PublishNpcAvatarMutationVariables = Exact<{
-  input: PublishNpcAvatarInput;
+export type ChangeNpcAvatarAvailabilityMutationVariables = Exact<{
+  input: ChangeNpcAvatarAvailabilityInput;
 }>;
 
 
-export type PublishNpcAvatarMutation = { publishNpcAvatar:
+export type ChangeNpcAvatarAvailabilityMutation = { changeNpcAvatarAvailability:
+    | { __typename: 'ChangeNpcAvatarAvailabilitySuccess', id: string, revision: string }
     | { __typename: 'ForbiddenError' }
     | { __typename: 'NpcAvatarDeletedError' }
     | { __typename: 'NpcAvatarNotFoundError' }
-    | { __typename: 'PublishNpcAvatarSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
    };
 
@@ -1947,7 +1845,7 @@ export type NpcAvatarsQueryVariables = Exact<{
 
 export type NpcAvatarsQuery = { npcAvatars:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'NpcAvatarConnection', edges: Array<{ node: { id: string, name: string, status: NpcAvatarStatus, registeredAt: string, updatedAt: string, decks: Array<{ id: string, name: string }>, mindsets: Array<{ id: string, name: string }> } }>, pageInfo: { hasNextPage: boolean, endCursor: string | null } }
+    | { __typename: 'NpcAvatarConnection', edges: Array<{ node: { id: string, name: string, availability: Availability, publication: Publication, registeredAt: string, updatedAt: string, decks: Array<{ id: string, name: string }>, mindsets: Array<{ id: string, name: string }> } }>, pageInfo: { hasNextPage: boolean, endCursor: string | null } }
     | { __typename: 'ValidationErrors' }
    };
 
@@ -1992,23 +1890,9 @@ export type DeleteNpcDeckMutationVariables = Exact<{
 export type DeleteNpcDeckMutation = { deleteNpcDeck:
     | { __typename: 'DeleteNpcDeckSuccess' }
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'NpcDeckDeletedError' }
-    | { __typename: 'NpcDeckNotDraftError' }
-    | { __typename: 'NpcDeckNotFoundError' }
-    | { __typename: 'RevisionConflictError' }
-   };
-
-export type RetireNpcDeckMutationVariables = Exact<{
-  input: RetireNpcDeckInput;
-}>;
-
-
-export type RetireNpcDeckMutation = { retireNpcDeck:
-    | { __typename: 'ForbiddenError' }
-    | { __typename: 'InvalidNpcDeckStatusTransitionError' }
+    | { __typename: 'NpcDeckAlreadyPublishedError' }
     | { __typename: 'NpcDeckDeletedError' }
     | { __typename: 'NpcDeckNotFoundError' }
-    | { __typename: 'RetireNpcDeckSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
    };
 
@@ -2019,7 +1903,7 @@ export type NpcDeckQueryVariables = Exact<{
 
 export type NpcDeckQuery = { npcDeck:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'NpcDeck', id: string, name: string, status: NpcDeckStatus, totalCount: number, revision: string, registeredAt: string, updatedAt: string, cards: Array<{ count: number, card:
+    | { __typename: 'NpcDeck', id: string, name: string, availability: Availability, publication: Publication, totalCount: number, revision: string, registeredAt: string, updatedAt: string, cards: Array<{ count: number, card:
           | { __typename: 'Creature', id: string, name: string }
           | { __typename: 'Item', id: string, name: string }
           | { __typename: 'Spell', id: string, name: string }
@@ -2036,9 +1920,9 @@ export type NpcDeckCandidateCardsQueryVariables = Exact<{
 
 export type NpcDeckCandidateCardsQuery = { cards:
     | { __typename: 'CardConnection', edges: Array<{ node:
-          | { __typename: 'Creature', id: string, name: string }
-          | { __typename: 'Item', id: string, name: string }
-          | { __typename: 'Spell', id: string, name: string }
+          | { __typename: 'Creature', id: string, name: string, publication: Publication }
+          | { __typename: 'Item', id: string, name: string, publication: Publication }
+          | { __typename: 'Spell', id: string, name: string, publication: Publication }
          }>, pageInfo: { hasNextPage: boolean, endCursor: string | null } }
     | { __typename: 'ForbiddenError' }
     | { __typename: 'ValidationErrors' }
@@ -2117,16 +2001,16 @@ export type SetNpcDeckCardCountsMutation = { setNpcDeckCardCounts:
       > }
    };
 
-export type PublishNpcDeckMutationVariables = Exact<{
-  input: PublishNpcDeckInput;
+export type ChangeNpcDeckAvailabilityMutationVariables = Exact<{
+  input: ChangeNpcDeckAvailabilityInput;
 }>;
 
 
-export type PublishNpcDeckMutation = { publishNpcDeck:
+export type ChangeNpcDeckAvailabilityMutation = { changeNpcDeckAvailability:
+    | { __typename: 'ChangeNpcDeckAvailabilitySuccess', id: string, revision: string }
     | { __typename: 'ForbiddenError' }
     | { __typename: 'NpcDeckDeletedError' }
     | { __typename: 'NpcDeckNotFoundError' }
-    | { __typename: 'PublishNpcDeckSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
    };
 
@@ -2138,7 +2022,7 @@ export type NpcDecksQueryVariables = Exact<{
 
 export type NpcDecksQuery = { npcDecks:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'NpcDeckConnection', edges: Array<{ node: { id: string, name: string, status: NpcDeckStatus, totalCount: number, registeredAt: string, updatedAt: string } }>, pageInfo: { hasNextPage: boolean, endCursor: string | null } }
+    | { __typename: 'NpcDeckConnection', edges: Array<{ node: { id: string, name: string, availability: Availability, publication: Publication, totalCount: number, registeredAt: string, updatedAt: string } }>, pageInfo: { hasNextPage: boolean, endCursor: string | null } }
     | { __typename: 'ValidationErrors' }
    };
 
@@ -2183,23 +2067,9 @@ export type DeleteNpcMindsetMutationVariables = Exact<{
 export type DeleteNpcMindsetMutation = { deleteNpcMindset:
     | { __typename: 'DeleteNpcMindsetSuccess' }
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'NpcMindsetDeletedError' }
-    | { __typename: 'NpcMindsetNotDraftError' }
-    | { __typename: 'NpcMindsetNotFoundError' }
-    | { __typename: 'RevisionConflictError' }
-   };
-
-export type RetireNpcMindsetMutationVariables = Exact<{
-  input: RetireNpcMindsetInput;
-}>;
-
-
-export type RetireNpcMindsetMutation = { retireNpcMindset:
-    | { __typename: 'ForbiddenError' }
-    | { __typename: 'InvalidNpcMindsetStatusTransitionError' }
+    | { __typename: 'NpcMindsetAlreadyPublishedError' }
     | { __typename: 'NpcMindsetDeletedError' }
     | { __typename: 'NpcMindsetNotFoundError' }
-    | { __typename: 'RetireNpcMindsetSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
    };
 
@@ -2210,7 +2080,7 @@ export type NpcMindsetQueryVariables = Exact<{
 
 export type NpcMindsetQuery = { npcMindset:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'NpcMindset', id: string, name: string, status: NpcMindsetStatus, revision: string, registeredAt: string, updatedAt: string, actionWeights: Array<{ action: MatchAction, weight: number }>, criterionWeights: Array<{ criterion: NpcMindsetCriterion, weight: number }> }
+    | { __typename: 'NpcMindset', id: string, name: string, availability: Availability, publication: Publication, revision: string, registeredAt: string, updatedAt: string, actionWeights: Array<{ action: MatchAction, weight: number }>, criterionWeights: Array<{ criterion: NpcMindsetCriterion, weight: number }> }
     | { __typename: 'NpcMindsetNotFoundError' }
    };
 
@@ -2319,16 +2189,16 @@ export type SetNpcMindsetCriterionWeightsMutation = { setNpcMindsetCriterionWeig
       > }
    };
 
-export type PublishNpcMindsetMutationVariables = Exact<{
-  input: PublishNpcMindsetInput;
+export type ChangeNpcMindsetAvailabilityMutationVariables = Exact<{
+  input: ChangeNpcMindsetAvailabilityInput;
 }>;
 
 
-export type PublishNpcMindsetMutation = { publishNpcMindset:
+export type ChangeNpcMindsetAvailabilityMutation = { changeNpcMindsetAvailability:
+    | { __typename: 'ChangeNpcMindsetAvailabilitySuccess', id: string, revision: string }
     | { __typename: 'ForbiddenError' }
     | { __typename: 'NpcMindsetDeletedError' }
     | { __typename: 'NpcMindsetNotFoundError' }
-    | { __typename: 'PublishNpcMindsetSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
    };
 
@@ -2340,7 +2210,7 @@ export type NpcMindsetsQueryVariables = Exact<{
 
 export type NpcMindsetsQuery = { npcMindsets:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'NpcMindsetConnection', edges: Array<{ node: { id: string, name: string, status: NpcMindsetStatus, registeredAt: string, updatedAt: string } }>, pageInfo: { hasNextPage: boolean, endCursor: string | null } }
+    | { __typename: 'NpcMindsetConnection', edges: Array<{ node: { id: string, name: string, availability: Availability, publication: Publication, registeredAt: string, updatedAt: string } }>, pageInfo: { hasNextPage: boolean, endCursor: string | null } }
     | { __typename: 'ValidationErrors' }
    };
 
@@ -2385,23 +2255,9 @@ export type DeletePresetDeckMutationVariables = Exact<{
 export type DeletePresetDeckMutation = { deletePresetDeck:
     | { __typename: 'DeletePresetDeckSuccess' }
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'PresetDeckDeletedError' }
-    | { __typename: 'PresetDeckNotDraftError' }
-    | { __typename: 'PresetDeckNotFoundError' }
-    | { __typename: 'RevisionConflictError' }
-   };
-
-export type RetirePresetDeckMutationVariables = Exact<{
-  input: RetirePresetDeckInput;
-}>;
-
-
-export type RetirePresetDeckMutation = { retirePresetDeck:
-    | { __typename: 'ForbiddenError' }
-    | { __typename: 'InvalidPresetDeckStatusTransitionError' }
+    | { __typename: 'PresetDeckAlreadyPublishedError' }
     | { __typename: 'PresetDeckDeletedError' }
     | { __typename: 'PresetDeckNotFoundError' }
-    | { __typename: 'RetirePresetDeckSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
    };
 
@@ -2412,7 +2268,7 @@ export type PresetDeckQueryVariables = Exact<{
 
 export type PresetDeckQuery = { presetDeck:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'PresetDeck', id: string, name: string, status: PresetDeckStatus, totalCount: number, revision: string, registeredAt: string, updatedAt: string, cards: Array<{ count: number, card:
+    | { __typename: 'PresetDeck', id: string, name: string, availability: Availability, publication: Publication, totalCount: number, revision: string, registeredAt: string, updatedAt: string, cards: Array<{ count: number, card:
           | { __typename: 'Creature', id: string, name: string }
           | { __typename: 'Item', id: string, name: string }
           | { __typename: 'Spell', id: string, name: string }
@@ -2429,9 +2285,9 @@ export type PresetDeckCandidateCardsQueryVariables = Exact<{
 
 export type PresetDeckCandidateCardsQuery = { cards:
     | { __typename: 'CardConnection', edges: Array<{ node:
-          | { __typename: 'Creature', id: string, name: string }
-          | { __typename: 'Item', id: string, name: string }
-          | { __typename: 'Spell', id: string, name: string }
+          | { __typename: 'Creature', id: string, name: string, publication: Publication }
+          | { __typename: 'Item', id: string, name: string, publication: Publication }
+          | { __typename: 'Spell', id: string, name: string, publication: Publication }
          }>, pageInfo: { hasNextPage: boolean, endCursor: string | null } }
     | { __typename: 'ForbiddenError' }
     | { __typename: 'ValidationErrors' }
@@ -2510,16 +2366,16 @@ export type SetPresetDeckCardCountsMutation = { setPresetDeckCardCounts:
       > }
    };
 
-export type PublishPresetDeckMutationVariables = Exact<{
-  input: PublishPresetDeckInput;
+export type ChangePresetDeckAvailabilityMutationVariables = Exact<{
+  input: ChangePresetDeckAvailabilityInput;
 }>;
 
 
-export type PublishPresetDeckMutation = { publishPresetDeck:
+export type ChangePresetDeckAvailabilityMutation = { changePresetDeckAvailability:
+    | { __typename: 'ChangePresetDeckAvailabilitySuccess', id: string, revision: string }
     | { __typename: 'ForbiddenError' }
     | { __typename: 'PresetDeckDeletedError' }
     | { __typename: 'PresetDeckNotFoundError' }
-    | { __typename: 'PublishPresetDeckSuccess', id: string, revision: string }
     | { __typename: 'RevisionConflictError' }
    };
 
@@ -2531,7 +2387,43 @@ export type PresetDecksQueryVariables = Exact<{
 
 export type PresetDecksQuery = { presetDecks:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'PresetDeckConnection', edges: Array<{ node: { id: string, name: string, status: PresetDeckStatus, totalCount: number, registeredAt: string, updatedAt: string } }>, pageInfo: { hasNextPage: boolean, endCursor: string | null } }
+    | { __typename: 'PresetDeckConnection', edges: Array<{ node: { id: string, name: string, availability: Availability, publication: Publication, totalCount: number, registeredAt: string, updatedAt: string } }>, pageInfo: { hasNextPage: boolean, endCursor: string | null } }
+    | { __typename: 'ValidationErrors' }
+   };
+
+export type PublishCandidatesQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type PublishCandidatesQuery = { publishCandidates:
+    | { __typename: 'ForbiddenError' }
+    | { __typename: 'PublishCandidates', candidates: Array<{ kind: MasterKind, id: string, name: string, availability: Availability, publication: Publication, revision: string }> }
+   };
+
+export type PublishMastersMutationVariables = Exact<{
+  input: PublishMastersInput;
+}>;
+
+
+export type PublishMastersMutation = { publishMasters:
+    | { __typename: 'ForbiddenError' }
+    | { __typename: 'PublishMastersSuccess', results: Array<{ kind: MasterKind, id: string, outcome:
+          | { __typename: 'MasterNotFoundError' }
+          | { __typename: 'MasterPublishRefused', problems: Array<
+              | { __typename: 'AssignmentMissingProblem', kind: MasterKind }
+              | { __typename: 'BaseCountProblem', positions: Array<{ x: number, y: number }> }
+              | { __typename: 'BoardSizeOutOfRangeProblem' }
+              | { __typename: 'DeckCardDuplicatesExceededProblem', maxCount: number, cards: Array<{ name: string }> }
+              | { __typename: 'DeckTotalCardCountMismatchedProblem', totalCount: number, requiredCount: number }
+              | { __typename: 'NoCheckpointProblem' }
+              | { __typename: 'ReferencesUnavailableProblem', references: Array<{ kind: MasterKind, name: string }> }
+              | { __typename: 'ReferencesUnpublishedProblem', references: Array<{ kind: MasterKind, name: string }> }
+              | { __typename: 'SpellEffectMissingProblem' }
+              | { __typename: 'UnpairedTilesProblem', positions: Array<{ x: number, y: number }> }
+              | { __typename: 'UnreachableTilesProblem', positions: Array<{ x: number, y: number }> }
+            > }
+          | { __typename: 'MasterPublished', revision: string }
+          | { __typename: 'RevisionConflictError' }
+         }> }
     | { __typename: 'ValidationErrors' }
    };
 
@@ -2607,35 +2499,7 @@ export type DeleteStarterSetMutation = { deleteStarterSet:
     | { __typename: 'DeleteStarterSetSuccess' }
     | { __typename: 'ForbiddenError' }
     | { __typename: 'RevisionConflictError' }
-    | { __typename: 'StarterSetDeletedError' }
-    | { __typename: 'StarterSetNotDraftError' }
-    | { __typename: 'StarterSetNotFoundError' }
-   };
-
-export type PublishStarterSetMutationVariables = Exact<{
-  input: PublishStarterSetInput;
-}>;
-
-
-export type PublishStarterSetMutation = { publishStarterSet:
-    | { __typename: 'ForbiddenError' }
-    | { __typename: 'PublishStarterSetSuccess', id: string, revision: string }
-    | { __typename: 'RevisionConflictError' }
-    | { __typename: 'StarterSetDeletedError' }
-    | { __typename: 'StarterSetLimitReachedError', max: number }
-    | { __typename: 'StarterSetNotFoundError' }
-   };
-
-export type RetireStarterSetMutationVariables = Exact<{
-  input: RetireStarterSetInput;
-}>;
-
-
-export type RetireStarterSetMutation = { retireStarterSet:
-    | { __typename: 'ForbiddenError' }
-    | { __typename: 'InvalidStarterSetStatusTransitionError' }
-    | { __typename: 'RetireStarterSetSuccess', id: string, revision: string }
-    | { __typename: 'RevisionConflictError' }
+    | { __typename: 'StarterSetAlreadyPublishedError' }
     | { __typename: 'StarterSetDeletedError' }
     | { __typename: 'StarterSetNotFoundError' }
    };
@@ -2647,7 +2511,7 @@ export type StarterSetQueryVariables = Exact<{
 
 export type StarterSetQuery = { starterSet:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'StarterSet', id: string, name: string, status: StarterSetStatus, revision: string, registeredAt: string, updatedAt: string, unlockPresetDecks: Array<{ id: string, name: string, status: PresetDeckStatus }>, unlockBoards: Array<{ id: string, name: string, status: BoardStatus }>, unlockNpcAvatars: Array<{ id: string, name: string, status: NpcAvatarStatus }> }
+    | { __typename: 'StarterSet', id: string, name: string, availability: Availability, publication: Publication, revision: string, registeredAt: string, updatedAt: string, unlockPresetDecks: Array<{ id: string, name: string, availability: Availability, publication: Publication }>, unlockBoards: Array<{ id: string, name: string, availability: Availability, publication: Publication }>, unlockNpcAvatars: Array<{ id: string, name: string, availability: Availability, publication: Publication }> }
     | { __typename: 'StarterSetNotFoundError' }
    };
 
@@ -2660,7 +2524,7 @@ export type StarterSetCandidatePresetDecksQueryVariables = Exact<{
 
 export type StarterSetCandidatePresetDecksQuery = { presetDecks:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'PresetDeckConnection', edges: Array<{ node: { id: string, name: string } }>, pageInfo: { hasNextPage: boolean, endCursor: string | null } }
+    | { __typename: 'PresetDeckConnection', edges: Array<{ node: { id: string, name: string, publication: Publication } }>, pageInfo: { hasNextPage: boolean, endCursor: string | null } }
     | { __typename: 'ValidationErrors' }
    };
 
@@ -2672,7 +2536,7 @@ export type StarterSetCandidateBoardsQueryVariables = Exact<{
 
 
 export type StarterSetCandidateBoardsQuery = { boards:
-    | { __typename: 'BoardsConnection', edges: Array<{ node: { id: string, name: string } }>, pageInfo: { hasNextPage: boolean, endCursor: string | null } }
+    | { __typename: 'BoardsConnection', edges: Array<{ node: { id: string, name: string, publication: Publication } }>, pageInfo: { hasNextPage: boolean, endCursor: string | null } }
     | { __typename: 'ForbiddenError' }
     | { __typename: 'ValidationErrors' }
    };
@@ -2686,7 +2550,7 @@ export type StarterSetCandidateNpcAvatarsQueryVariables = Exact<{
 
 export type StarterSetCandidateNpcAvatarsQuery = { npcAvatars:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'NpcAvatarConnection', edges: Array<{ node: { id: string, name: string } }>, pageInfo: { hasNextPage: boolean, endCursor: string | null } }
+    | { __typename: 'NpcAvatarConnection', edges: Array<{ node: { id: string, name: string, publication: Publication } }>, pageInfo: { hasNextPage: boolean, endCursor: string | null } }
     | { __typename: 'ValidationErrors' }
    };
 
@@ -2827,6 +2691,19 @@ export type SetStarterSetUnlockNpcAvatarsMutation = { setStarterSetUnlockNpcAvat
       > }
    };
 
+export type ChangeStarterSetAvailabilityMutationVariables = Exact<{
+  input: ChangeStarterSetAvailabilityInput;
+}>;
+
+
+export type ChangeStarterSetAvailabilityMutation = { changeStarterSetAvailability:
+    | { __typename: 'ChangeStarterSetAvailabilitySuccess', id: string, revision: string }
+    | { __typename: 'ForbiddenError' }
+    | { __typename: 'RevisionConflictError' }
+    | { __typename: 'StarterSetDeletedError' }
+    | { __typename: 'StarterSetNotFoundError' }
+   };
+
 export type StarterSetsQueryVariables = Exact<{
   filter?: StarterSetFilter | null | undefined;
   after?: string | null | undefined;
@@ -2835,7 +2712,7 @@ export type StarterSetsQueryVariables = Exact<{
 
 export type StarterSetsQuery = { starterSets:
     | { __typename: 'ForbiddenError' }
-    | { __typename: 'StarterSetConnection', edges: Array<{ node: { id: string, name: string, status: StarterSetStatus, registeredAt: string, updatedAt: string, unlockPresetDecks: Array<{ id: string, name: string }>, unlockBoards: Array<{ id: string, name: string }>, unlockNpcAvatars: Array<{ id: string, name: string }> } }>, pageInfo: { hasNextPage: boolean, endCursor: string | null } }
+    | { __typename: 'StarterSetConnection', edges: Array<{ node: { id: string, name: string, availability: Availability, publication: Publication, registeredAt: string, updatedAt: string, unlockPresetDecks: Array<{ id: string, name: string }>, unlockBoards: Array<{ id: string, name: string }>, unlockNpcAvatars: Array<{ id: string, name: string }> } }>, pageInfo: { hasNextPage: boolean, endCursor: string | null } }
     | { __typename: 'ValidationErrors' }
    };
 
@@ -2947,17 +2824,6 @@ export const DeleteBoardDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<DeleteBoardMutation, DeleteBoardMutationVariables>;
-export const RetireBoardDocument = new TypedDocumentString(`
-    mutation RetireBoard($input: RetireBoardInput!) {
-  retireBoard(input: $input) {
-    __typename
-    ... on RetireBoardSuccess {
-      id
-      revision
-    }
-  }
-}
-    `) as unknown as TypedDocumentString<RetireBoardMutation, RetireBoardMutationVariables>;
 export const BoardDocument = new TypedDocumentString(`
     query Board($id: UUID!) {
   board(id: $id) {
@@ -2965,7 +2831,8 @@ export const BoardDocument = new TypedDocumentString(`
     ... on Board {
       id
       name
-      status
+      availability
+      publication
       width
       height
       sizeRange {
@@ -3070,17 +2937,17 @@ export const ChangeBoardLayoutDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<ChangeBoardLayoutMutation, ChangeBoardLayoutMutationVariables>;
-export const PublishBoardDocument = new TypedDocumentString(`
-    mutation PublishBoard($input: PublishBoardInput!) {
-  publishBoard(input: $input) {
+export const ChangeBoardAvailabilityDocument = new TypedDocumentString(`
+    mutation ChangeBoardAvailability($input: ChangeBoardAvailabilityInput!) {
+  changeBoardAvailability(input: $input) {
     __typename
-    ... on PublishBoardSuccess {
+    ... on ChangeBoardAvailabilitySuccess {
       id
       revision
     }
   }
 }
-    `) as unknown as TypedDocumentString<PublishBoardMutation, PublishBoardMutationVariables>;
+    `) as unknown as TypedDocumentString<ChangeBoardAvailabilityMutation, ChangeBoardAvailabilityMutationVariables>;
 export const RegisterBoardDocument = new TypedDocumentString(`
     mutation RegisterBoard($input: RegisterBoardInput!) {
   registerBoard(input: $input) {
@@ -3109,7 +2976,8 @@ export const BoardsDocument = new TypedDocumentString(`
         node {
           id
           name
-          status
+          availability
+          publication
           width
           height
           tileCounts {
@@ -3331,7 +3199,8 @@ export const CardDocument = new TypedDocumentString(`
     ... on Card {
       id
       name
-      status
+      availability
+      publication
       cost
       rarity
       revision
@@ -3471,17 +3340,6 @@ export const CardDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<CardQuery, CardQueryVariables>;
-export const RetireCardDocument = new TypedDocumentString(`
-    mutation RetireCard($input: RetireCardInput!) {
-  retireCard(input: $input) {
-    __typename
-    ... on RetireCardSuccess {
-      id
-      revision
-    }
-  }
-}
-    `) as unknown as TypedDocumentString<RetireCardMutation, RetireCardMutationVariables>;
 export const CardRevisionDocument = new TypedDocumentString(`
     query CardRevision($id: UUID!) {
   card(id: $id) {
@@ -3507,17 +3365,17 @@ export const CardsRevisionDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<CardsRevisionQuery, CardsRevisionQueryVariables>;
-export const PublishCardDocument = new TypedDocumentString(`
-    mutation PublishCard($input: PublishCardInput!) {
-  publishCard(input: $input) {
+export const ChangeCardAvailabilityDocument = new TypedDocumentString(`
+    mutation ChangeCardAvailability($input: ChangeCardAvailabilityInput!) {
+  changeCardAvailability(input: $input) {
     __typename
-    ... on PublishCardSuccess {
+    ... on ChangeCardAvailabilitySuccess {
       id
       revision
     }
   }
 }
-    `) as unknown as TypedDocumentString<PublishCardMutation, PublishCardMutationVariables>;
+    `) as unknown as TypedDocumentString<ChangeCardAvailabilityMutation, ChangeCardAvailabilityMutationVariables>;
 export const RegisterCreatureDocument = new TypedDocumentString(`
     mutation RegisterCreature($input: RegisterCreatureInput!) {
   registerCreature(input: $input) {
@@ -3550,7 +3408,8 @@ export const CardsDocument = new TypedDocumentString(`
           __typename
           id
           name
-          status
+          availability
+          publication
           cost
           rarity
           revision
@@ -3740,17 +3599,6 @@ export const DeleteNpcAvatarDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<DeleteNpcAvatarMutation, DeleteNpcAvatarMutationVariables>;
-export const RetireNpcAvatarDocument = new TypedDocumentString(`
-    mutation RetireNpcAvatar($input: RetireNpcAvatarInput!) {
-  retireNpcAvatar(input: $input) {
-    __typename
-    ... on RetireNpcAvatarSuccess {
-      id
-      revision
-    }
-  }
-}
-    `) as unknown as TypedDocumentString<RetireNpcAvatarMutation, RetireNpcAvatarMutationVariables>;
 export const NpcAvatarDocument = new TypedDocumentString(`
     query NpcAvatar($id: UUID!) {
   npcAvatar(id: $id) {
@@ -3758,19 +3606,22 @@ export const NpcAvatarDocument = new TypedDocumentString(`
     ... on NpcAvatar {
       id
       name
-      status
+      availability
+      publication
       revision
       registeredAt
       updatedAt
       decks {
         id
         name
-        status
+        availability
+        publication
       }
       mindsets {
         id
         name
-        status
+        availability
+        publication
       }
     }
   }
@@ -3785,6 +3636,7 @@ export const NpcAvatarCandidateDecksDocument = new TypedDocumentString(`
         node {
           id
           name
+          publication
           totalCount
         }
       }
@@ -3805,6 +3657,7 @@ export const NpcAvatarCandidateMindsetsDocument = new TypedDocumentString(`
         node {
           id
           name
+          publication
         }
       }
       pageInfo {
@@ -3876,17 +3729,17 @@ export const SetNpcAvatarMindsetsDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<SetNpcAvatarMindsetsMutation, SetNpcAvatarMindsetsMutationVariables>;
-export const PublishNpcAvatarDocument = new TypedDocumentString(`
-    mutation PublishNpcAvatar($input: PublishNpcAvatarInput!) {
-  publishNpcAvatar(input: $input) {
+export const ChangeNpcAvatarAvailabilityDocument = new TypedDocumentString(`
+    mutation ChangeNpcAvatarAvailability($input: ChangeNpcAvatarAvailabilityInput!) {
+  changeNpcAvatarAvailability(input: $input) {
     __typename
-    ... on PublishNpcAvatarSuccess {
+    ... on ChangeNpcAvatarAvailabilitySuccess {
       id
       revision
     }
   }
 }
-    `) as unknown as TypedDocumentString<PublishNpcAvatarMutation, PublishNpcAvatarMutationVariables>;
+    `) as unknown as TypedDocumentString<ChangeNpcAvatarAvailabilityMutation, ChangeNpcAvatarAvailabilityMutationVariables>;
 export const NpcAvatarsDocument = new TypedDocumentString(`
     query NpcAvatars($filter: NpcAvatarFilter, $after: String) {
   npcAvatars(filter: $filter, after: $after) {
@@ -3896,7 +3749,8 @@ export const NpcAvatarsDocument = new TypedDocumentString(`
         node {
           id
           name
-          status
+          availability
+          publication
           decks {
             id
             name
@@ -3943,17 +3797,6 @@ export const DeleteNpcDeckDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<DeleteNpcDeckMutation, DeleteNpcDeckMutationVariables>;
-export const RetireNpcDeckDocument = new TypedDocumentString(`
-    mutation RetireNpcDeck($input: RetireNpcDeckInput!) {
-  retireNpcDeck(input: $input) {
-    __typename
-    ... on RetireNpcDeckSuccess {
-      id
-      revision
-    }
-  }
-}
-    `) as unknown as TypedDocumentString<RetireNpcDeckMutation, RetireNpcDeckMutationVariables>;
 export const NpcDeckDocument = new TypedDocumentString(`
     query NpcDeck($id: UUID!) {
   npcDeck(id: $id) {
@@ -3969,7 +3812,8 @@ export const NpcDeckDocument = new TypedDocumentString(`
           name
         }
       }
-      status
+      availability
+      publication
       totalCount
       revision
       registeredAt
@@ -3988,6 +3832,7 @@ export const NpcDeckCandidateCardsDocument = new TypedDocumentString(`
           __typename
           id
           name
+          publication
         }
       }
       pageInfo {
@@ -4051,17 +3896,17 @@ export const SetNpcDeckCardCountsDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<SetNpcDeckCardCountsMutation, SetNpcDeckCardCountsMutationVariables>;
-export const PublishNpcDeckDocument = new TypedDocumentString(`
-    mutation PublishNpcDeck($input: PublishNpcDeckInput!) {
-  publishNpcDeck(input: $input) {
+export const ChangeNpcDeckAvailabilityDocument = new TypedDocumentString(`
+    mutation ChangeNpcDeckAvailability($input: ChangeNpcDeckAvailabilityInput!) {
+  changeNpcDeckAvailability(input: $input) {
     __typename
-    ... on PublishNpcDeckSuccess {
+    ... on ChangeNpcDeckAvailabilitySuccess {
       id
       revision
     }
   }
 }
-    `) as unknown as TypedDocumentString<PublishNpcDeckMutation, PublishNpcDeckMutationVariables>;
+    `) as unknown as TypedDocumentString<ChangeNpcDeckAvailabilityMutation, ChangeNpcDeckAvailabilityMutationVariables>;
 export const NpcDecksDocument = new TypedDocumentString(`
     query NpcDecks($filter: NpcDeckFilter, $after: String) {
   npcDecks(filter: $filter, after: $after) {
@@ -4071,7 +3916,8 @@ export const NpcDecksDocument = new TypedDocumentString(`
         node {
           id
           name
-          status
+          availability
+          publication
           totalCount
           registeredAt
           updatedAt
@@ -4111,17 +3957,6 @@ export const DeleteNpcMindsetDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<DeleteNpcMindsetMutation, DeleteNpcMindsetMutationVariables>;
-export const RetireNpcMindsetDocument = new TypedDocumentString(`
-    mutation RetireNpcMindset($input: RetireNpcMindsetInput!) {
-  retireNpcMindset(input: $input) {
-    __typename
-    ... on RetireNpcMindsetSuccess {
-      id
-      revision
-    }
-  }
-}
-    `) as unknown as TypedDocumentString<RetireNpcMindsetMutation, RetireNpcMindsetMutationVariables>;
 export const NpcMindsetDocument = new TypedDocumentString(`
     query NpcMindset($id: UUID!) {
   npcMindset(id: $id) {
@@ -4129,7 +3964,8 @@ export const NpcMindsetDocument = new TypedDocumentString(`
     ... on NpcMindset {
       id
       name
-      status
+      availability
+      publication
       actionWeights {
         action
         weight
@@ -4216,17 +4052,17 @@ export const SetNpcMindsetCriterionWeightsDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<SetNpcMindsetCriterionWeightsMutation, SetNpcMindsetCriterionWeightsMutationVariables>;
-export const PublishNpcMindsetDocument = new TypedDocumentString(`
-    mutation PublishNpcMindset($input: PublishNpcMindsetInput!) {
-  publishNpcMindset(input: $input) {
+export const ChangeNpcMindsetAvailabilityDocument = new TypedDocumentString(`
+    mutation ChangeNpcMindsetAvailability($input: ChangeNpcMindsetAvailabilityInput!) {
+  changeNpcMindsetAvailability(input: $input) {
     __typename
-    ... on PublishNpcMindsetSuccess {
+    ... on ChangeNpcMindsetAvailabilitySuccess {
       id
       revision
     }
   }
 }
-    `) as unknown as TypedDocumentString<PublishNpcMindsetMutation, PublishNpcMindsetMutationVariables>;
+    `) as unknown as TypedDocumentString<ChangeNpcMindsetAvailabilityMutation, ChangeNpcMindsetAvailabilityMutationVariables>;
 export const NpcMindsetsDocument = new TypedDocumentString(`
     query NpcMindsets($filter: NpcMindsetFilter, $after: String) {
   npcMindsets(filter: $filter, after: $after) {
@@ -4236,7 +4072,8 @@ export const NpcMindsetsDocument = new TypedDocumentString(`
         node {
           id
           name
-          status
+          availability
+          publication
           registeredAt
           updatedAt
         }
@@ -4275,17 +4112,6 @@ export const DeletePresetDeckDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<DeletePresetDeckMutation, DeletePresetDeckMutationVariables>;
-export const RetirePresetDeckDocument = new TypedDocumentString(`
-    mutation RetirePresetDeck($input: RetirePresetDeckInput!) {
-  retirePresetDeck(input: $input) {
-    __typename
-    ... on RetirePresetDeckSuccess {
-      id
-      revision
-    }
-  }
-}
-    `) as unknown as TypedDocumentString<RetirePresetDeckMutation, RetirePresetDeckMutationVariables>;
 export const PresetDeckDocument = new TypedDocumentString(`
     query PresetDeck($id: UUID!) {
   presetDeck(id: $id) {
@@ -4301,7 +4127,8 @@ export const PresetDeckDocument = new TypedDocumentString(`
           name
         }
       }
-      status
+      availability
+      publication
       totalCount
       revision
       registeredAt
@@ -4320,6 +4147,7 @@ export const PresetDeckCandidateCardsDocument = new TypedDocumentString(`
           __typename
           id
           name
+          publication
         }
       }
       pageInfo {
@@ -4383,17 +4211,17 @@ export const SetPresetDeckCardCountsDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<SetPresetDeckCardCountsMutation, SetPresetDeckCardCountsMutationVariables>;
-export const PublishPresetDeckDocument = new TypedDocumentString(`
-    mutation PublishPresetDeck($input: PublishPresetDeckInput!) {
-  publishPresetDeck(input: $input) {
+export const ChangePresetDeckAvailabilityDocument = new TypedDocumentString(`
+    mutation ChangePresetDeckAvailability($input: ChangePresetDeckAvailabilityInput!) {
+  changePresetDeckAvailability(input: $input) {
     __typename
-    ... on PublishPresetDeckSuccess {
+    ... on ChangePresetDeckAvailabilitySuccess {
       id
       revision
     }
   }
 }
-    `) as unknown as TypedDocumentString<PublishPresetDeckMutation, PublishPresetDeckMutationVariables>;
+    `) as unknown as TypedDocumentString<ChangePresetDeckAvailabilityMutation, ChangePresetDeckAvailabilityMutationVariables>;
 export const PresetDecksDocument = new TypedDocumentString(`
     query PresetDecks($filter: PresetDeckFilter, $after: String) {
   presetDecks(filter: $filter, after: $after) {
@@ -4403,7 +4231,8 @@ export const PresetDecksDocument = new TypedDocumentString(`
         node {
           id
           name
-          status
+          availability
+          publication
           totalCount
           registeredAt
           updatedAt
@@ -4417,6 +4246,90 @@ export const PresetDecksDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<PresetDecksQuery, PresetDecksQueryVariables>;
+export const PublishCandidatesDocument = new TypedDocumentString(`
+    query PublishCandidates {
+  publishCandidates {
+    __typename
+    ... on PublishCandidates {
+      candidates {
+        kind
+        id
+        name
+        availability
+        publication
+        revision
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<PublishCandidatesQuery, PublishCandidatesQueryVariables>;
+export const PublishMastersDocument = new TypedDocumentString(`
+    mutation PublishMasters($input: PublishMastersInput!) {
+  publishMasters(input: $input) {
+    __typename
+    ... on PublishMastersSuccess {
+      results {
+        kind
+        id
+        outcome {
+          __typename
+          ... on MasterPublished {
+            revision
+          }
+          ... on MasterPublishRefused {
+            problems {
+              __typename
+              ... on DeckTotalCardCountMismatchedProblem {
+                totalCount
+                requiredCount
+              }
+              ... on DeckCardDuplicatesExceededProblem {
+                cards {
+                  name
+                }
+                maxCount
+              }
+              ... on AssignmentMissingProblem {
+                kind
+              }
+              ... on ReferencesUnavailableProblem {
+                references {
+                  kind
+                  name
+                }
+              }
+              ... on ReferencesUnpublishedProblem {
+                references {
+                  kind
+                  name
+                }
+              }
+              ... on BaseCountProblem {
+                positions {
+                  x
+                  y
+                }
+              }
+              ... on UnreachableTilesProblem {
+                positions {
+                  x
+                  y
+                }
+              }
+              ... on UnpairedTilesProblem {
+                positions {
+                  x
+                  y
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<PublishMastersMutation, PublishMastersMutationVariables>;
 export const RegisterSpellDocument = new TypedDocumentString(`
     mutation RegisterSpell($input: RegisterSpellInput!) {
   registerSpell(input: $input) {
@@ -4463,31 +4376,6 @@ export const DeleteStarterSetDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<DeleteStarterSetMutation, DeleteStarterSetMutationVariables>;
-export const PublishStarterSetDocument = new TypedDocumentString(`
-    mutation PublishStarterSet($input: PublishStarterSetInput!) {
-  publishStarterSet(input: $input) {
-    __typename
-    ... on PublishStarterSetSuccess {
-      id
-      revision
-    }
-    ... on StarterSetLimitReachedError {
-      max
-    }
-  }
-}
-    `) as unknown as TypedDocumentString<PublishStarterSetMutation, PublishStarterSetMutationVariables>;
-export const RetireStarterSetDocument = new TypedDocumentString(`
-    mutation RetireStarterSet($input: RetireStarterSetInput!) {
-  retireStarterSet(input: $input) {
-    __typename
-    ... on RetireStarterSetSuccess {
-      id
-      revision
-    }
-  }
-}
-    `) as unknown as TypedDocumentString<RetireStarterSetMutation, RetireStarterSetMutationVariables>;
 export const StarterSetDocument = new TypedDocumentString(`
     query StarterSet($id: UUID!) {
   starterSet(id: $id) {
@@ -4495,24 +4383,28 @@ export const StarterSetDocument = new TypedDocumentString(`
     ... on StarterSet {
       id
       name
-      status
+      availability
+      publication
       revision
       registeredAt
       updatedAt
       unlockPresetDecks {
         id
         name
-        status
+        availability
+        publication
       }
       unlockBoards {
         id
         name
-        status
+        availability
+        publication
       }
       unlockNpcAvatars {
         id
         name
-        status
+        availability
+        publication
       }
     }
   }
@@ -4527,6 +4419,7 @@ export const StarterSetCandidatePresetDecksDocument = new TypedDocumentString(`
         node {
           id
           name
+          publication
         }
       }
       pageInfo {
@@ -4546,6 +4439,7 @@ export const StarterSetCandidateBoardsDocument = new TypedDocumentString(`
         node {
           id
           name
+          publication
         }
       }
       pageInfo {
@@ -4565,6 +4459,7 @@ export const StarterSetCandidateNpcAvatarsDocument = new TypedDocumentString(`
         node {
           id
           name
+          publication
         }
       }
       pageInfo {
@@ -4652,6 +4547,17 @@ export const SetStarterSetUnlockNpcAvatarsDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<SetStarterSetUnlockNpcAvatarsMutation, SetStarterSetUnlockNpcAvatarsMutationVariables>;
+export const ChangeStarterSetAvailabilityDocument = new TypedDocumentString(`
+    mutation ChangeStarterSetAvailability($input: ChangeStarterSetAvailabilityInput!) {
+  changeStarterSetAvailability(input: $input) {
+    __typename
+    ... on ChangeStarterSetAvailabilitySuccess {
+      id
+      revision
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<ChangeStarterSetAvailabilityMutation, ChangeStarterSetAvailabilityMutationVariables>;
 export const StarterSetsDocument = new TypedDocumentString(`
     query StarterSets($filter: StarterSetFilter, $after: String) {
   starterSets(filter: $filter, after: $after) {
@@ -4661,7 +4567,8 @@ export const StarterSetsDocument = new TypedDocumentString(`
         node {
           id
           name
-          status
+          availability
+          publication
           unlockPresetDecks {
             id
             name

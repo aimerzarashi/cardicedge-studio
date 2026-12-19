@@ -1,13 +1,14 @@
 import type { Page } from "@playwright/test";
 import {
   cardsRevisionQuery,
-  publishCardMutation,
+  changeCardAvailabilityMutation,
   registerCreatureMutation,
 } from "@/app/cards/operations";
 import { revisionReached } from "@/app/revision";
 import { login, seedOperator } from "./account";
 import { callCore, expectSuccess, untilReached } from "./core";
 import { expect } from "./fixtures";
+import { publishByCore } from "./publish";
 
 // テストは並列に動き、core の DB を共有するため、カード名・デッキ名にテストごとに一意の値を付ける
 export function uniqueName(base: string): string {
@@ -48,21 +49,16 @@ export async function openCardRow(page: Page, name: string) {
   return page.locator("tbody tr", { hasText: name });
 }
 
-export async function publishCard(page: Page, name: string) {
-  const row = await openCardRow(page, name);
-  await row.getByRole("button", { name: `${name}を公開する` }).click();
-  await expect(row.getByText("公開しました")).toBeVisible();
-  await expect(row).toContainText("公開中");
-}
-
-export async function retireCard(page: Page, name: string) {
+export async function makeCardUnavailable(page: Page, name: string) {
   const row = await openCardRow(page, name);
   await row.getByRole("button", { name: `${name}を使用不可にする` }).click();
   await expect(row.getByText("使用不可にしました")).toBeVisible();
-  await expect(row).toContainText("使用不可");
+  await expect(
+    row.getByRole("button", { name: `${name}を使用可に戻す` }),
+  ).toBeVisible();
 }
 
-// ここから下は、確かめたいことの前準備としてカードを入れる道具。画面で 1 枚ずつ登録・公開する流れは cards.spec.ts で確かめている。
+// ここから下は、確かめたいことの前準備としてカードを入れる道具。画面で登録する流れは cards.spec.ts で、公開する流れは publish.spec.ts で確かめている。
 // ログインしてから呼ぶ。名前はテストごとに一意にする（uniqueName か、共通の接尾辞）
 export async function createCreature(
   page: Page,
@@ -73,15 +69,6 @@ export async function createCreature(
   });
   expectSuccess(data.registerCreature, "RegisterCreatureSuccess");
   return data.registerCreature.creature;
-}
-
-async function publishCardByCore(
-  page: Page,
-  card: { id: string; revision: string },
-): Promise<string> {
-  const data = await callCore(page, publishCardMutation, { input: card });
-  expectSuccess(data.publishCard, "PublishCardSuccess");
-  return data.publishCard.revision;
 }
 
 // カードの一覧に、カードが revision まで届くのを待つ。nameContains で絞るため、names は共通の部分を持たせる
@@ -110,8 +97,8 @@ async function untilCardsReached(
   });
 }
 
-// 準備中のクリーチャーを登録し、一覧に届くまで待つ。ids はカード名の共通の部分（絞り込み用）を含める
-export async function createDraftCreatures(
+// 未公開のクリーチャーを登録し、一覧に届くまで待つ。ids はカード名の共通の部分（絞り込み用）を含める
+export async function createUnpublishedCreatures(
   page: Page,
   names: string[],
   nameContains: string,
@@ -123,7 +110,7 @@ export async function createDraftCreatures(
   return created;
 }
 
-// 公開中のクリーチャーを登録する。デッキに入れられるのは公開中のカードだけのため、公開が一覧に届くまで待つ
+// 公開済みのクリーチャーを登録し、公開が一覧に届くまで待つ
 export async function createPublishedCreatures(
   page: Page,
   names: string[],
@@ -135,9 +122,31 @@ export async function createPublishedCreatures(
   const published = await Promise.all(
     created.map(async ({ id, revision }) => ({
       id,
-      revision: await publishCardByCore(page, { id, revision }),
+      revision: await publishByCore(page, "CARD", { id, revision }),
     })),
   );
   await untilCardsReached(page, nameContains, published);
   return published;
+}
+
+// 名前の完全に一致するカードを、今の内容で公開する
+export async function publishCard(page: Page, name: string) {
+  const data = await callCore(page, cardsRevisionQuery, { name });
+  expectSuccess(data.cards, "CardConnection");
+  expect(data.cards.edges).toHaveLength(1);
+  const { id, revision } = data.cards.edges[0].node;
+  const published = await publishByCore(page, "CARD", { id, revision });
+  await untilCardsReached(page, name, [{ id, revision: published }]);
+}
+
+// 使用不可のクリーチャーを登録し、一覧に届くまで待つ
+export async function createUnavailableCreature(page: Page, name: string) {
+  const { id, revision } = await createCreature(page, name);
+  const data = await callCore(page, changeCardAvailabilityMutation, {
+    input: { id, revision, availability: "UNAVAILABLE" },
+  });
+  expectSuccess(data.changeCardAvailability, "ChangeCardAvailabilitySuccess");
+  await untilCardsReached(page, name, [
+    { id, revision: data.changeCardAvailability.revision },
+  ]);
 }

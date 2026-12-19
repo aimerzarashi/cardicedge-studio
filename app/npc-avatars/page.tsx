@@ -1,7 +1,5 @@
 import {
   Button,
-  Checkbox,
-  Fieldset,
   Group,
   Paper,
   Table,
@@ -18,14 +16,22 @@ import Form from "next/form";
 import { Fragment } from "react";
 import { graphql } from "@/graphql";
 import type {
-  CardStatus,
   NpcAvatarsQuery,
   NpcAvatarsQueryVariables,
 } from "@/graphql/graphql";
 import { type CoreResult, callCore } from "@/lib/core";
 import { dateTimeFormat } from "@/lib/format";
+import {
+  AVAILABILITY_LABELS,
+  appendStateFilter,
+  isAvailability,
+  isPublication,
+  PUBLICATION_LABELS,
+  type StateFilter,
+  stateFilterInput,
+} from "@/lib/master-state";
 import { all, first } from "@/lib/search-params";
-import { isStatus, STATUS_LABELS, STATUSES } from "@/lib/status";
+import { MasterStateFilter } from "../master-state-filter";
 import { ErrorText, LinkButton, PageShell, TextLink } from "../ui";
 
 const npcAvatarsQuery = graphql(`
@@ -37,7 +43,8 @@ const npcAvatarsQuery = graphql(`
           node {
             id
             name
-            status
+            availability
+            publication
             decks {
               id
               name
@@ -60,14 +67,12 @@ const npcAvatarsQuery = graphql(`
 `);
 
 // 条件は URL に持つ（再読み込み・共有で同じ一覧に戻るため）
-function pageURL(name: string, statuses: CardStatus[], after?: string): string {
+function pageURL(name: string, state: StateFilter, after?: string): string {
   const params = new URLSearchParams();
   if (name !== "") {
     params.set("name", name);
   }
-  for (const status of statuses) {
-    params.append("status", status);
-  }
+  appendStateFilter(params, state);
   if (after !== undefined) {
     params.set("after", after);
   }
@@ -81,15 +86,17 @@ export default async function NpcAvatarsPage({
   const params = await searchParams;
   const name = first(params.name) ?? "";
   // 形だけを確かめる（知らない値を core に渡すと GraphQL の誤りになり、想定外として扱われるため）
-  const statuses = all(params.status).filter(isStatus);
+  const state: StateFilter = {
+    availabilities: all(params.availability).filter(isAvailability),
+    publications: all(params.publication).filter(isPublication),
+  };
   const after = first(params.after);
 
   const variables: NpcAvatarsQueryVariables = {
     filter: {
       // 空の入力欄は「絞り込まない」。空白だけは core が入力の誤りにする
       ...(name !== "" && { nameContains: name }),
-      // 1 つも選ばなければすべての状態（core は空のリストを入力の誤りにするため送らない）
-      ...(statuses.length > 0 && { statuses }),
+      ...stateFilterInput(state),
     },
     after,
   };
@@ -108,26 +115,14 @@ export default async function NpcAvatarsPage({
         <Form action="/npc-avatars">
           <Group align="flex-end">
             <TextInput label="名前" name="name" defaultValue={name} />
-            <Fieldset legend="状態" variant="unstyled">
-              <Group gap="md">
-                {STATUSES.map((status) => (
-                  <Checkbox
-                    key={status.value}
-                    name="status"
-                    value={status.value}
-                    label={status.label}
-                    defaultChecked={statuses.includes(status.value)}
-                  />
-                ))}
-              </Group>
-            </Fieldset>
+            <MasterStateFilter filter={state} />
             <Button type="submit" variant="default">
               絞り込む
             </Button>
           </Group>
         </Form>
       </Paper>
-      <NpcAvatarsResult result={result} name={name} statuses={statuses} />
+      <NpcAvatarsResult result={result} name={name} state={state} />
     </PageShell>
   );
 }
@@ -135,17 +130,17 @@ export default async function NpcAvatarsPage({
 function NpcAvatarsResult({
   result,
   name,
-  statuses,
+  state,
 }: {
   result: CoreResult<NpcAvatarsQuery>;
   name: string;
-  statuses: CardStatus[];
+  state: StateFilter;
 }) {
   if (!result.ok) {
     return (
       <ErrorText>
         core に接続できません。時間をおいて再読み込みしてください。{" "}
-        <TextLink href={pageURL(name, statuses)}>再読み込み</TextLink>
+        <TextLink href={pageURL(name, state)}>再読み込み</TextLink>
       </ErrorText>
     );
   }
@@ -171,7 +166,8 @@ function NpcAvatarsResult({
                 <TableThead>
                   <TableTr>
                     <TableTh>名前</TableTh>
-                    <TableTh>状態</TableTh>
+                    <TableTh>使用可否</TableTh>
+                    <TableTh>公開</TableTh>
                     <TableTh>使うデッキ</TableTh>
                     <TableTh>使う思考パターン</TableTh>
                     <TableTh>登録日時</TableTh>
@@ -186,7 +182,10 @@ function NpcAvatarsResult({
                           {node.name}
                         </TextLink>
                       </TableTd>
-                      <TableTd>{STATUS_LABELS[node.status]}</TableTd>
+                      <TableTd>
+                        {AVAILABILITY_LABELS[node.availability]}
+                      </TableTd>
+                      <TableTd>{PUBLICATION_LABELS[node.publication]}</TableTd>
                       <TableTd>
                         {node.decks.length === 0
                           ? "なし"
@@ -224,12 +223,12 @@ function NpcAvatarsResult({
             </TableScrollContainer>
           )}
           <Text>
-            <TextLink href={pageURL(name, statuses)}>最初のページへ</TextLink>
+            <TextLink href={pageURL(name, state)}>最初のページへ</TextLink>
             {avatars.pageInfo.hasNextPage && avatars.pageInfo.endCursor && (
               <>
                 {" "}
                 <TextLink
-                  href={pageURL(name, statuses, avatars.pageInfo.endCursor)}
+                  href={pageURL(name, state, avatars.pageInfo.endCursor)}
                 >
                   次へ
                 </TextLink>
