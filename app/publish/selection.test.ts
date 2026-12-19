@@ -33,7 +33,7 @@ describe("parseMasters", () => {
 });
 
 describe("countSelected", () => {
-  const shown = { kind: "CARD", id } as const;
+  const shown = { kind: "CARD", id, publication: "CHANGED" } as const;
   const other = {
     kind: "BOARD",
     id: "0199c2a4-0000-7000-8000-000000000002",
@@ -45,6 +45,14 @@ describe("countSelected", () => {
       visible: 1,
       hidden: 1,
     });
+  });
+
+  it("選んだ後に公開済みになって見えているものは、選んでいるとも隠れているとも数えない", () => {
+    const published = { ...shown, publication: "PUBLISHED" } as const;
+    assert.deepEqual(
+      countSelected(new Set([masterKey(shown)]), [published], true),
+      { visible: 0, hidden: 0 },
+    );
   });
 
   it("絞り込んでいなければ、一覧から消えたものは数えない", () => {

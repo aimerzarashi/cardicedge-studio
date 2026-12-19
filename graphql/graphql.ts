@@ -672,6 +672,8 @@ export type PublishCandidateFilter = {
   kinds?: Array<MasterKind> | null | undefined;
   /** 名前に含まれる文字（前後の空白を除き、全角・半角、大文字・小文字の違いは無視する。空・空白だけは入力の誤り。50 文字まで） */
   nameContains?: string | null | undefined;
+  /** 公開の状態（指定が無ければ未公開と変更あり。空のリストは入力の誤り） */
+  publications?: Array<Publication> | null | undefined;
 };
 
 /** 公開するマスタの 1 件 */
