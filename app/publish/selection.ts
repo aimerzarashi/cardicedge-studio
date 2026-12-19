@@ -1,4 +1,4 @@
-import type { MasterKind } from "@/graphql/graphql";
+import type { MasterKind, Publication } from "@/graphql/graphql";
 import { isMasterKind } from "../../lib/master-kind.ts";
 
 export type SelectedMaster = {
@@ -40,15 +40,26 @@ export function parseMasters(
   return masters;
 }
 
+// 公開済みのものは、公開し直しても同じ内容の Snapshot が増えるだけなので選べない
+export function isPublishable(candidate: {
+  publication: Publication;
+}): boolean {
+  return candidate.publication !== "PUBLISHED";
+}
+
 // 選んだものを、一覧に見えているものと、絞り込みで隠れているものに分けて数える。公開するのは見えているものだけ。
-// 絞り込んでいないのに一覧に無いものは、ほかの画面で公開・削除されたものなので、隠れているとは数えない
+// 絞り込んでいないのに一覧に無いものは、ほかの画面で公開・削除されたものなので、隠れているとは数えない。
+// 選んだ後にほかの画面で公開され、公開済みとして見えているものは、どちらにも数えない
 export function countSelected(
   selected: ReadonlySet<string>,
-  candidates: { kind: MasterKind; id: string }[],
+  candidates: { kind: MasterKind; id: string; publication: Publication }[],
   filtered: boolean,
 ): { visible: number; hidden: number } {
-  const visible = candidates.filter((candidate) =>
+  const shown = candidates.filter((candidate) =>
     selected.has(masterKey(candidate)),
-  ).length;
-  return { visible, hidden: filtered ? selected.size - visible : 0 };
+  );
+  return {
+    visible: shown.filter(isPublishable).length,
+    hidden: filtered ? selected.size - shown.length : 0,
+  };
 }

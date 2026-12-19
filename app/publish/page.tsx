@@ -16,7 +16,9 @@ import type {
 } from "@/graphql/graphql";
 import { type CoreResult, callCore } from "@/lib/core";
 import { isMasterKind, MASTER_KINDS } from "@/lib/master-kind";
+import { isPublication } from "@/lib/master-state";
 import { all, first } from "@/lib/search-params";
+import { PublicationFilter } from "../master-state-filter";
 import { ErrorText, PageShell, TextLink } from "../ui";
 import { publishCandidatesQuery } from "./operations";
 import { PublishForm } from "./publish-form";
@@ -30,11 +32,13 @@ export default async function PublishPage({
   const name = first(params.name) ?? "";
   // 形だけを確かめる（知らない値を core に渡すと GraphQL の誤りになり、想定外として扱われるため）
   const kinds = all(params.kind).filter(isMasterKind);
+  const publications = all(params.publication).filter(isPublication);
   const variables: PublishCandidatesQueryVariables = {
     filter: {
       // 空の入力欄は「絞り込まない」。空白だけは core が入力の誤りにする
       ...(name !== "" && { nameContains: name }),
       ...(kinds.length > 0 && { kinds }),
+      ...(publications.length > 0 && { publications }),
     },
   };
   const result = await callCore(publishCandidatesQuery, variables);
@@ -42,7 +46,7 @@ export default async function PublishPage({
   return (
     <PageShell title="公開">
       <Text>
-        未公開か、最後に公開した後に変えたものの一覧です。一緒に選んだものは、使われる側から順に公開します
+        選んだものを、使われる側から順に公開します。「公開」で絞り込まなければ、未公開と変更ありのものだけを並べます
       </Text>
       <Paper p="md">
         <Form action="/publish">
@@ -66,6 +70,7 @@ export default async function PublishPage({
                 ))}
               </Group>
             </Fieldset>
+            <PublicationFilter publications={publications} />
             <div>
               <Button type="submit" variant="default">
                 絞り込む
@@ -76,7 +81,7 @@ export default async function PublishPage({
       </Paper>
       <PublishResult
         result={result}
-        filtered={name !== "" || kinds.length > 0}
+        filtered={name !== "" || kinds.length > 0 || publications.length > 0}
       />
     </PageShell>
   );
