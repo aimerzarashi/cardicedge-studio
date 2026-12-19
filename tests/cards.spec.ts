@@ -2,13 +2,16 @@ import type { Page } from "@playwright/test";
 import { login, signUpAndVerify } from "./account";
 import {
   createCreature,
+  createPublishedCreatures,
+  createUnavailableCreature,
+  createUnpublishedCreatures,
   loginAsOperator,
+  makeCardUnavailable,
   openCardRow,
   publishCard,
   registerCreature,
   registerItem,
   registerSpell,
-  retireCard,
   uniqueName,
 } from "./card";
 import { expectClosed, openEditor } from "./edit-dialog";
@@ -234,7 +237,7 @@ test("名前で絞り込むと、その文字を含むカードだけが出る",
   await expect(page).toHaveURL(new RegExp(`name=${id}`));
 });
 
-test("登録したカードは準備中で、公開すると公開中、使用不可にすると使用不可になり、公開し直せる", async ({
+test("登録したカードは使用可・未公開で、使用不可にすると使用不可になり、使用可に戻せる", async ({
   page,
 }) => {
   await loginAsOperator(page);
@@ -242,50 +245,56 @@ test("登録したカードは準備中で、公開すると公開中、使用�
   await registerCreature(page, name);
   await expect(page.getByText(`「${name}」を登録しました`)).toBeVisible();
   const row = await openCardRow(page, name);
-  await expect(row).toContainText("準備中");
+  await expect(row.getByRole("cell", { name: "未公開" })).toBeVisible();
   await expect(
-    row.getByRole("button", { name: `${name}を使用不可にする` }),
-  ).toHaveCount(0);
-
-  await publishCard(page, name);
-  await expect(
-    row.getByRole("button", { name: `${name}を使用不可にする` }),
+    row.getByRole("cell", { name: "使用可", exact: true }),
   ).toBeVisible();
 
-  await retireCard(page, name);
+  await makeCardUnavailable(page, name);
   await expect(
-    row.getByRole("button", { name: `${name}を公開する` }),
+    row.getByRole("cell", { name: "使用不可", exact: true }),
   ).toBeVisible();
 
-  await publishCard(page, name);
+  await row.getByRole("button", { name: `${name}を使用可に戻す` }).click();
+  await expect(row.getByText("使用可に戻しました")).toBeVisible();
+  await expect(
+    row.getByRole("cell", { name: "使用可", exact: true }),
+  ).toBeVisible();
 });
 
-test("状態で絞り込むと、その状態のカードだけが出る", async ({ page }) => {
+test("使用可否・公開で絞り込むと、両方に当てはまるカードだけが出る", async ({
+  page,
+}) => {
   await loginAsOperator(page);
   const id = crypto.randomUUID().slice(0, 8);
-  await registerCreature(page, `a-${id}`);
-  await expect(page.getByText(`「a-${id}」を登録しました`)).toBeVisible();
-  await registerCreature(page, `b-${id}`);
-  await expect(page.getByText(`「b-${id}」を登録しました`)).toBeVisible();
-  await publishCard(page, `b-${id}`);
+  await createUnpublishedCreatures(page, [`a-${id}`], id);
+  await createPublishedCreatures(page, [`b-${id}`], id);
+  await createUnavailableCreature(page, `c-${id}`);
 
   await page.goto(`/cards?name=${id}`);
-  await page.getByLabel("公開中").check();
+  await page.getByLabel("公開済み").check();
   await page.getByRole("button", { name: "絞り込む" }).click();
 
   // 条件は URL に持つ
-  await expect(page).toHaveURL(/status=PUBLISHED/);
+  await expect(page).toHaveURL(/publication=PUBLISHED/);
   await expect(cardRows(page)).toHaveCount(1);
   await expect(cardRows(page).first()).toContainText(`b-${id}`);
 
-  await page.getByLabel("公開中").uncheck();
-  await page.getByLabel("準備中").check();
+  await page.getByLabel("公開済み").uncheck();
+  await page.getByLabel("未公開").check();
   await page.getByRole("button", { name: "絞り込む" }).click();
+  await expect(cardRows(page)).toHaveCount(2);
+
+  await page.getByRole("checkbox", { name: "使用不可" }).check();
+  await page.getByRole("button", { name: "絞り込む" }).click();
+  await expect(page).toHaveURL(
+    /availability=UNAVAILABLE&publication=UNPUBLISHED/,
+  );
   await expect(cardRows(page)).toHaveCount(1);
-  await expect(cardRows(page).first()).toContainText(`a-${id}`);
+  await expect(cardRows(page).first()).toContainText(`c-${id}`);
 });
 
-test("ほかの画面で先に公開されていると、変えずに最新の状態を表示して知らせる", async ({
+test("ほかの画面で先に使用不可にされていると、変えずに最新の状態を表示して知らせる", async ({
   page,
 }) => {
   await loginAsOperator(page);
@@ -295,18 +304,22 @@ test("ほかの画面で先に公開されていると、変えずに最新の�
   const row = await openCardRow(page, name);
   const other = await page.context().newPage();
   const otherRow = await openCardRow(other, name);
-  await publishCard(page, name);
+  await makeCardUnavailable(page, name);
 
-  await otherRow.getByRole("button", { name: `${name}を公開する` }).click();
+  await otherRow
+    .getByRole("button", { name: `${name}を使用不可にする` })
+    .click();
 
   await expect(
     otherRow.getByText("ほかの操作で変わっていたため、変えませんでした"),
   ).toBeVisible();
-  await expect(otherRow).toContainText("公開中");
-  await expect(row).toContainText("公開中");
+  await expect(
+    otherRow.getByRole("button", { name: `${name}を使用可に戻す` }),
+  ).toBeVisible();
+  await expect(row).toContainText("使用不可");
 });
 
-test("準備中のカードの詳細でコストと希少度を変えると、詳細と一覧に出る", async ({
+test("カードの詳細でコストと希少度を変えると、詳細と一覧に出る", async ({
   page,
 }) => {
   await loginAsOperator(page);
@@ -328,13 +341,13 @@ test("準備中のカードの詳細でコストと希少度を変えると、�
   await expectClosed(rarity);
   await expect(specValue(page, "希少度")).toContainText("R");
 
-  // 一覧の列は カード名・種類・状態・コスト・希少度 の順
+  // 一覧の列は カード名・種類・使用可否・公開・コスト・希少度 の順
   const row = await openCardRow(page, name);
-  await expect(row.locator("td").nth(3)).toHaveText("30");
-  await expect(row.locator("td").nth(4)).toHaveText("R");
+  await expect(row.locator("td").nth(4)).toHaveText("30");
+  await expect(row.locator("td").nth(5)).toHaveText("R");
 });
 
-test("準備中のクリーチャーの詳細で属性・AT と HP・制限を変えると詳細と一覧に出て、属性の誤りは入力したまま残る", async ({
+test("クリーチャーの詳細で属性・AT と HP・制限を変えると詳細と一覧に出て、属性の誤りは入力したまま残る", async ({
   page,
 }) => {
   await loginAsOperator(page);
@@ -407,7 +420,7 @@ test("準備中のクリーチャーの詳細で属性・AT と HP・制限を�
 });
 
 // 手順が多くテストの上限を超えたので、効果のまとまりで 2 本に分けた（studio#111。studio#108 と同じ）
-test("準備中のクリーチャーの詳細で戦闘の値・戦闘の決まり・ボードの効果を変えると詳細に出て、効果の誤りは入力したまま残る", async ({
+test("クリーチャーの詳細で戦闘の値・戦闘の決まり・ボードの効果を変えると詳細に出て、効果の誤りは入力したまま残る", async ({
   page,
 }) => {
   await loginAsOperator(page);
@@ -515,7 +528,7 @@ test("準備中のクリーチャーの詳細で戦闘の値・戦闘の決ま�
   );
 });
 
-test("準備中のクリーチャーの詳細で破壊されたとき・援護の効果を変えると詳細と一覧に出て、選ばなければ文言が出る", async ({
+test("クリーチャーの詳細で破壊されたとき・援護の効果を変えると詳細と一覧に出て、選ばなければ文言が出る", async ({
   page,
 }) => {
   await loginAsOperator(page);
@@ -570,8 +583,7 @@ test("準備中のクリーチャーの詳細で破壊されたとき・援護�
   await supportDialog.getByRole("button", { name: "効果を変える" }).click();
   await expectClosed(supportDialog);
 
-  // 公開すると、効果は core の並び（選択肢の順）で一覧に出る（制限は持たないので効果だけ。studio#73）
-  await publishCard(page, name);
+  // 効果は core の並び（選択肢の順）で一覧に出る（制限は持たないので効果だけ。studio#73）
   await expect((await openCardRow(page, name)).getByRole("cell")).toContainText(
     ["破壊されたら魔力 +200（守るとき・ボード）・援護（地無）"],
   );
@@ -601,13 +613,15 @@ test("コストに 0 未満を入れると入力の誤りが表示され、入�
   await expect(cost.getByLabel("コスト")).toHaveValue("-1");
 });
 
-test("公開中のカードでも詳細で性能を変えられる", async ({ page }) => {
+test("公開済みのカードでも詳細で性能を変えられ、変更ありになる", async ({
+  page,
+}) => {
   await loginAsOperator(page);
   const name = uniqueName("ノーム");
   await registerCreature(page, name);
   await expect(page.getByText(`「${name}」を登録しました`)).toBeVisible();
   await publishCard(page, name);
-  await page.getByRole("link", { name }).click();
+  await (await openCardRow(page, name)).getByRole("link", { name }).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 
   // ライフサイクルの状態はほかの情報と依存させないため、性能はどの状態でも変えられる（core#223）
@@ -616,9 +630,10 @@ test("公開中のカードでも詳細で性能を変えられる", async ({ pa
   await cost.getByRole("button", { name: "コストを変える" }).click();
   await expectClosed(cost);
   await expect(specValue(page, "コスト")).toContainText("40");
-  await expect(page.getByRole("definition").nth(1)).toHaveText("公開中");
+  await expect(specValue(page, "公開")).toHaveText("変更あり");
 });
-test("公開中のカードの名前を変えると詳細と一覧に出て、使われている名前では重複が表示され、入力した値が残る", async ({
+
+test("公開済みのカードの名前を変えると詳細と一覧に出て、使われている名前では重複が表示され、入力した値が残る", async ({
   page,
 }) => {
   await loginAsOperator(page);
@@ -628,7 +643,7 @@ test("公開中のカードの名前を変えると詳細と一覧に出て、�
   await registerCreature(page, name);
   await expect(page.getByText(`「${name}」を登録しました`)).toBeVisible();
   await publishCard(page, name);
-  await page.getByRole("link", { name }).click();
+  await (await openCardRow(page, name)).getByRole("link", { name }).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 
   const dialog = await openEditor(page, "名前を編集する", (editor) =>
@@ -649,7 +664,7 @@ test("公開中のカードの名前を変えると詳細と一覧に出て、�
     page.getByRole("heading", { level: 1, name: renamed }),
   ).toBeVisible();
   const row = await openCardRow(page, renamed);
-  await expect(row).toContainText("公開中");
+  await expect(row).toContainText("変更あり");
 });
 
 test("ログインした後の画面からトップへ戻れる", async ({ page }) => {
@@ -666,7 +681,7 @@ test("ログインした後の画面からトップへ戻れる", async ({ page 
   ).toBeVisible();
 });
 
-test("準備中のアイテムの詳細で分類と効果を変えると詳細に出て、今の効果を持てない分類には変えられない", async ({
+test("アイテムの詳細で分類と効果を変えると詳細に出て、今の効果を持てない分類には変えられない", async ({
   page,
 }) => {
   await loginAsOperator(page);
@@ -728,8 +743,6 @@ test("準備中のアイテムの詳細で分類と効果を変えると詳細�
   ).toBeVisible();
   await armor.getByRole("button", { name: "やめる" }).click();
 
-  // 公開した後は表示だけ
-  await publishCard(page, name);
   // 一覧では、クリーチャーだけの列は「—」で、性能の列に分類と効果が出る（studio#73）
   await expect((await openCardRow(page, name)).getByRole("cell")).toContainText(
     [
@@ -749,7 +762,7 @@ test("準備中のアイテムの詳細で分類と効果を変えると詳細�
   );
 });
 
-test("準備中のスペルの詳細で効果を変えると詳細に出て、引く枚数の誤りは入力したまま残る", async ({
+test("スペルの詳細で効果を変えると詳細に出て、引く枚数の誤りは入力したまま残る", async ({
   page,
 }) => {
   await loginAsOperator(page);
@@ -785,8 +798,6 @@ test("準備中のスペルの詳細で効果を変えると詳細に出て、�
   await expect(saved.getByLabel("値", { exact: true })).toHaveValue("2");
   await saved.getByRole("button", { name: "やめる" }).click();
 
-  // 公開した後は表示だけ
-  await publishCard(page, name);
   await expect(await openCardRow(page, name)).toContainText(
     "カードを 2 枚引く",
   );

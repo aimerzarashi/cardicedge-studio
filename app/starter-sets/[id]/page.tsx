@@ -17,21 +17,22 @@ import {
 import Form from "next/form";
 import type { ReactNode } from "react";
 import { graphql } from "@/graphql";
+import type { Availability, Publication } from "@/graphql/graphql";
 import { callCore } from "@/lib/core";
 import { dateTimeFormat } from "@/lib/format";
 import { inlineDl } from "@/lib/inline-dl";
+import { AVAILABILITY_LABELS, PUBLICATION_LABELS } from "@/lib/master-state";
 import { first } from "@/lib/search-params";
-import { STATUS_LABELS } from "@/lib/status";
+import { AvailabilityButton } from "../../availability-button";
 import { DeleteDeck } from "../../delete-deck";
 import { EditDialog, UrlEditDialog } from "../../edit-dialog";
 import { RenameDeckForm } from "../../rename-deck-form";
-import { StatusButton } from "../../status-button";
 import { ErrorText, PageShell, SectionTitle, TextLink } from "../../ui";
+import { UnpublishedMark } from "../../unpublished-mark";
 import {
+  changeStarterSetAvailability,
   deleteStarterSet,
-  publishStarterSet,
   renameStarterSet,
-  retireStarterSet,
   setStarterSetUnlockBoards,
   setStarterSetUnlockNpcAvatars,
   setStarterSetUnlockPresetDecks,
@@ -45,24 +46,28 @@ const starterSetQuery = graphql(`
       ... on StarterSet {
         id
         name
-        status
+        availability
+        publication
         revision
         registeredAt
         updatedAt
         unlockPresetDecks {
           id
           name
-          status
+          availability
+          publication
         }
         unlockBoards {
           id
           name
-          status
+          availability
+          publication
         }
         unlockNpcAvatars {
           id
           name
-          status
+          availability
+          publication
         }
       }
     }
@@ -78,6 +83,7 @@ const candidatePresetDecksQuery = graphql(`
           node {
             id
             name
+            publication
           }
         }
         pageInfo {
@@ -98,6 +104,7 @@ const candidateBoardsQuery = graphql(`
           node {
             id
             name
+            publication
           }
         }
         pageInfo {
@@ -118,6 +125,7 @@ const candidateNpcAvatarsQuery = graphql(`
           node {
             id
             name
+            publication
           }
         }
         pageInfo {
@@ -157,7 +165,7 @@ type Candidates =
   | { kind: "failed"; message: string }
   | {
       kind: "found";
-      items: { id: string; name: string }[];
+      items: { id: string; name: string; publication: Publication }[];
       hasNextPage: boolean;
       endCursor: string | null | undefined;
     };
@@ -182,8 +190,8 @@ function filterOf(name: string) {
   return {
     // 空の入力欄は「絞り込まない」。空白だけは core が入力の誤りにする
     ...(name !== "" && { nameContains: name }),
-    // 公開中でないものは割り当てられない（core が誤りにする）ため、選べるのは公開中だけ
-    statuses: ["PUBLISHED" as const],
+    // 使用不可のものは割り当てられない（core が誤りにする）ため、選べるのは使用可だけ（未公開でもよい。core#231）
+    availabilities: ["AVAILABLE" as const],
   };
 }
 
@@ -268,8 +276,8 @@ export default async function StarterSetPage({
   const base = { setId: set.id, revision: set.revision, search, edit };
 
   // 最初は今の設定だけを見せ、名前・解放するプリセットデッキ・解放するボード・解放する NPC は「〜を編集する」から開くダイアログで
-  // 変える（2026-11-30 オーナー。game#130 の形を広げた。studio#111）。どの状態でも変えられ、削除だけが準備中に限られる（core#227）。
-  // 公開・使用不可・削除は状態の行に置く
+  // 変える（2026-11-30 オーナー。game#130 の形を広げた。studio#111）。状態によらず変えられ、削除だけが未公開に限られる（core#227）。
+  // 使用可否・削除は状態の行に置く
   return (
     <PageShell
       title={set.name}
@@ -285,9 +293,11 @@ export default async function StarterSetPage({
       }
       links={<TextLink href="/starter-sets">スターターセットの一覧へ</TextLink>}
     >
-      <dl className="ds-dl" style={inlineDl(3, { noWrap: true })}>
-        <dt>状態</dt>
-        <dd>{STATUS_LABELS[set.status]}</dd>
+      <dl className="ds-dl" style={inlineDl(4, { noWrap: true })}>
+        <dt>使用可否</dt>
+        <dd>{AVAILABILITY_LABELS[set.availability]}</dd>
+        <dt>公開</dt>
+        <dd>{PUBLICATION_LABELS[set.publication]}</dd>
         <dt>登録日時</dt>
         <dd>{dateTimeFormat.format(new Date(set.registeredAt))}</dd>
         <dt>更新日時</dt>
@@ -295,30 +305,19 @@ export default async function StarterSetPage({
       </dl>
 
       <Group gap="md" align="flex-start" role="group" aria-label="状態の操作">
-        {set.status === "PUBLISHED" ? (
-          <StatusButton
-            action={retireStarterSet}
-            label="使用不可にする"
-            tone="danger"
-            id={set.id}
-            revision={set.revision}
-          />
-        ) : (
-          <StatusButton
-            action={publishStarterSet}
-            label="公開する"
-            id={set.id}
-            revision={set.revision}
-          />
-        )}
-        {set.status === "DRAFT" && (
-          <DeleteDeck
-            action={deleteStarterSet}
-            id={set.id}
-            revision={set.revision}
-            name={set.name}
-          />
-        )}
+        <AvailabilityButton
+          action={changeStarterSetAvailability}
+          id={set.id}
+          revision={set.revision}
+          availability={set.availability}
+        />
+        <DeleteDeck
+          action={deleteStarterSet}
+          id={set.id}
+          revision={set.revision}
+          name={set.name}
+          deletable={set.publication === "UNPUBLISHED"}
+        />
       </Group>
 
       {/* 3 つを横に並べ、ページを縦にスクロールさせない */}
@@ -368,7 +367,7 @@ export default async function StarterSetPage({
 }
 
 function connection(value: {
-  edges: { node: { id: string; name: string } }[];
+  edges: { node: { id: string; name: string; publication: Publication } }[];
   pageInfo: { hasNextPage: boolean; endCursor?: string | null };
 }): Candidates {
   return {
@@ -387,10 +386,15 @@ function failed(typename: string): Candidates {
   };
 }
 
-type Item = { id: string; name: string; status: keyof typeof STATUS_LABELS };
+type Item = {
+  id: string;
+  name: string;
+  availability: Availability;
+  publication: Publication;
+};
 
 // 解放するプリセットデッキ・解放するボード・解放する NPC は同じ形（詳細は割り当てた順の表、「〜を編集する」のダイアログで、
-// 左に割り当てたもの（外す）、右に公開中のものを探して割り当てる欄）
+// 左に割り当てたもの（外す）、右に使用可のものを探して割り当てる欄）
 function ItemsSection({
   setId,
   revision,
@@ -513,7 +517,7 @@ function ItemsSection({
                 ) : (
                   <Stack gap="sm">
                     {candidates.items.length === 0 ? (
-                      <Text>公開中の{label}がありません</Text>
+                      <Text>使用可の{label}がありません</Text>
                     ) : (
                       <TableScrollContainer minWidth={480}>
                         <Table>
@@ -530,6 +534,9 @@ function ItemsSection({
                                   <TextLink href={`${itemsBase}/${item.id}`}>
                                     {item.name}
                                   </TextLink>
+                                  <UnpublishedMark
+                                    publication={item.publication}
+                                  />
                                 </TableTd>
                                 <TableTd>
                                   {assignedIds.includes(item.id) ? (
@@ -597,7 +604,8 @@ function ItemsTable({
       <TableThead>
         <TableTr>
           <TableTh>名前</TableTh>
-          <TableTh>状態</TableTh>
+          <TableTh>使用可否</TableTh>
+          <TableTh>公開</TableTh>
           {operation && <TableTh>操作</TableTh>}
         </TableTr>
       </TableThead>
@@ -607,7 +615,8 @@ function ItemsTable({
             <TableTd>
               <TextLink href={`${itemsBase}/${item.id}`}>{item.name}</TextLink>
             </TableTd>
-            <TableTd>{STATUS_LABELS[item.status]}</TableTd>
+            <TableTd>{AVAILABILITY_LABELS[item.availability]}</TableTd>
+            <TableTd>{PUBLICATION_LABELS[item.publication]}</TableTd>
             {operation && <TableTd>{operation(item)}</TableTd>}
           </TableTr>
         ))}

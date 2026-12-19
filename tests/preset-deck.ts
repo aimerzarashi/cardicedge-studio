@@ -1,7 +1,6 @@
 import type { Page } from "@playwright/test";
 import {
   presetDeckRevisionQuery,
-  publishPresetDeckMutation,
   registerPresetDeckMutation,
   setPresetDeckCardCountsMutation,
 } from "@/app/preset-decks/operations";
@@ -9,6 +8,7 @@ import { revisionReached } from "@/app/revision";
 import { createPublishedCreatures } from "./card";
 import { callCore, expectSuccess, untilReached } from "./core";
 import { expect } from "./fixtures";
+import { publishByCore } from "./publish";
 
 // 空から登録すると、詳細に反映されてから詳細の画面に移る
 export async function registerPresetDeck(page: Page, name: string) {
@@ -20,7 +20,7 @@ export async function registerPresetDeck(page: Page, name: string) {
 
 // ここから下は、確かめたいことの前準備としてプリセットデッキを入れる道具。画面で空から登録する流れは preset-decks.spec.ts で確かめている。
 // ログインしてから呼ぶ。投影に届くまで待つため、返した URL をすぐ開ける
-async function untilPresetDeckReached(
+export async function untilPresetDeckReached(
   page: Page,
   id: string,
   revision: string,
@@ -42,7 +42,7 @@ async function registerPresetDeckByCore(page: Page, name: string) {
   return data.registerPresetDeck;
 }
 
-// 空のプリセットデッキ（準備中）を登録して、詳細の URL（パス）を返す
+// 空のプリセットデッキ（未公開）を登録して、詳細の URL（パス）を返す
 export async function createPresetDeck(
   page: Page,
   name: string,
@@ -52,7 +52,7 @@ export async function createPresetDeck(
   return `/preset-decks/${deck.id}`;
 }
 
-// 4 枚ずつ 10 種類の公開中のクリーチャー（合計 40 枚）を作る。名前は共通の接尾辞 id を持つ
+// 4 枚ずつ 10 種類の公開済みのクリーチャー（合計 40 枚）を作る。名前は共通の接尾辞 id を持つ
 export async function createTenCreatures(page: Page) {
   const id = crypto.randomUUID().slice(0, 8);
   const names = Array.from({ length: 10 }, (_, i) => `c${i}-${id}`);
@@ -60,7 +60,7 @@ export async function createTenCreatures(page: Page) {
   return { id, names, cardIds: created.map((card) => card.id) };
 }
 
-// 合計がちょうど 40 枚のプリセットデッキ（4 枚ずつ 10 種類の公開中のクリーチャー）を入れ、詳細の URL とカード名を返す
+// 合計がちょうど 40 枚のプリセットデッキ（4 枚ずつ 10 種類の公開済みのクリーチャー）を入れ、詳細の URL とカード名を返す
 export async function createFullPresetDeck(
   page: Page,
   name: string,
@@ -83,19 +83,24 @@ export async function createFullPresetDeck(
   return { deckURL: `/preset-decks/${deck.id}`, cards: names };
 }
 
-// 公開中のプリセットデッキ（40 枚）を入れ、公開用の ID を返す。スターターセットに割り当てる前準備に使う
+// 公開済みのプリセットデッキ（40 枚）を入れ、公開用の ID を返す。スターターセットに割り当てる前準備に使う
 export async function createPublishedPresetDeck(
   page: Page,
   name: string,
 ): Promise<string> {
   const { deckURL } = await createFullPresetDeck(page, name);
   const id = deckURL.replace("/preset-decks/", "");
+  await publishPresetDeck(page, id);
+  return id;
+}
+
+// 入れてあるプリセットデッキを、今の内容で公開する。詳細に届くまで待つ
+export async function publishPresetDeck(page: Page, id: string) {
   const detail = await callCore(page, presetDeckRevisionQuery, { id });
   expectSuccess(detail.presetDeck, "PresetDeck");
-  const data = await callCore(page, publishPresetDeckMutation, {
-    input: { id, revision: detail.presetDeck.revision },
+  const revision = await publishByCore(page, "PRESET_DECK", {
+    id,
+    revision: detail.presetDeck.revision,
   });
-  expectSuccess(data.publishPresetDeck, "PublishPresetDeckSuccess");
-  await untilPresetDeckReached(page, id, data.publishPresetDeck.revision);
-  return id;
+  await untilPresetDeckReached(page, id, revision);
 }

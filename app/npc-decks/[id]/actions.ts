@@ -3,12 +3,13 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import {
-  publishNpcDeckMutation,
+  changeNpcDeckAvailabilityMutation,
   setNpcDeckCardCountsMutation,
 } from "@/app/npc-decks/operations";
 import { graphql } from "@/graphql";
 import { callCore } from "@/lib/core";
 import {
+  availabilityTarget,
   cardCountsErrors,
   type Notice,
   parseCardCounts,
@@ -17,14 +18,14 @@ import {
   target,
 } from "../../deck-form";
 import {
+  ALREADY_PUBLISHED,
+  AVAILABILITY_CHANGED,
   CORE_UNAVAILABLE,
   DELETED,
   FORBIDDEN,
-  INVALID_STATUS_TRANSITION,
   INVALID_TARGET,
   NAME_ALREADY_IN_USE,
   NOT_REFLECTED,
-  NPC_DECK_NOT_DRAFT,
   nameErrorMessage,
   REVISION_CONFLICT,
 } from "../../messages";
@@ -54,18 +55,6 @@ const deleteNpcDeckMutation = graphql(`
   mutation DeleteNpcDeck($input: DeleteNpcDeckInput!) {
     deleteNpcDeck(input: $input) {
       __typename
-    }
-  }
-`);
-
-const retireNpcDeckMutation = graphql(`
-  mutation RetireNpcDeck($input: RetireNpcDeckInput!) {
-    retireNpcDeck(input: $input) {
-      __typename
-      ... on RetireNpcDeckSuccess {
-        id
-        revision
-      }
     }
   }
 `);
@@ -196,9 +185,9 @@ export async function deleteNpcDeck(
     // 一覧は投影から読むため、移った直後は少し残ることがある。消えるまでは待たない
     case "DeleteNpcDeckSuccess":
       return redirect("/npc-decks");
-    case "NpcDeckNotDraftError":
+    case "NpcDeckAlreadyPublishedError":
       refresh();
-      return { error: NPC_DECK_NOT_DRAFT };
+      return { error: ALREADY_PUBLISHED };
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
@@ -212,58 +201,30 @@ export async function deleteNpcDeck(
   }
 }
 
-export async function publishNpcDeck(
+export async function changeNpcDeckAvailability(
   _previous: Notice,
   form: FormData,
 ): Promise<Notice> {
-  const deck = target(form);
+  const deck = availabilityTarget(form);
   if (deck === undefined) {
     return { error: INVALID_TARGET };
   }
 
-  const result = await callCore(publishNpcDeckMutation, { input: deck });
+  const result = await callCore(changeNpcDeckAvailabilityMutation, {
+    input: deck,
+  });
   if (!result.ok) {
     return { error: CORE_UNAVAILABLE };
   }
 
-  const published = result.data.publishNpcDeck;
-  switch (published.__typename) {
-    case "PublishNpcDeckSuccess":
-      return showChanged(published.id, published.revision, "公開しました");
-    case "RevisionConflictError":
-      refresh();
-      return { error: REVISION_CONFLICT };
-    case "NpcDeckDeletedError":
-      return { error: DELETED };
-    case "NpcDeckNotFoundError":
-      refresh();
-      return {};
-    case "ForbiddenError":
-      return { error: FORBIDDEN };
-  }
-}
-
-export async function retireNpcDeck(
-  _previous: Notice,
-  form: FormData,
-): Promise<Notice> {
-  const deck = target(form);
-  if (deck === undefined) {
-    return { error: INVALID_TARGET };
-  }
-
-  const result = await callCore(retireNpcDeckMutation, { input: deck });
-  if (!result.ok) {
-    return { error: CORE_UNAVAILABLE };
-  }
-
-  const retired = result.data.retireNpcDeck;
-  switch (retired.__typename) {
-    case "RetireNpcDeckSuccess":
-      return showChanged(retired.id, retired.revision, "使用不可にしました");
-    case "InvalidNpcDeckStatusTransitionError":
-      refresh();
-      return { error: INVALID_STATUS_TRANSITION };
+  const changed = result.data.changeNpcDeckAvailability;
+  switch (changed.__typename) {
+    case "ChangeNpcDeckAvailabilitySuccess":
+      return showChanged(
+        changed.id,
+        changed.revision,
+        AVAILABILITY_CHANGED[deck.availability],
+      );
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };

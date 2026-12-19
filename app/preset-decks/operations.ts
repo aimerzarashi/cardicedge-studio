@@ -59,11 +59,11 @@ export const setPresetDeckCardCountsMutation = graphql(`
   }
 `);
 
-export const publishPresetDeckMutation = graphql(`
-  mutation PublishPresetDeck($input: PublishPresetDeckInput!) {
-    publishPresetDeck(input: $input) {
+export const changePresetDeckAvailabilityMutation = graphql(`
+  mutation ChangePresetDeckAvailability($input: ChangePresetDeckAvailabilityInput!) {
+    changePresetDeckAvailability(input: $input) {
       __typename
-      ... on PublishPresetDeckSuccess {
+      ... on ChangePresetDeckAvailabilitySuccess {
         id
         revision
       }

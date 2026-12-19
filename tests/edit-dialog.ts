@@ -28,7 +28,7 @@ export async function closeEditor(dialog: Locator) {
   await expectClosed(dialog);
 }
 
-// 詳細の公開する・使用不可にする・削除するのボタンの行
+// 詳細の使用不可にする（使用可に戻す）・削除するのボタンの行
 export function statusActions(page: Page) {
   return page.getByRole("group", { name: "状態の操作" });
 }

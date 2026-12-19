@@ -48,7 +48,7 @@ function detail(page: Page, term: string) {
     .locator("dt", { hasText: new RegExp(`^${term}$`) })
     .locator("xpath=following-sibling::dd[1]");
 }
-test("登録すると詳細の画面に移り、一覧に準備中・8×8 で出る。マスは 0", async ({
+test("登録すると詳細の画面に移り、一覧に使用可・未公開・8×8 で出る。マスは 0", async ({
   page,
 }) => {
   await loginAsOperator(page);
@@ -57,7 +57,8 @@ test("登録すると詳細の画面に移り、一覧に準備中・8×8 で出
   await registerBoard(page, name);
 
   await expect(page).toHaveURL(/\/boards\/[0-9a-f-]{36}$/);
-  await expect(detail(page, "状態")).toHaveText("準備中");
+  await expect(detail(page, "使用可否")).toHaveText("使用可");
+  await expect(detail(page, "公開")).toHaveText("未公開");
   await expect(detail(page, "大きさ")).toHaveText("8×8");
   await expect(detail(page, "マス")).toHaveText("0");
   await expect(detail(page, "つながり")).toHaveText("0");
@@ -66,7 +67,7 @@ test("登録すると詳細の画面に移り、一覧に準備中・8×8 で出
     await expect(boardRows(page)).toHaveCount(1, { timeout: 1_000 });
   }).toPass();
   await expect(boardRows(page).first()).toContainText(name);
-  await expect(boardRows(page).first()).toContainText("準備中");
+  await expect(boardRows(page).first()).toContainText("未公開");
   await expect(boardRows(page).first()).toContainText("8×8");
 });
 test("使われている名前で登録すると名前の重複が表示され、入力した値が残る", async ({
@@ -111,19 +112,6 @@ function problemList(page: Page) {
     name: "公開できない理由",
   });
 }
-
-// 座標のある理由を試すための、拠点から行けないマスが 2 つあるレイアウト
-const unreachableLayout: Parameters<typeof setBoardLayout>[1] = {
-  width: 8,
-  height: 8,
-  tiles: [
-    { base: { x: 0, y: 0 } },
-    { checkpoint: { x: 1, y: 0 } },
-    { land: { x: 2, y: 3, element: "FIRE" } },
-    { land: { x: 4, y: 5, element: "FIRE" } },
-  ],
-  connections: [{ a: { x: 0, y: 0 }, b: { x: 1, y: 0 } }],
-};
 
 test("拠点が 2 つのレイアウトでは、数が一覧に出て、2 つの拠点に印が付き、項目を押すと拠点へ動いて目立つ", async ({
   page,
@@ -198,7 +186,7 @@ test("拠点を 2 つ置くと保存せずに数が一覧に出て、つなが�
   );
 });
 
-// 公開中・使用不可でも、名前・レイアウト・既定のルールの編集は出し、削除だけを出さない（core#226）
+// 公開済み・使用不可でも、名前・レイアウト・既定のルールの編集は出し、削除だけを出さない（core#226）
 async function expectEditorsWithoutDelete(page: Page) {
   for (const name of [
     "名前を編集する",
@@ -212,23 +200,22 @@ async function expectEditorsWithoutDelete(page: Page) {
   ).toHaveCount(0);
 }
 
-test("公開の条件を満たさない理由が残っていても公開でき、公開中・使用不可でも既定のルールを変えられ、削除だけができない", async ({
+test("公開済み・使用不可でも既定のルールを変えられ、削除だけができず、使用可に戻せる", async ({
   page,
 }) => {
   await loginAsOperator(page);
-  await registerBoard(page, uniqueName("行けない"));
-  await setBoardLayout(page, unreachableLayout);
+  const id = await createPublishedBoard(page, uniqueName("草原"));
+  await page.goto(`/boards/${id}`);
 
-  // 公開の条件は使うとき・選ぶときに確かめるため、公開では確かめない（core#226）
-  const publish = statusActions(page);
-  await publish.getByRole("button", { name: "公開する" }).click();
-  await expect(publish.getByText("公開しました")).toBeVisible();
-  await expect(detail(page, "状態")).toHaveText("公開中");
+  await expect(detail(page, "使用可否")).toHaveText("使用可");
+  await expect(detail(page, "公開")).toHaveText("公開済み");
   await expectEditorsWithoutDelete(page);
 
-  await publish.getByRole("button", { name: "使用不可にする" }).click();
-  await expect(publish.getByText("使用不可にしました")).toBeVisible();
-  await expect(detail(page, "状態")).toHaveText("使用不可");
+  const state = statusActions(page);
+  await state.getByRole("button", { name: "使用不可にする" }).click();
+  await expect(state.getByText("使用不可にしました")).toBeVisible();
+  await expect(detail(page, "使用可否")).toHaveText("使用不可");
+  await expect(detail(page, "公開")).toHaveText("変更あり");
   await expectEditorsWithoutDelete(page);
   const rules = await openRulesEditor(page);
   await rules.getByLabel("目標の魔力").fill("9000");
@@ -236,11 +223,12 @@ test("公開の条件を満たさない理由が残っていても公開でき�
   await expectClosed(rules);
   await expect(detail(page, "目標の魔力")).toHaveText("9000");
 
-  await publish.getByRole("button", { name: "公開する" }).click();
-  await expect(detail(page, "状態")).toHaveText("公開中");
+  await state.getByRole("button", { name: "使用可に戻す" }).click();
+  await expect(state.getByText("使用可に戻しました")).toBeVisible();
+  await expect(detail(page, "使用可否")).toHaveText("使用可");
 });
 
-test("画面でマスを置いて間の印でつながりを切る・つなぐと、保存した数が詳細に出て、公開できる", async ({
+test("画面でマスを置いて間の印でつながりを切る・つなぐと、保存した数が詳細に出る", async ({
   page,
 }) => {
   await loginAsOperator(page);
@@ -287,11 +275,6 @@ test("画面でマスを置いて間の印でつながりを切る・つなぐ�
   await expect(between).toHaveAttribute("aria-pressed", "true");
   await saveLayout(page);
   await expect(detail(page, "つながり")).toHaveText("2");
-
-  const publish = statusActions(page);
-  await publish.getByRole("button", { name: "公開する" }).click();
-  await expect(publish.getByText("公開しました")).toBeVisible();
-  await expect(detail(page, "状態")).toHaveText("公開中");
 });
 
 // 手順が多く負荷が高いときにテストの上限を超えたので、マスの種類と、転送円・橋の対の番号に分けた（studio#108）
@@ -367,15 +350,12 @@ test("転送円と橋の対を置いて保存すると、詳細を開き直し�
   );
 });
 
-test("公開中の詳細は、格子も既定のルールも表示だけで出て、入力欄は出ない", async ({
+test("詳細は、格子も既定のルールも表示だけで出て、入力欄は出ない", async ({
   page,
 }) => {
   await loginAsOperator(page);
   await registerBoard(page, uniqueName("一本道"));
   await savePublishableLayout(page);
-  const publish = statusActions(page);
-  await publish.getByRole("button", { name: "公開する" }).click();
-  await expect(detail(page, "状態")).toHaveText("公開中");
 
   await expect(viewTile(page, 1, 0)).toHaveAccessibleName(
     "(1, 0) のマス 火属性の土地",
@@ -428,7 +408,9 @@ test("置いてあるマスより幅を小さくした値では保存できず�
   await expect(tileButton(page, 2, 0)).toBeVisible();
 });
 
-test("状態で絞り込むと、その状態のボードだけが出る", async ({ page }) => {
+test("使用可否・公開で絞り込むと、当てはまるボードだけが出る", async ({
+  page,
+}) => {
   await loginAsOperator(page);
   const name = uniqueName("草原");
   await registerBoard(page, name);
@@ -437,15 +419,18 @@ test("状態で絞り込むと、その状態のボードだけが出る", async
     await expect(boardRows(page)).toHaveCount(1, { timeout: 1_000 });
   }).toPass();
 
-  await page.getByLabel("公開中").check();
+  await page.getByLabel("公開済み").check();
   await page.getByRole("button", { name: "絞り込む" }).click();
-  await expect(page).toHaveURL(/status=PUBLISHED/);
+  await expect(page).toHaveURL(/publication=PUBLISHED/);
   await expect(page.getByText("ボードがありません")).toBeVisible();
 
-  await page.getByLabel("公開中").uncheck();
-  await page.getByLabel("準備中").check();
+  await page.getByLabel("公開済み").uncheck();
+  await page.getByLabel("未公開").check();
+  await page.getByLabel("使用可", { exact: true }).check();
   await page.getByRole("button", { name: "絞り込む" }).click();
-  await expect(page).toHaveURL(/status=DRAFT/);
+  await expect(page).toHaveURL(
+    /availability=AVAILABLE&publication=UNPUBLISHED/,
+  );
   await expect(boardRows(page)).toHaveCount(1);
   await expect(boardRows(page).first()).toContainText(name);
 });
@@ -602,7 +587,7 @@ test("幅・高さが最大のボードでも、端のマスを押せる", async
   );
 });
 
-test("準備中のボードの既定のルールを変えて保存すると、詳細と開き直したダイアログに変えた値が出る", async ({
+test("ボードの既定のルールを変えて保存すると、詳細と開き直したダイアログに変えた値が出る", async ({
   page,
 }) => {
   await loginAsOperator(page);
@@ -689,7 +674,7 @@ test("決まりに反する既定のルールを保存すると誤りが出て�
 });
 
 // 手順が多く負荷が高いときにテストの上限を超えたので、マスの数と既定のルールと、状態ごとの公開できない理由の出し分けに分けた（studio#108）
-test("一覧に、マスの数（土地・拠点・チェックポイント・転送円・橋・施設）と既定のルールが出て、公開できる準備中のボードには「公開できます」が出る", async ({
+test("一覧に、マスの数（土地・拠点・チェックポイント・転送円・橋・施設）と既定のルールが出て、公開できる未公開のボードには「公開できます」が出る", async ({
   page,
 }) => {
   await loginAsOperator(page);
@@ -753,13 +738,13 @@ test("一覧に、マスの数（土地・拠点・チェックポイント・�
   await expect(readyRow).toContainText("公開できます");
 });
 
-test("一覧の公開できない理由の数は準備中のボードだけに出て、公開中のボードには出ない", async ({
+test("一覧の公開できない理由の数は未公開のボードに出て、公開済みのボードには出ない", async ({
   page,
 }) => {
   await loginAsOperator(page);
   const problem = uniqueName("理由あり");
   await registerBoard(page, problem);
-  // 公開中のボードは前準備なので、画面を通さずに入れる（公開の流れは「公開すると変更と削除ができなくなり…」で確かめる）
+  // 公開済みのボードは前準備なので、画面を通さずに入れる（公開の流れは publish.spec.ts で確かめる）
   const published = uniqueName("公開済");
   await createPublishedBoard(page, published);
 

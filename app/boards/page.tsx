@@ -1,7 +1,5 @@
 import {
   Button,
-  Checkbox,
-  Fieldset,
   Group,
   Paper,
   Stack,
@@ -18,20 +16,26 @@ import {
 } from "@mantine/core";
 import Form from "next/form";
 import { graphql } from "@/graphql";
-import type {
-  BoardsQuery,
-  BoardsQueryVariables,
-  CardStatus,
-} from "@/graphql/graphql";
+import type { BoardsQuery, BoardsQueryVariables } from "@/graphql/graphql";
 import { type CoreResult, callCore } from "@/lib/core";
 import { dateTimeFormat } from "@/lib/format";
+import {
+  AVAILABILITY_LABELS,
+  appendStateFilter,
+  isAvailability,
+  isPublication,
+  PUBLICATION_LABELS,
+  type StateFilter,
+  stateFilterInput,
+} from "@/lib/master-state";
 import { all, first } from "@/lib/search-params";
-import { isStatus, STATUS_LABELS, STATUSES } from "@/lib/status";
+import { MasterStateFilter } from "../master-state-filter";
 import { RULE_LABELS, type RuleField } from "../messages";
 import { ErrorText, LinkButton, PageShell, TextLink } from "../ui";
 import styles from "./board.module.css";
 import { tileLabel } from "./board-layout";
 import { LEGEND } from "./board-paint";
+import { checksPublishing } from "./publish-problem";
 import { TileSample } from "./tile-sample";
 
 // 一覧の既定のルールの見出しは 2 段にし、上の段にまとまり、下の段に短い名前を置く（1 段に正式な名前を並べると、
@@ -142,7 +146,8 @@ const boardsQuery = graphql(`
           node {
             id
             name
-            status
+            availability
+            publication
             width
             height
             tileCounts {
@@ -190,14 +195,12 @@ const boardsQuery = graphql(`
 `);
 
 // 条件は URL に持つ（再読み込み・共有で同じ一覧に戻るため）
-function pageURL(name: string, statuses: CardStatus[], after?: string): string {
+function pageURL(name: string, state: StateFilter, after?: string): string {
   const params = new URLSearchParams();
   if (name !== "") {
     params.set("name", name);
   }
-  for (const status of statuses) {
-    params.append("status", status);
-  }
+  appendStateFilter(params, state);
   if (after !== undefined) {
     params.set("after", after);
   }
@@ -211,15 +214,17 @@ export default async function BoardsPage({
   const params = await searchParams;
   const name = first(params.name) ?? "";
   // 形だけを確かめる（知らない値を core に渡すと GraphQL の誤りになり、想定外として扱われるため）
-  const statuses = all(params.status).filter(isStatus);
+  const state: StateFilter = {
+    availabilities: all(params.availability).filter(isAvailability),
+    publications: all(params.publication).filter(isPublication),
+  };
   const after = first(params.after);
 
   const variables: BoardsQueryVariables = {
     filter: {
       // 空の入力欄は「絞り込まない」。空白だけは core が入力の誤りにする
       ...(name !== "" && { nameContains: name }),
-      // 1 つも選ばなければすべての状態（core は空のリストを入力の誤りにするため送らない）
-      ...(statuses.length > 0 && { statuses }),
+      ...stateFilterInput(state),
     },
     after,
   };
@@ -239,19 +244,7 @@ export default async function BoardsPage({
         <Form action="/boards">
           <Stack gap="sm">
             <TextInput label="名前" name="name" defaultValue={name} />
-            <Fieldset legend="状態">
-              <Group gap="md">
-                {STATUSES.map((status) => (
-                  <Checkbox
-                    key={status.value}
-                    name="status"
-                    value={status.value}
-                    label={status.label}
-                    defaultChecked={statuses.includes(status.value)}
-                  />
-                ))}
-              </Group>
-            </Fieldset>
+            <MasterStateFilter filter={state} />
             <div>
               <Button type="submit" variant="default">
                 絞り込む
@@ -260,7 +253,7 @@ export default async function BoardsPage({
           </Stack>
         </Form>
       </Paper>
-      <BoardsResult result={result} name={name} statuses={statuses} />
+      <BoardsResult result={result} name={name} state={state} />
     </PageShell>
   );
 }
@@ -268,17 +261,17 @@ export default async function BoardsPage({
 function BoardsResult({
   result,
   name,
-  statuses,
+  state,
 }: {
   result: CoreResult<BoardsQuery>;
   name: string;
-  statuses: CardStatus[];
+  state: StateFilter;
 }) {
   if (!result.ok) {
     return (
       <ErrorText>
         core に接続できません。時間をおいて再読み込みしてください。{" "}
-        <TextLink href={pageURL(name, statuses)}>再読み込み</TextLink>
+        <TextLink href={pageURL(name, state)}>再読み込み</TextLink>
       </ErrorText>
     );
   }
@@ -306,7 +299,8 @@ function BoardsResult({
                 <TableThead>
                   <TableTr>
                     <TableTh rowSpan={2}>名前</TableTh>
-                    <TableTh rowSpan={2}>状態</TableTh>
+                    <TableTh rowSpan={2}>使用可否</TableTh>
+                    <TableTh rowSpan={2}>公開</TableTh>
                     <TableTh rowSpan={2}>大きさ</TableTh>
                     <TableTh rowSpan={2}>マスの数</TableTh>
                     {RULE_GROUPS.map((group) =>
@@ -360,9 +354,12 @@ function BoardsResult({
                         </TextLink>
                       </TableTd>
                       <TableTd className={styles.nowrap}>
-                        {STATUS_LABELS[node.status]}
-                        {/* 公開できるかは準備中のボードだけに出す（公開中・使用不可には要らない）。値のある行が少ないので列を設けず、状態の下に添える */}
-                        {node.status === "DRAFT" && (
+                        {AVAILABILITY_LABELS[node.availability]}
+                      </TableTd>
+                      <TableTd className={styles.nowrap}>
+                        {PUBLICATION_LABELS[node.publication]}
+                        {/* 公開できるかは、公開の条件を確かめるボード（使用可で、未公開か変更あり）だけに出す。値のある行が少ないので列を設けず、公開の下に添える */}
+                        {checksPublishing(node) && (
                           <Text size="sm" c="dimmed">
                             {node.publishProblems.length === 0
                               ? "公開できます"
@@ -394,12 +391,12 @@ function BoardsResult({
             </TableScrollContainer>
           )}
           <Group gap="md">
-            <TextLink href={pageURL(name, statuses)}>最初のページへ</TextLink>
+            <TextLink href={pageURL(name, state)}>最初のページへ</TextLink>
             {boards.pageInfo.hasNextPage && boards.pageInfo.endCursor && (
               <>
                 {" "}
                 <TextLink
-                  href={pageURL(name, statuses, boards.pageInfo.endCursor)}
+                  href={pageURL(name, state, boards.pageInfo.endCursor)}
                 >
                   次へ
                 </TextLink>

@@ -59,11 +59,11 @@ export const setNpcDeckCardCountsMutation = graphql(`
   }
 `);
 
-export const publishNpcDeckMutation = graphql(`
-  mutation PublishNpcDeck($input: PublishNpcDeckInput!) {
-    publishNpcDeck(input: $input) {
+export const changeNpcDeckAvailabilityMutation = graphql(`
+  mutation ChangeNpcDeckAvailability($input: ChangeNpcDeckAvailabilityInput!) {
+    changeNpcDeckAvailability(input: $input) {
       __typename
-      ... on PublishNpcDeckSuccess {
+      ... on ChangeNpcDeckAvailabilitySuccess {
         id
         revision
       }

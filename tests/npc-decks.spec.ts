@@ -1,14 +1,19 @@
 import type { Page } from "@playwright/test";
-import { createDraftCreatures, loginAsOperator, uniqueName } from "./card";
+import {
+  createUnavailableCreature,
+  createUnpublishedCreatures,
+  loginAsOperator,
+  uniqueName,
+} from "./card";
 import { searchCards, section } from "./deck";
 import { expectClosed, openEditor, statusActions } from "./edit-dialog";
 import { expect, test } from "./fixtures";
-import { createNpcDeck } from "./npc-deck";
+import { createNpcDeck, createPublishedNpcDeck } from "./npc-deck";
 import { createTenCreatures } from "./preset-deck";
 
 // 前準備（カード・NPC のデッキ）は GraphQL で入れ（tests/npc-deck.ts）、確かめる画面の操作だけを画面でする。
-// 画面で空から登録する流れは、1 本目のテストで確かめている。公開中の NPC のデッキの数に上限は無いため、公開したまま終わってよい。
-// 部品を共有するプリセットデッキの画面で確かめている流れ（名前の重複・先に変えられたとき・公開中・使用不可での名前の変更）は重ねない
+// 画面で空から登録する流れは、1 本目のテストで確かめている。
+// 部品を共有するプリセットデッキの画面で確かめている流れ（名前の重複・先に変えられたとき・公開済み・使用不可での名前の変更）は重ねない
 
 function deckRows(page: Page) {
   return page.locator("tbody tr");
@@ -21,7 +26,7 @@ function detail(page: Page, term: string) {
     .locator("xpath=following-sibling::dd[1]");
 }
 
-test("空から登録すると詳細の画面に移り、一覧に準備中・合計 0 枚で出る", async ({
+test("空から登録すると詳細の画面に移り、一覧に使用可・未公開・合計 0 枚で出る", async ({
   page,
 }) => {
   await loginAsOperator(page);
@@ -33,7 +38,8 @@ test("空から登録すると詳細の画面に移り、一覧に準備中・�
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
   await expect(page).toHaveURL(/\/npc-decks\/[0-9a-f-]{36}$/);
-  await expect(detail(page, "状態")).toHaveText("準備中");
+  await expect(detail(page, "使用可否")).toHaveText("使用可");
+  await expect(detail(page, "公開")).toHaveText("未公開");
   await expect(section(page, "入れたカード")).toContainText(
     "カードが入っていません",
   );
@@ -42,8 +48,8 @@ test("空から登録すると詳細の画面に移り、一覧に準備中・�
     await expect(deckRows(page)).toHaveCount(1, { timeout: 1_000 });
   }).toPass();
   await expect(deckRows(page).first()).toContainText(name);
-  await expect(deckRows(page).first()).toContainText("準備中");
-  await expect(deckRows(page).first().locator("td").nth(2)).toHaveText("0");
+  await expect(deckRows(page).first()).toContainText("未公開");
+  await expect(deckRows(page).first().locator("td").nth(3)).toHaveText("0");
 });
 
 test("名前を変えると詳細の見出しと入力欄が新しい名前になる", async ({
@@ -67,19 +73,24 @@ test("名前を変えると詳細の見出しと入力欄が新しい名前に�
   await expect(reopened.getByLabel("名前")).toHaveValue(renamed);
 });
 
-test("公開中のカードだけを探して枚数を保存すると入れたカードに出て、0 にすると外れる", async ({
+test("使用可のカードだけを探して枚数を保存すると入れたカードに出て、0 にすると外れる", async ({
   page,
 }) => {
   await loginAsOperator(page);
   const { id, names: cards } = await createTenCreatures(page);
-  // 新しく入れられるのは公開中のカードだけなので（core#228）、同じ名前で探しても準備中のカードは出ない
-  await createDraftCreatures(page, [`draft-${id}`], id);
+  // 新しく入れられるのは使用可のカードだけ。未公開のカードは、一緒に公開すればよいので、印を付けて出す（core#231）
+  await createUnpublishedCreatures(page, [`new-${id}`], id);
+  await createUnavailableCreature(page, `off-${id}`);
   const deckURL = await createNpcDeck(page, uniqueName("火・地"));
-  await searchCards(page, deckURL, id, 10);
-  await expect(
-    section(page, "カードを探す").getByText(`draft-${id}`),
-  ).toHaveCount(0);
+  await searchCards(page, deckURL, id, 11);
   const candidates = section(page, "カードを探す");
+  await expect(candidates.getByText(`off-${id}`)).toHaveCount(0);
+  await expect(
+    candidates.locator("[data-card]", { hasText: "未公開" }),
+  ).toHaveCount(1);
+  await expect(
+    candidates.locator("[data-card]", { hasText: "未公開" }),
+  ).toContainText(`new-${id}`);
   for (const card of cards) {
     await candidates.getByLabel(`${card}の枚数`).fill("4");
   }
@@ -99,16 +110,15 @@ test("公開中のカードだけを探して枚数を保存すると入れた�
   await expect(detail(page, "合計の枚数")).toHaveText("36");
 });
 
-test("合計が 40 枚でなくても公開でき、公開中でも名前と入れたカードの編集が残り、削除だけが無くなる", async ({
+test("公開済み・使用不可でも名前と入れたカードを変えられ、削除だけができず、使用可に戻せる", async ({
   page,
 }) => {
   await loginAsOperator(page);
-  await page.goto(await createNpcDeck(page, uniqueName("作りかけ")));
+  const id = await createPublishedNpcDeck(page, uniqueName("火・地"));
+  await page.goto(`/npc-decks/${id}`);
 
-  const publish = statusActions(page);
-  await publish.getByRole("button", { name: "公開する" }).click();
-  await expect(publish.getByText("公開しました")).toBeVisible();
-  await expect(detail(page, "状態")).toHaveText("公開中");
+  await expect(detail(page, "使用可否")).toHaveText("使用可");
+  await expect(detail(page, "公開")).toHaveText("公開済み");
   await expect(
     statusActions(page).getByRole("button", { name: "削除する" }),
   ).toHaveCount(0);
@@ -119,12 +129,34 @@ test("合計が 40 枚でなくても公開でき、公開中でも名前と入�
     page.getByRole("link", { name: "入れたカードを編集する" }),
   ).toBeVisible();
 
-  await publish.getByRole("button", { name: "使用不可にする" }).click();
-  await expect(detail(page, "状態")).toHaveText("使用不可");
-  await publish.getByRole("button", { name: "公開する" }).click();
-  await expect(detail(page, "状態")).toHaveText("公開中");
+  const state = statusActions(page);
+  await state.getByRole("button", { name: "使用不可にする" }).click();
+  await expect(state.getByText("使用不可にしました")).toBeVisible();
+  await expect(detail(page, "使用可否")).toHaveText("使用不可");
+  await expect(detail(page, "公開")).toHaveText("変更あり");
+  await expect(
+    statusActions(page).getByRole("button", { name: "削除する" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "名前を編集する" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "入れたカードを編集する" }),
+  ).toBeVisible();
+  const renamed = uniqueName("炎・大地");
+  const rename = await openEditor(page, "名前を編集する", (d) =>
+    d.getByLabel("名前"),
+  );
+  await rename.getByLabel("名前").fill(renamed);
+  await rename.getByRole("button", { name: "名前を変える" }).click();
+  await expectClosed(rename);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(renamed);
+
+  await state.getByRole("button", { name: "使用可に戻す" }).click();
+  await expect(state.getByText("使用可に戻しました")).toBeVisible();
+  await expect(detail(page, "使用可否")).toHaveText("使用可");
 });
-test("状態で絞り込むと、その状態の NPC のデッキだけが出る", async ({
+test("使用可否・公開で絞り込むと、当てはまる NPC のデッキだけが出る", async ({
   page,
 }) => {
   await loginAsOperator(page);
@@ -135,15 +167,18 @@ test("状態で絞り込むと、その状態の NPC のデッキだけが出る
     await expect(deckRows(page)).toHaveCount(1, { timeout: 1_000 });
   }).toPass();
 
-  await page.getByLabel("公開中").check();
+  await page.getByLabel("公開済み").check();
   await page.getByRole("button", { name: "絞り込む" }).click();
-  await expect(page).toHaveURL(/status=PUBLISHED/);
+  await expect(page).toHaveURL(/publication=PUBLISHED/);
   await expect(page.getByText("NPC のデッキがありません")).toBeVisible();
 
-  await page.getByLabel("公開中").uncheck();
-  await page.getByLabel("準備中").check();
+  await page.getByLabel("公開済み").uncheck();
+  await page.getByLabel("未公開").check();
+  await page.getByLabel("使用可", { exact: true }).check();
   await page.getByRole("button", { name: "絞り込む" }).click();
-  await expect(page).toHaveURL(/status=DRAFT/);
+  await expect(page).toHaveURL(
+    /availability=AVAILABLE&publication=UNPUBLISHED/,
+  );
   await expect(deckRows(page)).toHaveCount(1);
   await expect(deckRows(page).first()).toContainText(name);
 });

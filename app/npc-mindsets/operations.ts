@@ -80,11 +80,11 @@ export const setNpcMindsetCriterionWeightsMutation = graphql(`
   }
 `);
 
-export const publishNpcMindsetMutation = graphql(`
-  mutation PublishNpcMindset($input: PublishNpcMindsetInput!) {
-    publishNpcMindset(input: $input) {
+export const changeNpcMindsetAvailabilityMutation = graphql(`
+  mutation ChangeNpcMindsetAvailability($input: ChangeNpcMindsetAvailabilityInput!) {
+    changeNpcMindsetAvailability(input: $input) {
       __typename
-      ... on PublishNpcMindsetSuccess {
+      ... on ChangeNpcMindsetAvailabilitySuccess {
         id
         revision
       }

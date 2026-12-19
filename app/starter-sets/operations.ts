@@ -86,3 +86,15 @@ export const setStarterSetUnlockNpcAvatarsMutation = graphql(`
     }
   }
 `);
+
+export const changeStarterSetAvailabilityMutation = graphql(`
+  mutation ChangeStarterSetAvailability($input: ChangeStarterSetAvailabilityInput!) {
+    changeStarterSetAvailability(input: $input) {
+      __typename
+      ... on ChangeStarterSetAvailabilitySuccess {
+        id
+        revision
+      }
+    }
+  }
+`);

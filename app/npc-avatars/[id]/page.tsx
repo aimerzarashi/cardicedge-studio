@@ -18,26 +18,28 @@ import Form from "next/form";
 import type { ReactNode } from "react";
 import { graphql } from "@/graphql";
 import type {
+  Availability,
   NpcAvatarCandidateDecksQuery,
   NpcAvatarCandidateDecksQueryVariables,
   NpcAvatarCandidateMindsetsQuery,
   NpcAvatarCandidateMindsetsQueryVariables,
+  Publication,
 } from "@/graphql/graphql";
 import { type CoreResult, callCore } from "@/lib/core";
 import { dateTimeFormat } from "@/lib/format";
 import { inlineDl } from "@/lib/inline-dl";
+import { AVAILABILITY_LABELS, PUBLICATION_LABELS } from "@/lib/master-state";
 import { first } from "@/lib/search-params";
-import { STATUS_LABELS } from "@/lib/status";
+import { AvailabilityButton } from "../../availability-button";
 import { DeleteDeck } from "../../delete-deck";
 import { EditDialog, UrlEditDialog } from "../../edit-dialog";
 import { RenameDeckForm } from "../../rename-deck-form";
-import { StatusButton } from "../../status-button";
 import { ErrorText, PageShell, SectionTitle, TextLink } from "../../ui";
+import { UnpublishedMark } from "../../unpublished-mark";
 import {
+  changeNpcAvatarAvailability,
   deleteNpcAvatar,
-  publishNpcAvatar,
   renameNpcAvatar,
-  retireNpcAvatar,
 } from "./actions";
 import { SetDecksButton } from "./set-decks-button";
 import { SetMindsetsButton } from "./set-mindsets-button";
@@ -49,19 +51,22 @@ const npcAvatarQuery = graphql(`
       ... on NpcAvatar {
         id
         name
-        status
+        availability
+        publication
         revision
         registeredAt
         updatedAt
         decks {
           id
           name
-          status
+          availability
+          publication
         }
         mindsets {
           id
           name
-          status
+          availability
+          publication
         }
       }
     }
@@ -81,6 +86,7 @@ const npcAvatarCandidateDecksQuery = graphql(`
           node {
             id
             name
+            publication
             totalCount
           }
         }
@@ -106,6 +112,7 @@ const npcAvatarCandidateMindsetsQuery = graphql(`
           node {
             id
             name
+            publication
           }
         }
         pageInfo {
@@ -162,7 +169,8 @@ function NotFound() {
 type Assigned = {
   id: string;
   name: string;
-  status: keyof typeof STATUS_LABELS;
+  availability: Availability;
+  publication: Publication;
 };
 
 export default async function NpcAvatarPage({
@@ -184,8 +192,8 @@ export default async function NpcAvatarPage({
     filter: {
       // 空の入力欄は「絞り込まない」。空白だけは core が入力の誤りにする
       ...(name !== "" && { nameContains: name }),
-      // 公開中でないデッキは割り当てられない（core が誤りにする）ため、選べるのは公開中だけ
-      statuses: ["PUBLISHED"],
+      // 使用不可のデッキは割り当てられない（core が誤りにする）ため、選べるのは使用可だけ（未公開でもよい。core#231）
+      availabilities: ["AVAILABLE"],
     },
     first: CANDIDATES_PER_PAGE,
     after,
@@ -193,8 +201,8 @@ export default async function NpcAvatarPage({
   const mindsetVariables: NpcAvatarCandidateMindsetsQueryVariables = {
     filter: {
       ...(mindsetName !== "" && { nameContains: mindsetName }),
-      // 公開中でない思考パターンは割り当てられない（core が誤りにする）ため、選べるのは公開中だけ
-      statuses: ["PUBLISHED"],
+      // 使用不可の思考パターンは割り当てられない（core が誤りにする）ため、選べるのは使用可だけ（未公開でもよい。core#231）
+      availabilities: ["AVAILABLE"],
     },
     first: CANDIDATES_PER_PAGE,
     after: mindsetAfter,
@@ -228,12 +236,12 @@ export default async function NpcAvatarPage({
       break;
   }
 
-  const isDraft = avatar.status === "DRAFT";
+  const isUnpublished = avatar.publication === "UNPUBLISHED";
   const deckIds = avatar.decks.map(({ id }) => id);
   const mindsetIds = avatar.mindsets.map(({ id }) => id);
   // 最初は今の設定だけを見せ、名前・使うデッキ・使う思考パターンは「〜を編集する」から開くダイアログで変える
-  // （2026-11-30 オーナー。game#130 の形を広げた。studio#111）。どの状態でも変えられ、削除だけが準備中に限られる（core#226）。
-  // 公開・使用不可・削除は状態の行に置く
+  // （2026-11-30 オーナー。game#130 の形を広げた。studio#111）。状態によらず変えられ、削除だけが未公開に限られる（core#226）。
+  // 使用可否・削除は状態の行に置く
   return (
     <PageShell
       title={avatar.name}
@@ -249,9 +257,11 @@ export default async function NpcAvatarPage({
       }
       links={<TextLink href="/npc-avatars">NPC のアバターの一覧へ</TextLink>}
     >
-      <dl className="ds-dl" style={inlineDl(3, { noWrap: true })}>
-        <dt>状態</dt>
-        <dd>{STATUS_LABELS[avatar.status]}</dd>
+      <dl className="ds-dl" style={inlineDl(4, { noWrap: true })}>
+        <dt>使用可否</dt>
+        <dd>{AVAILABILITY_LABELS[avatar.availability]}</dd>
+        <dt>公開</dt>
+        <dd>{PUBLICATION_LABELS[avatar.publication]}</dd>
         <dt>登録日時</dt>
         <dd>{dateTimeFormat.format(new Date(avatar.registeredAt))}</dd>
         <dt>更新日時</dt>
@@ -259,30 +269,19 @@ export default async function NpcAvatarPage({
       </dl>
 
       <Group gap="md" align="flex-start" role="group" aria-label="状態の操作">
-        {avatar.status === "PUBLISHED" ? (
-          <StatusButton
-            action={retireNpcAvatar}
-            label="使用不可にする"
-            tone="danger"
-            id={avatar.id}
-            revision={avatar.revision}
-          />
-        ) : (
-          <StatusButton
-            action={publishNpcAvatar}
-            label="公開する"
-            id={avatar.id}
-            revision={avatar.revision}
-          />
-        )}
-        {isDraft && (
-          <DeleteDeck
-            action={deleteNpcAvatar}
-            id={avatar.id}
-            revision={avatar.revision}
-            name={avatar.name}
-          />
-        )}
+        <AvailabilityButton
+          action={changeNpcAvatarAvailability}
+          id={avatar.id}
+          revision={avatar.revision}
+          availability={avatar.availability}
+        />
+        <DeleteDeck
+          action={deleteNpcAvatar}
+          id={avatar.id}
+          revision={avatar.revision}
+          name={avatar.name}
+          deletable={isUnpublished}
+        />
       </Group>
 
       <Grid gap="xl" align="flex-start">
@@ -464,7 +463,8 @@ function AssignedView({
       <TableThead>
         <TableTr>
           <TableTh>名前</TableTh>
-          <TableTh>状態</TableTh>
+          <TableTh>使用可否</TableTh>
+          <TableTh>公開</TableTh>
         </TableTr>
       </TableThead>
       <TableTbody>
@@ -473,7 +473,8 @@ function AssignedView({
             <TableTd>
               <TextLink href={href(row.id)}>{row.name}</TextLink>
             </TableTd>
-            <TableTd>{STATUS_LABELS[row.status]}</TableTd>
+            <TableTd>{AVAILABILITY_LABELS[row.availability]}</TableTd>
+            <TableTd>{PUBLICATION_LABELS[row.publication]}</TableTd>
           </TableTr>
         ))}
       </TableTbody>
@@ -505,7 +506,8 @@ function AssignedTable({
           <TableThead>
             <TableTr>
               <TableTh>名前</TableTh>
-              <TableTh>状態</TableTh>
+              <TableTh>使用可否</TableTh>
+              <TableTh>公開</TableTh>
               <TableTh>操作</TableTh>
             </TableTr>
           </TableThead>
@@ -515,7 +517,8 @@ function AssignedTable({
                 <TableTd>
                   <TextLink href={href(row.id)}>{row.name}</TextLink>
                 </TableTd>
-                <TableTd>{STATUS_LABELS[row.status]}</TableTd>
+                <TableTd>{AVAILABILITY_LABELS[row.availability]}</TableTd>
+                <TableTd>{PUBLICATION_LABELS[row.publication]}</TableTd>
                 <TableTd>{remove(row)}</TableTd>
               </TableTr>
             ))}
@@ -587,7 +590,7 @@ function Candidates({
       return (
         <Stack gap="sm">
           {decks.edges.length === 0 ? (
-            <Text>公開中の NPC のデッキがありません</Text>
+            <Text>使用可の NPC のデッキがありません</Text>
           ) : (
             <TableScrollContainer minWidth={480}>
               <Table>
@@ -605,6 +608,7 @@ function Candidates({
                         <TextLink href={`/npc-decks/${node.id}`}>
                           {node.name}
                         </TextLink>
+                        <UnpublishedMark publication={node.publication} />
                       </TableTd>
                       <TableTd>{node.totalCount}</TableTd>
                       <TableTd>
@@ -681,7 +685,7 @@ function MindsetCandidates({
       return (
         <Stack gap="sm">
           {mindsets.edges.length === 0 ? (
-            <Text>公開中の NPC の思考パターンがありません</Text>
+            <Text>使用可の NPC の思考パターンがありません</Text>
           ) : (
             <TableScrollContainer minWidth={480}>
               <Table>
@@ -698,6 +702,7 @@ function MindsetCandidates({
                         <TextLink href={`/npc-mindsets/${node.id}`}>
                           {node.name}
                         </TextLink>
+                        <UnpublishedMark publication={node.publication} />
                       </TableTd>
                       <TableTd>
                         {assigned.includes(node.id) ? (

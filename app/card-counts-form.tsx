@@ -11,6 +11,7 @@ import {
   TextInput,
 } from "@mantine/core";
 import { useActionState, useRef } from "react";
+import { PUBLICATION_LABELS } from "@/lib/master-state";
 import type { SetCardCountsState } from "./deck-form";
 import { useCloseOnSaved } from "./edit-dialog";
 import { ErrorText, StatusText, TextLink } from "./ui";
@@ -19,6 +20,8 @@ export type CardCountRow = {
   cardId: string;
   name: string;
   typeLabel: string;
+  // 候補の札に付ける「未公開」の印（デッキを公開する前に、一緒に公開する必要がある）
+  unpublished?: boolean;
   count: number;
 };
 
@@ -98,10 +101,17 @@ function CountTile({
   const errorId = `count-error-${row.cardId}`;
   return (
     <Paper p="xs" data-card={row.cardId}>
-      {/* 1 段目に名前（札の幅をまるごと使い、溢れた分は省略。全体は title で読める）、2 段目に種類と枚数 */}
-      <Text truncate="end" fz="sm" title={row.name}>
-        <TextLink href={`/cards/${row.cardId}`}>{row.name}</TextLink>
-      </Text>
+      {/* 1 段目に名前（溢れた分は省略。全体は title で読める）、2 段目に種類と枚数 */}
+      <Group justify="space-between" wrap="nowrap" gap="xs">
+        <Text truncate="end" fz="sm" title={row.name}>
+          <TextLink href={`/cards/${row.cardId}`}>{row.name}</TextLink>
+        </Text>
+        {row.unpublished && (
+          <Text fz="xs" c="dimmed" flex="none">
+            {PUBLICATION_LABELS.UNPUBLISHED}
+          </Text>
+        )}
+      </Group>
       <Group justify="space-between" wrap="nowrap" gap="xs" mt={4}>
         <Text fz="xs" c="dimmed" truncate="end">
           {row.typeLabel}

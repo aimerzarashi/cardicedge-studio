@@ -15,14 +15,14 @@ import {
   ITEM_CATEGORY_LABELS,
   itemRestrictionsLabel,
 } from "@/lib/item-category";
+import { AVAILABILITY_LABELS, PUBLICATION_LABELS } from "@/lib/master-state";
 import { RARITY_LABELS } from "@/lib/rarity";
-import { STATUS_LABELS } from "@/lib/status";
+import { AvailabilityButton } from "../../availability-button";
 import { EditDialog } from "../../edit-dialog";
 import { spellEffectLabel, spellEffectValue } from "../../messages";
 import { RenameDeckForm } from "../../rename-deck-form";
 import { ErrorText, PageShell, SectionTitle, TextLink } from "../../ui";
-import { publishCard, retireCard } from "../actions";
-import { CardStatusButton } from "../card-status-button";
+import { changeCardAvailability } from "../actions";
 import {
   changeCardCost,
   changeCardRarity,
@@ -53,7 +53,8 @@ const cardQuery = graphql(`
       ... on Card {
         id
         name
-        status
+        availability
+        publication
         cost
         rarity
         revision
@@ -262,7 +263,7 @@ export default async function CardPage({ params }: PageProps<"/cards/[id]">) {
       title={card.name}
       links={BACK_LINK}
       titleAside={
-        // 名前はどの状態でも変えられる（性能と違い、公開中・使用不可でも。core#223）
+        // 名前は、使用可否と公開の状態によらず変えられる（core#223）
         <EditDialog label="名前を編集する" title="名前">
           <RenameDeckForm
             action={renameCard}
@@ -273,35 +274,25 @@ export default async function CardPage({ params }: PageProps<"/cards/[id]">) {
         </EditDialog>
       }
     >
-      <dl className="ds-dl" style={inlineDl(4, { noWrap: true })}>
+      <dl className="ds-dl" style={inlineDl(5, { noWrap: true })}>
         <dt>種類</dt>
         <dd>{CARD_TYPE_LABELS[card.__typename]}</dd>
-        <dt>状態</dt>
-        <dd>{STATUS_LABELS[card.status]}</dd>
+        <dt>使用可否</dt>
+        <dd>{AVAILABILITY_LABELS[card.availability]}</dd>
+        <dt>公開</dt>
+        <dd>{PUBLICATION_LABELS[card.publication]}</dd>
         <dt>登録日時</dt>
         <dd>{dateTimeFormat.format(new Date(card.registeredAt))}</dd>
         <dt>更新日時</dt>
         <dd>{dateTimeFormat.format(new Date(card.updatedAt))}</dd>
       </dl>
       <Group gap="md" align="flex-start" role="group" aria-label="状態の操作">
-        {card.status === "PUBLISHED" ? (
-          <CardStatusButton
-            action={retireCard}
-            label="使用不可にする"
-            id={card.id}
-            revision={card.revision}
-            name={card.name}
-            tone="danger"
-          />
-        ) : (
-          <CardStatusButton
-            action={publishCard}
-            label="公開する"
-            id={card.id}
-            revision={card.revision}
-            name={card.name}
-          />
-        )}
+        <AvailabilityButton
+          action={changeCardAvailability}
+          id={card.id}
+          revision={card.revision}
+          availability={card.availability}
+        />
       </Group>
 
       <Stack component="section" gap="md" aria-labelledby="spec-heading">

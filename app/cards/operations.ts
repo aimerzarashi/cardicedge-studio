@@ -32,11 +32,11 @@ export const cardsRevisionQuery = graphql(`
   }
 `);
 
-export const publishCardMutation = graphql(`
-  mutation PublishCard($input: PublishCardInput!) {
-    publishCard(input: $input) {
+export const changeCardAvailabilityMutation = graphql(`
+  mutation ChangeCardAvailability($input: ChangeCardAvailabilityInput!) {
+    changeCardAvailability(input: $input) {
       __typename
-      ... on PublishCardSuccess {
+      ... on ChangeCardAvailabilitySuccess {
         id
         revision
       }

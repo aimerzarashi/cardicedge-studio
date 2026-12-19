@@ -3,22 +3,27 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import {
-  publishNpcMindsetMutation,
+  changeNpcMindsetAvailabilityMutation,
   setNpcMindsetActionWeightsMutation,
   setNpcMindsetCriterionWeightsMutation,
 } from "@/app/npc-mindsets/operations";
 import { graphql } from "@/graphql";
 import { callCore } from "@/lib/core";
-import { type Notice, type RenameDeckState, target } from "../../deck-form";
 import {
+  availabilityTarget,
+  type Notice,
+  type RenameDeckState,
+  target,
+} from "../../deck-form";
+import {
+  ALREADY_PUBLISHED,
+  AVAILABILITY_CHANGED,
   CORE_UNAVAILABLE,
   DELETED,
   FORBIDDEN,
-  INVALID_STATUS_TRANSITION,
   INVALID_TARGET,
   NAME_ALREADY_IN_USE,
   NOT_REFLECTED,
-  NPC_MINDSET_NOT_DRAFT,
   nameErrorMessage,
   REVISION_CONFLICT,
 } from "../../messages";
@@ -54,18 +59,6 @@ const deleteNpcMindsetMutation = graphql(`
   mutation DeleteNpcMindset($input: DeleteNpcMindsetInput!) {
     deleteNpcMindset(input: $input) {
       __typename
-    }
-  }
-`);
-
-const retireNpcMindsetMutation = graphql(`
-  mutation RetireNpcMindset($input: RetireNpcMindsetInput!) {
-    retireNpcMindset(input: $input) {
-      __typename
-      ... on RetireNpcMindsetSuccess {
-        id
-        revision
-      }
     }
   }
 `);
@@ -250,9 +243,9 @@ export async function deleteNpcMindset(
     // 一覧は投影から読むため、移った直後は少し残ることがある。消えるまでは待たない（プリセットデッキと同じ）
     case "DeleteNpcMindsetSuccess":
       return redirect("/npc-mindsets");
-    case "NpcMindsetNotDraftError":
+    case "NpcMindsetAlreadyPublishedError":
       refresh();
-      return { error: NPC_MINDSET_NOT_DRAFT };
+      return { error: ALREADY_PUBLISHED };
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
@@ -266,58 +259,30 @@ export async function deleteNpcMindset(
   }
 }
 
-export async function publishNpcMindset(
+export async function changeNpcMindsetAvailability(
   _previous: Notice,
   form: FormData,
 ): Promise<Notice> {
-  const mindset = target(form);
+  const mindset = availabilityTarget(form);
   if (mindset === undefined) {
     return { error: INVALID_TARGET };
   }
 
-  const result = await callCore(publishNpcMindsetMutation, { input: mindset });
+  const result = await callCore(changeNpcMindsetAvailabilityMutation, {
+    input: mindset,
+  });
   if (!result.ok) {
     return { error: CORE_UNAVAILABLE };
   }
 
-  const published = result.data.publishNpcMindset;
-  switch (published.__typename) {
-    case "PublishNpcMindsetSuccess":
-      return showChanged(published.id, published.revision, "公開しました");
-    case "RevisionConflictError":
-      refresh();
-      return { error: REVISION_CONFLICT };
-    case "NpcMindsetDeletedError":
-      return { error: DELETED };
-    case "NpcMindsetNotFoundError":
-      refresh();
-      return {};
-    case "ForbiddenError":
-      return { error: FORBIDDEN };
-  }
-}
-
-export async function retireNpcMindset(
-  _previous: Notice,
-  form: FormData,
-): Promise<Notice> {
-  const mindset = target(form);
-  if (mindset === undefined) {
-    return { error: INVALID_TARGET };
-  }
-
-  const result = await callCore(retireNpcMindsetMutation, { input: mindset });
-  if (!result.ok) {
-    return { error: CORE_UNAVAILABLE };
-  }
-
-  const retired = result.data.retireNpcMindset;
-  switch (retired.__typename) {
-    case "RetireNpcMindsetSuccess":
-      return showChanged(retired.id, retired.revision, "使用不可にしました");
-    case "InvalidNpcMindsetStatusTransitionError":
-      refresh();
-      return { error: INVALID_STATUS_TRANSITION };
+  const changed = result.data.changeNpcMindsetAvailability;
+  switch (changed.__typename) {
+    case "ChangeNpcMindsetAvailabilitySuccess":
+      return showChanged(
+        changed.id,
+        changed.revision,
+        AVAILABILITY_CHANGED[mindset.availability],
+      );
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };

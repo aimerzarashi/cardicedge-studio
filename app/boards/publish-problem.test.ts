@@ -2,30 +2,31 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { boardPublishProblemMessage } from "../messages.ts";
 import {
-  type PublishProblem,
+  type BoardPublishProblem,
+  checksPublishing,
   positionsOf,
   problemMarks,
 } from "./publish-problem.ts";
 
-const base: PublishProblem = {
+const base: BoardPublishProblem = {
   __typename: "BaseCountProblem",
   positions: [
     { x: 0, y: 0 },
     { x: 7, y: 7 },
   ],
 };
-const unreachable: PublishProblem = {
+const unreachable: BoardPublishProblem = {
   __typename: "UnreachableTilesProblem",
   positions: [
     { x: 2, y: 3 },
     { x: 4, y: 5 },
   ],
 };
-const unpaired: PublishProblem = {
+const unpaired: BoardPublishProblem = {
   __typename: "UnpairedTilesProblem",
   positions: [{ x: 5, y: 5 }],
 };
-const noCheckpoint: PublishProblem = { __typename: "NoCheckpointProblem" };
+const noCheckpoint: BoardPublishProblem = { __typename: "NoCheckpointProblem" };
 
 describe("problemMarks", () => {
   it("拠点の数の理由は、拠点すべてに base の印を付ける", () => {
@@ -96,4 +97,18 @@ describe("positionsOf", () => {
     assert.deepEqual(positionsOf(unpaired), [{ x: 5, y: 5 }]);
     assert.deepEqual(positionsOf(noCheckpoint), []);
   });
+});
+
+describe("checksPublishing", () => {
+  for (const [availability, publication, expected] of [
+    ["AVAILABLE", "UNPUBLISHED", true],
+    ["AVAILABLE", "CHANGED", true],
+    ["AVAILABLE", "PUBLISHED", false],
+    ["UNAVAILABLE", "UNPUBLISHED", false],
+    ["UNAVAILABLE", "CHANGED", false],
+  ] as const) {
+    it(`${availability}・${publication} のボードでは ${expected}`, () => {
+      assert.equal(checksPublishing({ availability, publication }), expected);
+    });
+  }
 });

@@ -3,12 +3,13 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import {
-  publishPresetDeckMutation,
+  changePresetDeckAvailabilityMutation,
   setPresetDeckCardCountsMutation,
 } from "@/app/preset-decks/operations";
 import { graphql } from "@/graphql";
 import { callCore } from "@/lib/core";
 import {
+  availabilityTarget,
   cardCountsErrors,
   type Notice,
   parseCardCounts,
@@ -17,15 +18,15 @@ import {
   target,
 } from "../../deck-form";
 import {
+  ALREADY_PUBLISHED,
+  AVAILABILITY_CHANGED,
   CORE_UNAVAILABLE,
   DELETED,
   FORBIDDEN,
-  INVALID_STATUS_TRANSITION,
   INVALID_TARGET,
   NAME_ALREADY_IN_USE,
   NOT_REFLECTED,
   nameErrorMessage,
-  PRESET_DECK_NOT_DRAFT,
   REVISION_CONFLICT,
 } from "../../messages";
 import { waitPresetDeck } from "../wait-preset-deck";
@@ -54,18 +55,6 @@ const deletePresetDeckMutation = graphql(`
   mutation DeletePresetDeck($input: DeletePresetDeckInput!) {
     deletePresetDeck(input: $input) {
       __typename
-    }
-  }
-`);
-
-const retirePresetDeckMutation = graphql(`
-  mutation RetirePresetDeck($input: RetirePresetDeckInput!) {
-    retirePresetDeck(input: $input) {
-      __typename
-      ... on RetirePresetDeckSuccess {
-        id
-        revision
-      }
     }
   }
 `);
@@ -196,9 +185,9 @@ export async function deletePresetDeck(
     // 一覧は投影から読むため、移った直後は少し残ることがある。消えるまでは待たない
     case "DeletePresetDeckSuccess":
       return redirect("/preset-decks");
-    case "PresetDeckNotDraftError":
+    case "PresetDeckAlreadyPublishedError":
       refresh();
-      return { error: PRESET_DECK_NOT_DRAFT };
+      return { error: ALREADY_PUBLISHED };
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };
@@ -212,58 +201,30 @@ export async function deletePresetDeck(
   }
 }
 
-export async function publishPresetDeck(
+export async function changePresetDeckAvailability(
   _previous: Notice,
   form: FormData,
 ): Promise<Notice> {
-  const deck = target(form);
+  const deck = availabilityTarget(form);
   if (deck === undefined) {
     return { error: INVALID_TARGET };
   }
 
-  const result = await callCore(publishPresetDeckMutation, { input: deck });
+  const result = await callCore(changePresetDeckAvailabilityMutation, {
+    input: deck,
+  });
   if (!result.ok) {
     return { error: CORE_UNAVAILABLE };
   }
 
-  const published = result.data.publishPresetDeck;
-  switch (published.__typename) {
-    case "PublishPresetDeckSuccess":
-      return showChanged(published.id, published.revision, "公開しました");
-    case "RevisionConflictError":
-      refresh();
-      return { error: REVISION_CONFLICT };
-    case "PresetDeckDeletedError":
-      return { error: DELETED };
-    case "PresetDeckNotFoundError":
-      refresh();
-      return {};
-    case "ForbiddenError":
-      return { error: FORBIDDEN };
-  }
-}
-
-export async function retirePresetDeck(
-  _previous: Notice,
-  form: FormData,
-): Promise<Notice> {
-  const deck = target(form);
-  if (deck === undefined) {
-    return { error: INVALID_TARGET };
-  }
-
-  const result = await callCore(retirePresetDeckMutation, { input: deck });
-  if (!result.ok) {
-    return { error: CORE_UNAVAILABLE };
-  }
-
-  const retired = result.data.retirePresetDeck;
-  switch (retired.__typename) {
-    case "RetirePresetDeckSuccess":
-      return showChanged(retired.id, retired.revision, "使用不可にしました");
-    case "InvalidPresetDeckStatusTransitionError":
-      refresh();
-      return { error: INVALID_STATUS_TRANSITION };
+  const changed = result.data.changePresetDeckAvailability;
+  switch (changed.__typename) {
+    case "ChangePresetDeckAvailabilitySuccess":
+      return showChanged(
+        changed.id,
+        changed.revision,
+        AVAILABILITY_CHANGED[deck.availability],
+      );
     case "RevisionConflictError":
       refresh();
       return { error: REVISION_CONFLICT };

@@ -1,13 +1,13 @@
 import type { Page } from "@playwright/test";
 import {
   npcDeckRevisionQuery,
-  publishNpcDeckMutation,
   registerNpcDeckMutation,
   setNpcDeckCardCountsMutation,
 } from "@/app/npc-decks/operations";
 import { revisionReached } from "@/app/revision";
 import { callCore, expectSuccess, untilReached } from "./core";
 import { createTenCreatures } from "./preset-deck";
+import { publishByCore } from "./publish";
 
 // 確かめたいことの前準備として NPC のデッキを入れる道具。画面で空から登録する流れは npc-decks.spec.ts で確かめている。
 // ログインしてから呼ぶ。投影に届くまで待つため、返した URL をすぐ開ける
@@ -29,14 +29,14 @@ async function registerNpcDeckByCore(page: Page, name: string) {
   return data.registerNpcDeck;
 }
 
-// 空の NPC のデッキ（準備中）を登録して、詳細の URL（パス）を返す
+// 空の NPC のデッキ（未公開）を登録して、詳細の URL（パス）を返す
 export async function createNpcDeck(page: Page, name: string): Promise<string> {
   const deck = await registerNpcDeckByCore(page, name);
   await untilNpcDeckReached(page, deck.id, deck.revision);
   return `/npc-decks/${deck.id}`;
 }
 
-// 合計がちょうど 40 枚の NPC のデッキ（4 枚ずつ 10 種類の公開中のクリーチャー）を入れ、詳細の URL を返す
+// 合計がちょうど 40 枚の NPC のデッキ（4 枚ずつ 10 種類の公開済みのクリーチャー）を入れ、詳細の URL を返す
 export async function createFullNpcDeck(
   page: Page,
   name: string,
@@ -55,18 +55,23 @@ export async function createFullNpcDeck(
   return `/npc-decks/${deck.id}`;
 }
 
-// 公開中の NPC のデッキ（40 枚）を入れ、公開用の ID を返す。NPC のアバターに割り当てる前準備に使う
+// 公開済みの NPC のデッキ（40 枚）を入れ、公開用の ID を返す。NPC のアバターに割り当てる前準備に使う
 export async function createPublishedNpcDeck(
   page: Page,
   name: string,
 ): Promise<string> {
   const id = (await createFullNpcDeck(page, name)).replace("/npc-decks/", "");
+  await publishNpcDeck(page, id);
+  return id;
+}
+
+// 入れてある NPC のデッキを、今の内容で公開する。詳細に届くまで待つ
+export async function publishNpcDeck(page: Page, id: string) {
   const detail = await callCore(page, npcDeckRevisionQuery, { id });
   expectSuccess(detail.npcDeck, "NpcDeck");
-  const data = await callCore(page, publishNpcDeckMutation, {
-    input: { id, revision: detail.npcDeck.revision },
+  const revision = await publishByCore(page, "NPC_DECK", {
+    id,
+    revision: detail.npcDeck.revision,
   });
-  expectSuccess(data.publishNpcDeck, "PublishNpcDeckSuccess");
-  await untilNpcDeckReached(page, id, data.publishNpcDeck.revision);
-  return id;
+  await untilNpcDeckReached(page, id, revision);
 }

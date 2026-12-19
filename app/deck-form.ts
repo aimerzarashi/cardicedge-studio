@@ -1,4 +1,6 @@
 import { readRevision } from "@/app/revision";
+import type { Availability } from "@/graphql/graphql";
+import { isAvailability } from "@/lib/master-state";
 import { cardErrorMessage, formErrorMessage } from "./messages";
 
 // プリセットデッキ・NPC のデッキの画面で共通の、フォームの受け渡し
@@ -34,6 +36,22 @@ export function target(
     return undefined;
   }
   return { id, revision };
+}
+
+// 使用可否を変える操作の対象と、変えた後の使用可否
+export function availabilityTarget(
+  form: FormData,
+): { id: string; revision: string; availability: Availability } | undefined {
+  const found = target(form);
+  const availability = form.get("availability");
+  if (
+    found === undefined ||
+    typeof availability !== "string" ||
+    !isAvailability(availability)
+  ) {
+    return undefined;
+  }
+  return { ...found, availability };
 }
 
 // 枚数の入力欄は count.<カードの ID>、画面で見た枚数は shown.<カードの ID> で送る
